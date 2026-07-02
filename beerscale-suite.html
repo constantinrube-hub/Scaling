@@ -1,0 +1,2452 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Beer Scale — Suite</title>
+<style>
+/* ============================================================
+   GLOBAL TOKENS
+   Two worlds, one app:
+   - PLAY  → dark amber "pub" (focused, phone-in-hand)
+   - REPORT/DB → cream "Pour Report" (analytical, reviewing)
+   The top navigation and shell are shared.
+   ============================================================ */
+:root{
+  /* dark (play) palette */
+  --accent:#E8B33C; --foam:#FFF7E6; --dark:#1A1410; --lose:#C7522A;
+  --line:#3A2E22; --good:#7FB069; --chat:#6BA8E8;
+  /* cream (report) palette */
+  --c-foam:#F7F1E1; --c-foam2:#EFE6CE; --c-amber:#C8821B; --c-amber-deep:#A8650C;
+  --c-amber-glow:#E8A33D; --c-stout:#241A10; --c-stout2:#34281A; --c-ink:#1A130A;
+  --c-muted:#7A6A52; --c-line:#D8C9A8; --c-line-soft:#E6DBC2;
+  --c-good:#5C8A4A; --c-bad:#B0492F; --c-neutral:#9C8862; --c-shadow:rgba(36,26,16,.10);
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;min-height:100vh;-webkit-font-smoothing:antialiased;
+  font-family:Georgia,serif;background:var(--dark);color:var(--foam);
+  transition:background .25s ease,color .25s ease}
+/* body theme switches with active tab */
+body.theme-dark{background:radial-gradient(circle at 50% -10%,#2A2016,var(--dark));color:var(--foam)}
+body.theme-cream{background:radial-gradient(120% 80% at 50% -10%,#FBF6E9 0%,var(--c-foam) 46%,var(--c-foam2) 100%);color:var(--c-ink)}
+
+/* ---------- top navigation ---------- */
+#topbar{position:sticky;top:0;z-index:40;backdrop-filter:blur(10px);
+  border-bottom:1px solid transparent}
+body.theme-dark #topbar{background:rgba(26,20,16,.82);border-bottom-color:var(--line)}
+body.theme-cream #topbar{background:rgba(247,241,225,.82);border-bottom-color:var(--c-line)}
+.nav-inner{max-width:1180px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+.brand{font-weight:800;letter-spacing:-.02em;font-size:18px;display:flex;align-items:center;gap:8px;white-space:nowrap}
+.brand .dot{font-size:18px}
+.nav-tabs{display:flex;gap:4px;margin-left:auto;flex-wrap:wrap}
+.nav-tab{font-family:system-ui,sans-serif;font-weight:700;font-size:13.5px;cursor:pointer;
+  border:1px solid transparent;border-radius:999px;padding:7px 14px;background:transparent;
+  transition:.15s;display:flex;align-items:center;gap:6px}
+body.theme-dark .nav-tab{color:var(--foam)}
+body.theme-cream .nav-tab{color:var(--c-ink)}
+body.theme-dark .nav-tab:hover{background:rgba(255,255,255,.06)}
+body.theme-cream .nav-tab:hover{background:rgba(36,26,16,.06)}
+.nav-tab.active{color:#fff}
+body.theme-dark .nav-tab.active{background:var(--accent);color:var(--dark);border-color:var(--accent)}
+body.theme-cream .nav-tab.active{background:var(--c-ink);color:var(--c-foam);border-color:var(--c-ink)}
+.nav-badge{font-family:ui-monospace,monospace;font-size:11px;font-weight:600;opacity:.7;
+  padding:2px 7px;border-radius:999px;border:1px solid currentColor}
+
+/* ---------- storage status bar ---------- */
+#storageBar{max-width:1180px;margin:0 auto;padding:8px 16px;display:flex;align-items:center;
+  justify-content:space-between;gap:10px;flex-wrap:wrap;border-top:1px solid transparent;
+  font-family:system-ui,sans-serif;font-size:13px}
+body.theme-dark #storageBar{border-top-color:rgba(255,255,255,.06)}
+body.theme-cream #storageBar{border-top-color:rgba(36,26,16,.08)}
+.sb-status{display:flex;align-items:center;gap:8px;opacity:.9}
+.sb-status b{font-variant-numeric:tabular-nums}
+.sb-dot{width:9px;height:9px;border-radius:50%;flex:none;display:inline-block}
+.sb-ok{background:#5CB860}.sb-warn{background:#E8B33C}
+.sb-ok-text{opacity:.7}.sb-warn-text{color:#E8B33C;font-weight:700}
+.sb-actions{display:flex;gap:8px;flex-wrap:wrap}
+.sb-btn{font-family:system-ui,sans-serif;font-weight:700;font-size:12.5px;cursor:pointer;
+  border-radius:999px;padding:6px 13px;border:1px solid transparent;transition:.15s}
+body.theme-dark .sb-btn{color:var(--foam);border-color:var(--line);background:rgba(255,255,255,.03)}
+body.theme-cream .sb-btn{color:var(--c-ink);border-color:var(--c-line);background:#FFFDF7}
+body.theme-dark .sb-btn:hover{background:rgba(255,255,255,.08)}
+body.theme-cream .sb-btn:hover{background:#F3E8CC}
+.sb-btn-accent{animation:sbpulse 2s ease-in-out infinite}
+body.theme-dark .sb-btn-accent{background:var(--accent);color:var(--dark);border-color:var(--accent)}
+body.theme-cream .sb-btn-accent{background:var(--c-amber);color:#fff;border-color:var(--c-amber)}
+@keyframes sbpulse{0%,100%{opacity:1}50%{opacity:.72}}
+@media (prefers-reduced-motion: reduce){.sb-btn-accent{animation:none}}
+
+/* ---------- toast ---------- */
+#toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);
+  background:#241A10;color:#F7F1E1;font-family:system-ui,sans-serif;font-size:13.5px;font-weight:600;
+  padding:12px 18px;border-radius:10px;box-shadow:0 8px 28px rgba(0,0,0,.35);z-index:90;
+  opacity:0;pointer-events:none;transition:opacity .25s,transform .25s;max-width:90vw;text-align:center}
+#toast.show{opacity:1;transform:translateX(-50%) translateY(0)}
+
+/* ---------- export overlay (guaranteed save/copy path) ---------- */
+#exportOverlay{position:fixed;inset:0;background:rgba(20,15,8,.55);z-index:95;
+  display:none;align-items:center;justify-content:center;padding:18px}
+#exportOverlay.show{display:flex}
+.exp-card{background:#F7F1E1;color:#1A130A;border-radius:16px;border:2px solid #1A130A;
+  max-width:560px;width:100%;max-height:88vh;overflow-y:auto;padding:20px;
+  font-family:system-ui,-apple-system,sans-serif;box-shadow:0 18px 60px rgba(0,0,0,.4)}
+.exp-head{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.exp-head b{font-size:18px}
+.exp-x{border:none;background:transparent;font-size:18px;cursor:pointer;color:#7A6A52;padding:4px 8px}
+.exp-note{font-size:13.5px;color:#34281A;margin:8px 0 14px;line-height:1.45}
+.exp-seg{display:inline-flex;border:1.5px solid #1A130A;border-radius:999px;overflow:hidden;margin-bottom:14px}
+.exp-seg-btn{font-family:inherit;font-weight:700;font-size:13px;padding:8px 14px;border:none;background:transparent;color:#1A130A;cursor:pointer}
+.exp-seg-btn.on{background:#1A130A;color:#F7F1E1}
+.exp-actions{display:flex;gap:10px;flex-wrap:wrap;margin-bottom:12px}
+.exp-btn{font-family:inherit;font-weight:700;font-size:14px;cursor:pointer;border-radius:10px;
+  padding:11px 16px;border:1.5px solid #1A130A;background:#FFFDF7;color:#1A130A;transition:.15s;flex:1;min-width:140px}
+.exp-btn:hover{background:#F3E8CC}
+.exp-primary{background:#C8821B;color:#fff;border-color:#C8821B}
+.exp-primary:hover{background:#A8650C}
+.exp-sub{font-size:12px;color:#7A6A52;margin:0 0 10px;line-height:1.45}
+.exp-sub code{background:#EFE6CE;padding:1px 5px;border-radius:4px;font-size:11.5px}
+.exp-text{width:100%;height:160px;resize:vertical;font-family:ui-monospace,Menlo,monospace;font-size:11px;
+  border:1.5px solid #D8C9A8;border-radius:8px;padding:10px;background:#FFFDF7;color:#34281A;word-break:break-all}
+
+/* ---------- tab panels ---------- */
+.panel{display:none}
+.panel.show{display:block}
+
+/* ============================================================
+   PLAY TAB STYLES  (scoped under #play-root)
+   ============================================================ */
+#play-root{max-width:760px;margin:0 auto;padding:20px 14px 90px}
+#play-root h1{font-size:30px;margin:0;letter-spacing:-.02em}
+#play-root .tag{font-size:13px;opacity:.7;margin:6px 0 0}
+#play-root .card{background:rgba(255,255,255,.03);border:1px solid var(--line);border-radius:14px;padding:20px;margin:16px 0}
+#play-root .label{font-size:11px;letter-spacing:.18em;text-transform:uppercase;color:var(--accent);font-family:system-ui,sans-serif}
+#play-root input,#play-root textarea{background:var(--dark);border:1px solid var(--line);color:var(--foam);
+  border-radius:8px;padding:10px 12px;font-size:16px;width:100%;font-family:system-ui,sans-serif}
+#play-root button{font-family:system-ui,sans-serif;border:none;border-radius:8px;padding:12px 16px;
+  font-size:15px;font-weight:700;cursor:pointer}
+#play-root .btn-accent{background:var(--accent);color:var(--dark)}
+#play-root .btn-good{background:var(--good);color:var(--dark)}
+#play-root .btn-chat{background:var(--chat);color:var(--dark)}
+#play-root .ghost{background:transparent;color:var(--foam);border:1px solid var(--line);font-weight:400;font-size:13px;padding:8px 14px}
+#play-root .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+#play-root table{width:100%;border-collapse:collapse;font-family:system-ui,sans-serif;font-size:13px;margin-top:12px}
+#play-root th{color:var(--accent);text-align:left;padding:6px 8px}
+#play-root td{padding:6px 8px;border-top:1px solid var(--line)}
+#play-root .pill{display:inline-flex;align-items:center;gap:6px;background:var(--dark);border:1px solid var(--line);
+  border-radius:999px;padding:4px 6px 4px 12px;font-size:14px;font-family:system-ui,sans-serif;margin:4px 4px 0 0}
+#play-root .pill button{background:none;border:none;padding:0;cursor:pointer;font-size:14px}
+#play-root .scroll{overflow-x:auto}
+#play-root .blob{font-family:monospace;font-size:11px;min-height:90px;word-break:break-all}
+
+/* ============================================================
+   IMPORT TAB STYLES  (dark "pub" palette, matches Play — recolored
+   from the cream report theme per request)
+   ============================================================ */
+.import-scope{max-width:760px;margin:0 auto;padding:20px 16px 90px;color:var(--foam);
+  font-family:Georgia,serif}
+.import-scope .eyebrow{font:600 12px/1 ui-monospace,Menlo,monospace;letter-spacing:.28em;
+  text-transform:uppercase;color:var(--accent);margin-bottom:14px}
+.import-scope h1{font-size:30px;font-weight:800;letter-spacing:-.02em;margin:0}
+.import-scope h1 .sub{display:block;font-size:14px;font-weight:600;letter-spacing:.01em;
+  color:var(--foam);opacity:.6;margin-top:8px;font-style:normal}
+.import-scope .tagline{margin-top:14px;max-width:60ch;opacity:.75;font-size:14px}
+.import-scope .card{background:rgba(255,255,255,.03);border:1px solid var(--line);
+  border-radius:14px;padding:20px;margin-top:18px}
+.import-scope h3{font-size:15px;font-weight:700;margin:0 0 4px;color:var(--accent);
+  font-family:system-ui,sans-serif;letter-spacing:.02em}
+.import-scope .cap{font-size:13px;opacity:.7;margin-bottom:12px;font-family:system-ui,sans-serif}
+.import-scope code{background:var(--dark);border:1px solid var(--line);padding:1px 5px;
+  border-radius:4px;font-size:12px}
+.import-scope textarea{width:100%;min-height:120px;resize:vertical;padding:12px 14px;
+  border:1px solid var(--line);border-radius:10px;background:var(--dark);color:var(--foam);
+  font:12px/1.5 ui-monospace,Menlo,monospace;word-break:break-all}
+.import-scope textarea:focus{outline:none;border-color:var(--accent)}
+.import-scope .btn{font:700 14px/1 system-ui,sans-serif;padding:11px 18px;border-radius:8px;
+  border:none;background:var(--accent);color:var(--dark);cursor:pointer;transition:.15s}
+.import-scope .btn:hover{filter:brightness(1.05)}
+.import-scope .btn.ghost{background:transparent;color:var(--foam);border:1px solid var(--line);font-weight:400}
+.import-scope .btn.ghost:hover{background:rgba(255,255,255,.06)}
+.import-scope .hint{font-size:12.5px;opacity:.7;font-family:system-ui,sans-serif}
+.import-scope .err{color:var(--lose);font-size:13px;font-weight:600}
+
+/* ============================================================
+   REPORT + DATABASE TAB STYLES  (scoped under .cream-scope)
+   Adapted from the Pour Report dashboard.
+   ============================================================ */
+.cream-scope{max-width:1180px;margin:0 auto;padding:0 22px 80px;color:var(--c-ink);
+  font-family:"Iowan Old Style","Palatino Linotype",Palatino,Georgia,serif;line-height:1.5}
+.cream-scope .eyebrow{font:600 12px/1 ui-monospace,"SF Mono",Menlo,monospace;letter-spacing:.28em;
+  text-transform:uppercase;color:var(--c-amber-deep);margin-bottom:14px}
+.cream-scope h1{font-size:clamp(34px,6vw,64px);font-weight:800;letter-spacing:-.02em;line-height:.94;color:var(--c-ink)}
+.cream-scope h1 .sub{display:block;font-size:.34em;font-weight:600;letter-spacing:.02em;color:var(--c-muted);margin-top:12px;font-style:italic}
+.cream-scope .tagline{margin-top:16px;max-width:56ch;color:var(--c-stout2);font-size:16px}
+.cream-scope section{margin-top:48px}
+.cream-scope .sec-head{display:flex;align-items:baseline;gap:14px;margin-bottom:6px;flex-wrap:wrap}
+.cream-scope .sec-no{font:700 13px/1 ui-monospace,monospace;color:var(--c-amber-deep);letter-spacing:.1em}
+.cream-scope h2{font-size:24px;font-weight:800;letter-spacing:-.01em;color:var(--c-ink)}
+.cream-scope h3{font-size:16px;font-weight:700;margin-bottom:3px;color:var(--c-ink)}
+.cream-scope .sec-desc{color:var(--c-muted);font-size:14px;margin:2px 0 20px;max-width:66ch}
+.cream-scope .rank{display:grid;gap:2px;border:1.5px solid var(--c-ink);border-radius:14px;overflow:hidden;background:var(--c-ink)}
+.cream-scope .rank-row{display:grid;grid-template-columns:54px 1fr auto;align-items:center;gap:16px;padding:14px 20px;background:var(--c-foam);transition:background .12s;cursor:pointer}
+.cream-scope .rank-row:hover{background:#FFFDF5}
+.cream-scope .rank-row.top{background:linear-gradient(90deg,#FBEFD2,#F7F1E1)}
+.cream-scope .rank-pos{font-size:28px;font-weight:800;color:var(--c-amber-deep);font-variant-numeric:tabular-nums;text-align:center}
+.cream-scope .rank-name{font-size:18px;font-weight:700}
+.cream-scope .rank-sub{font-size:12.5px;color:var(--c-muted);margin-top:2px}
+.cream-scope .rank-stat{text-align:right}
+.cream-scope .rank-big{font-size:23px;font-weight:800;font-variant-numeric:tabular-nums}
+.cream-scope .rank-unit{font-size:12px;color:var(--c-muted);font-weight:600}
+.cream-scope .medal{font-size:17px}
+.cream-scope .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:20px}
+.cream-scope .card{background:#FFFDF7;border:1.5px solid var(--c-line);border-radius:14px;padding:20px 20px 16px;box-shadow:0 1px 0 var(--c-shadow)}
+.cream-scope .card .cap{font-size:12.5px;color:var(--c-muted);margin-bottom:14px}
+.cream-scope .full{grid-column:1/-1}
+.cream-scope .legend{display:flex;flex-wrap:wrap;gap:8px 14px;margin-top:12px;font-size:12.5px}
+.cream-scope svg{display:block;width:100%;height:auto;overflow:visible}
+.cream-scope .axis{stroke:var(--c-line);stroke-width:1}
+.cream-scope .axis-soft{stroke:var(--c-line-soft);stroke-width:1}
+.cream-scope .glabel{font:11px ui-monospace,monospace;fill:var(--c-muted)}
+.cream-scope .vlabel{font:600 11px ui-monospace,monospace;fill:var(--c-stout2)}
+.cream-scope .picker{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.cream-scope .pick{font:600 13px/1 inherit;padding:8px 13px;border-radius:20px;border:1.5px solid var(--c-line);background:#FFFDF7;cursor:pointer;color:var(--c-stout2);transition:.12s;display:flex;align-items:center;gap:7px}
+.cream-scope .pick .dot{width:10px;height:10px;border-radius:50%}
+.cream-scope .pick.on{border-color:var(--c-ink);background:var(--c-ink);color:var(--c-foam)}
+.cream-scope .tbl-scroll{overflow-x:auto;border:1.5px solid var(--c-line);border-radius:12px}
+.cream-scope table{border-collapse:collapse;width:100%;font-size:13px;min-width:640px}
+.cream-scope th,.cream-scope td{padding:9px 12px;text-align:right;border-bottom:1px solid var(--c-line-soft);white-space:nowrap;font-variant-numeric:tabular-nums}
+.cream-scope th{background:var(--c-ink);color:var(--c-foam);font-weight:600;position:sticky;top:0;font:600 11.5px/1 ui-monospace,monospace;letter-spacing:.04em;text-transform:uppercase}
+.cream-scope th:first-child,.cream-scope td:first-child{text-align:left;position:sticky;left:0}
+.cream-scope td:first-child{background:#FFFDF7;font-weight:700}
+.cream-scope tbody tr:hover td{background:#FBF4DF}
+.cream-scope .good{color:var(--c-good);font-weight:700}
+.cream-scope .bad{color:var(--c-bad);font-weight:700}
+.cream-scope .btn{font:600 14px/1 inherit;padding:11px 18px;border-radius:10px;border:1.5px solid var(--c-ink);background:var(--c-ink);color:var(--c-foam);cursor:pointer;transition:.15s;letter-spacing:.01em}
+.cream-scope .btn:hover{background:var(--c-amber-deep);border-color:var(--c-amber-deep)}
+.cream-scope .btn.ghost{background:transparent;color:var(--c-ink)}
+.cream-scope .btn.ghost:hover{background:var(--c-ink);color:var(--c-foam)}
+.cream-scope textarea{width:100%;min-height:90px;resize:vertical;padding:12px 14px;border:1.5px solid var(--c-line);border-radius:10px;background:#FFFDF7;font:13px/1.45 ui-monospace,Menlo,monospace;color:var(--c-stout)}
+.cream-scope textarea:focus{outline:none;border-color:var(--c-amber)}
+.cream-scope .hint{font-size:12.5px;color:var(--c-muted)}
+.cream-scope .err{color:var(--c-bad);font-size:13px;font-weight:600}
+.cream-scope .scope-toggle{display:inline-flex;border:1.5px solid var(--c-ink);border-radius:999px;overflow:hidden;margin-bottom:8px}
+.cream-scope .scope-toggle button{font:700 13px/1 inherit;padding:9px 16px;border:none;background:transparent;color:var(--c-ink);cursor:pointer}
+.cream-scope .scope-toggle button.on{background:var(--c-ink);color:var(--c-foam)}
+.tip{position:fixed;pointer-events:none;background:var(--c-ink);color:var(--c-foam);font:600 12px/1.4 ui-monospace,monospace;padding:7px 10px;border-radius:7px;opacity:0;transition:opacity .1s;z-index:60;white-space:nowrap;box-shadow:0 4px 14px rgba(0,0,0,.25)}
+
+/* ---------- empty-state ---------- */
+.empty{border:1.5px dashed var(--c-line);border-radius:14px;padding:40px 24px;text-align:center;color:var(--c-muted)}
+.empty h3{color:var(--c-ink);font-size:20px;margin-bottom:8px}
+
+/* ---------- database tab specifics ---------- */
+.db-toolbar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:22px}
+.db-game{border:1.5px solid var(--c-line);border-radius:12px;background:#FFFDF7;margin-bottom:12px;overflow:hidden}
+.db-game-head{display:grid;grid-template-columns:auto 1fr auto;gap:14px;align-items:center;padding:14px 18px;cursor:pointer}
+.db-game-head:hover{background:#FBF4DF}
+.db-id{font:700 13px/1 ui-monospace,monospace;color:var(--c-amber-deep)}
+.db-meta{font-size:12.5px;color:var(--c-muted);margin-top:3px}
+.db-win{font-size:13px;font-weight:700;text-align:right}
+.db-body{padding:0 18px 16px;display:none}
+.db-body.open{display:block}
+.player-link{color:var(--c-amber-deep);cursor:pointer;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:2px}
+.player-link:hover{color:var(--c-ink)}
+
+/* ---------- player drawer ---------- */
+.drawer-back{position:fixed;inset:0;background:rgba(20,15,8,.45);z-index:70;opacity:0;pointer-events:none;transition:opacity .2s}
+.drawer-back.show{opacity:1;pointer-events:auto}
+.drawer{position:fixed;left:0;right:0;bottom:0;max-height:90vh;overflow-y:auto;z-index:71;
+  background:var(--c-foam);border-top-left-radius:20px;border-top-right-radius:20px;
+  border-top:2px solid var(--c-ink);transform:translateY(100%);transition:transform .26s cubic-bezier(.2,.8,.2,1);
+  padding:0 22px 40px}
+.drawer.show{transform:translateY(0)}
+.drawer-grip{position:sticky;top:0;background:var(--c-foam);padding:14px 0 10px;z-index:2}
+.drawer-grip .bar{width:42px;height:5px;border-radius:3px;background:var(--c-line);margin:0 auto 12px}
+.drawer-title{display:flex;align-items:baseline;gap:12px;flex-wrap:wrap}
+.drawer-title h2{font-size:28px;font-weight:800}
+.drawer-close{margin-left:auto;font:600 13px/1 ui-monospace,monospace;cursor:pointer;border:1.5px solid var(--c-ink);background:transparent;color:var(--c-ink);padding:8px 12px;border-radius:8px}
+.stat-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:12px;margin:18px 0}
+.stat-box{border:1.5px solid var(--c-line);border-radius:12px;padding:14px;background:#FFFDF7}
+.stat-box .v{font-size:24px;font-weight:800;font-variant-numeric:tabular-nums}
+.stat-box .k{font-size:11.5px;color:var(--c-muted);margin-top:3px;text-transform:uppercase;letter-spacing:.05em}
+@media(max-width:560px){
+  .cream-scope .rank-row{grid-template-columns:42px 1fr auto;padding:12px 14px;gap:10px}
+  .cream-scope .rank-name{font-size:16px}.cream-scope .rank-big{font-size:20px}
+  .nav-inner{padding:8px 12px}
+  .brand{font-size:16px}
+  .nav-tab{font-size:12.5px;padding:6px 11px}
+}
+</style>
+</head>
+<body class="theme-dark">
+
+<div id="topbar">
+  <div class="nav-inner">
+    <div class="brand"><span class="dot">🍺</span><span>Beer Scale</span></div>
+    <div class="nav-tabs">
+      <button class="nav-tab active" data-tab="play">🎮 Play</button>
+      <button class="nav-tab" data-tab="report">📊 Pour Report</button>
+      <button class="nav-tab" data-tab="db">🗄️ Database <span class="nav-badge" id="dbCount">0</span></button>
+      <button class="nav-tab" data-tab="import">➕ Import</button>
+    </div>
+  </div>
+  <div id="storageBar"></div>
+</div>
+
+<!-- hidden input for loading the database file on iOS / FSA-less browsers -->
+<input type="file" id="dbFileInput" accept=".json,.txt,application/json" style="display:none">
+
+<!-- PLAY -->
+<div class="panel show" id="panel-play"><div id="play-root"><div id="app"></div></div></div>
+
+<!-- REPORT -->
+<div class="panel" id="panel-report"><div class="cream-scope" id="report-root"></div></div>
+
+<!-- DATABASE -->
+<div class="panel" id="panel-db"><div class="cream-scope" id="db-root"></div></div>
+
+<!-- IMPORT -->
+<div class="panel" id="panel-import"><div class="import-scope" id="import-root"></div></div>
+
+<div class="tip" id="tip"></div>
+<div class="drawer-back" id="drawerBack"></div>
+<div class="drawer" id="drawer"></div>
+
+<script>
+/* ============================================================
+   PART A · SHARED FOUNDATION
+   Persistent store, blob codec, parsing, navigation, theming.
+   ============================================================ */
+
+const DB_KEY    = "beerScale.db.v1";       // localStorage CACHE only (best-effort, not source of truth)
+const SEED_KEY  = "beerScale.seeded.v1";   // "1" once seed has been planted (never re-seeds)
+const SESSION_KEY = "beerScale.session.v1";// in-progress game + roster (play tab continuity)
+
+const parseNum = s => { if(s==null) return NaN; const t=String(s).trim().replace(",","."); return t===""?NaN:parseFloat(t); };
+const escHtml = s => String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+
+/* ============================================================
+   STORAGE MODEL — Option 3: the .json FILE is the database.
+   localStorage is demoted to a best-effort cache so the app can
+   auto-resume when it happens to work, but it is NEVER the source
+   of truth. The durable record is a file the user keeps in Files
+   (iOS) or that we write back in place (desktop Chrome via the
+   File System Access API).
+   ============================================================ */
+let DB = [];
+let fileHandle = null;        // File System Access handle, when granted (desktop)
+let dbDirty = false;          // true when DB in memory differs from the last saved file
+let shareKnownBroken = false; // set once a share attempt fails (iOS Files preview); then we skip it
+const FSA_SAVE = (typeof window!=="undefined") && ("showSaveFilePicker" in window);
+const FSA_OPEN = (typeof window!=="undefined") && ("showOpenFilePicker" in window);
+
+/* ---- localStorage cache (opportunistic, may silently fail/wipe) ---- */
+function cacheWrite(){ try{ localStorage.setItem(DB_KEY, JSON.stringify(DB)); return true; }catch(e){ return false; } }
+function cacheRead(){ try{ const r=localStorage.getItem(DB_KEY); if(r){ const a=JSON.parse(r); if(Array.isArray(a)) return a; } }catch(e){} return null; }
+
+/* ---- dirty-state plumbing (drives the storage status bar) ---- */
+function markDirty(){ dbDirty = true; updateStorageBar(); }
+function markClean(){ dbDirty = false; updateStorageBar(); }
+
+/* ---- loadDB: try the cache so the app can resume; file load is the real path ---- */
+function loadDB(){
+  const cached = cacheRead();
+  DB = Array.isArray(cached) ? cached : [];
+}
+
+/* ---- saveDB: called by the app after ANY mutation ----
+   1) mirror to the cache (free, may fail silently)
+   2) if we hold a desktop file handle, write the file in place silently
+   3) otherwise mark the DB dirty so the status bar prompts a manual Save */
+function saveDB(){
+  cacheWrite();
+  refreshCounts();
+  if(fileHandle){
+    writeHandle().then(()=>markClean()).catch(()=>markDirty());
+  }else{
+    markDirty();
+  }
+}
+function dbHas(id,sid){ return DB.some(g=> (id&&g.id===id) || (sid&&g.sid===sid) ); }
+/* Insert a slim game if not already present. Returns true if added. */
+function dbInsert(slim){
+  if(!slim || !slim.p || !slim.r) return false;
+  if(dbHas(slim.id, slim.sid)) return false;
+  DB.push(slim);
+  // keep chronological by saved time where available
+  DB.sort((a,b)=> String(a.t||a.id) < String(b.t||b.id) ? -1 : 1);
+  return true;
+}
+
+/* ---- the database file format we read and write ---- */
+function dbFileText(){
+  return JSON.stringify({app:"BeerScale",kind:"lt-database",version:1,
+    exportedAt:new Date().toISOString(),count:DB.length,games:DB}, null, 2);
+}
+/* Parse a loaded database file (wrapper JSON, bare array, or BEERSCALE codes). */
+function gamesFromFileText(text){
+  let games=[];
+  try{
+    const obj=JSON.parse(text);
+    if(Array.isArray(obj)) games=obj;
+    else if(obj && Array.isArray(obj.games)) games=obj.games;
+  }catch(e){ /* not JSON — maybe codes */ }
+  if(!games.length) games=parseBlobs(text);
+  return games.filter(g=>g&&g.p&&g.r);
+}
+
+/* ---- write to an existing File System Access handle (desktop, in place) ---- */
+async function writeHandle(){
+  if(!fileHandle) throw new Error("no handle");
+  const w=await fileHandle.createWritable();
+  await w.write(dbFileText());
+  await w.close();
+  cacheWrite();
+}
+
+/* ---- LOAD the database from a file (merges; never wipes) ----
+   Desktop Chrome: opens a picker AND keeps the handle for silent in-place saves.
+   iOS/Safari/fallback: triggers a hidden <input type=file>. */
+async function pickAndLoadDatabase(){
+  if(FSA_OPEN){
+    try{
+      const [h]=await window.showOpenFilePicker({
+        types:[{description:"Beer Scale database",accept:{"application/json":[".json"]}}],
+        multiple:false });
+      fileHandle=h;
+      const file=await h.getFile();
+      const added=mergeGames(gamesFromFileText(await file.text()));
+      cacheWrite(); refreshCounts(); markClean();
+      window.__beerscale_dbChanged && window.__beerscale_dbChanged();
+      return {ok:true,added,mode:"handle"};
+    }catch(e){
+      if(e && e.name==="AbortError") return {ok:false,cancelled:true};
+      // permission/policy blocked FSA — fall through to input
+    }
+  }
+  // fallback: hidden input (handled by the storage bar wiring)
+  const inp=document.getElementById("dbFileInput");
+  if(inp){ inp.value=""; inp.click(); }
+  return {ok:true,deferred:true};
+}
+function mergeGames(games){
+  let added=0; for(const slim of games) if(dbInsert(slim)) added++;
+  return added;
+}
+
+/* ---- SAVE the database to a file ----
+   Order of attempts, best-effort to most-reliable fallback:
+     1. Desktop Chrome handle  → write in place silently
+     2. Desktop Chrome picker  → choose destination, keep handle
+     3. iOS Web Share (file)   → native share sheet → "Save to Files"
+     4. Anchor download        → works in real browsers (desktop/Android/Safari)
+     5. Manual copy overlay    → always works; user copies the text out
+   We only mark the database "clean" on a CONFIRMED save (1,2,3) or when the
+   user actually copies via the overlay. We never claim success we can't see. */
+async function saveDatabaseToFile(){
+  if(fileHandle){
+    try{ await writeHandle(); markClean(); return {ok:true,mode:"inplace"}; }
+    catch(e){ /* fall through */ }
+  }
+  if(FSA_SAVE){
+    try{
+      const h=await window.showSaveFilePicker({
+        suggestedName:"beerscale-database.json",
+        types:[{description:"Beer Scale database",accept:{"application/json":[".json"]}}] });
+      fileHandle=h;
+      await writeHandle(); markClean();
+      return {ok:true,mode:"picked"};
+    }catch(e){
+      if(e && e.name==="AbortError") return {ok:false,cancelled:true};
+    }
+  }
+  const text=dbFileText();
+  const fname=`beerscale-database_${new Date().toISOString().slice(0,10)}.json`;
+  // iOS / modern mobile: try sharing a real file → "Save to Files".
+  // Skip it entirely once we've learned it doesn't work here (Files preview).
+  if(!shareKnownBroken){
+    const shared=await tryShareFile(text, fname);
+    if(shared==="ok"){ markClean(); return {ok:true,mode:"share"}; }
+    if(shared==="cancelled"){ return {ok:false,cancelled:true}; }
+    // "unsupported" → fall through; the overlay's Share button will confirm/break it
+  }
+  // Try a normal download (no-ops inside the iOS Files preview, works elsewhere)
+  const dl=tryAnchorDownload(fname, text, "application/json");
+  // Always also open the manual overlay so the user has a guaranteed path.
+  openExportOverlay(text, fname, dl);
+  return {ok:true,mode:"manual"};
+}
+
+/* Web Share API with a file attachment (iOS 15+/Android). Returns
+   "ok" | "cancelled" | "unsupported". */
+async function tryShareFile(text, fname){
+  try{
+    if(typeof File==="undefined" || !navigator.share || !navigator.canShare) return "unsupported";
+    const file=new File([text], fname, {type:"application/json"});
+    if(!navigator.canShare({files:[file]})) return "unsupported";
+    await navigator.share({files:[file], title:"Beer Scale database"});
+    return "ok";
+  }catch(e){
+    if(e && e.name==="AbortError") return "cancelled";
+    return "unsupported";
+  }
+}
+
+/* Anchor download. Returns true if we *attempted* it; on iOS-in-Files this may
+   silently do nothing, so callers must not treat true as confirmed success. */
+function tryAnchorDownload(filename, text, mime){
+  try{
+    const blob=new Blob([text],{type:mime||"text/plain"});
+    const url=URL.createObjectURL(blob);
+    const a=document.createElement("a"); a.href=url; a.download=filename;
+    a.rel="noopener"; document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(()=>URL.revokeObjectURL(url),1500);
+    return true;
+  }catch(e){ return false; }
+}
+
+/* shared download helper (used by the Database tab exports too) */
+function downloadText(filename, text, mime){
+  const shareable = (typeof File!=="undefined") && navigator.share && navigator.canShare;
+  // For big text exports on mobile we still try the anchor first (desktop path),
+  // then fall back to the overlay only when explicitly a database save.
+  if(!tryAnchorDownload(filename, text, mime)){
+    openExportOverlay(text, filename);
+  }
+}
+
+/* ---- manual export overlay: guaranteed-to-work copy path ----
+   In the iOS Files preview, copy is the ONLY output that works. We lead with
+   "Copy codes" (compact, pastes straight into the Claude database chat and the
+   Import tab), keep a full-JSON option, and only show Share if it hasn't already
+   proven broken in this context. Restore is always: paste into Import. */
+function openExportOverlay(textJson, fname){
+  let ov=document.getElementById("exportOverlay");
+  if(!ov){ ov=document.createElement("div"); ov.id="exportOverlay"; document.body.appendChild(ov); }
+  const codesText = allCodes();
+  let mode="codes"; // codes | json
+  const showShare = !!navigator.share && !shareKnownBroken;
+
+  function paint(){
+    const payload = mode==="codes" ? codesText : textJson;
+    ov.innerHTML=`
+      <div class="exp-card">
+        <div class="exp-head">
+          <b>Save your database</b>
+          <button class="exp-x" id="expClose">✕</button>
+        </div>
+        <p class="exp-note">On iPhone opened from Files, downloads and the share sheet are blocked by the system — <b>copying is the reliable way out</b>. Paste the copied text into your <b>Claude database chat</b> (or a note) to keep it. To restore later, paste it into the <b>Import</b> tab.</p>
+        <div class="exp-seg">
+          <button class="exp-seg-btn ${mode==='codes'?'on':''}" id="expModeCodes">Codes (for chat)</button>
+          <button class="exp-seg-btn ${mode==='json'?'on':''}" id="expModeJson">Full JSON</button>
+        </div>
+        <div class="exp-actions">
+          <button class="exp-btn exp-primary" id="expCopy">📋 Copy ${mode==='codes'?'codes':'JSON'}</button>
+          ${showShare?`<button class="exp-btn" id="expShare">📤 Try share sheet</button>`:``}
+        </div>
+        <p class="exp-sub">${mode==='codes'
+          ? `${DB.length} game${DB.length===1?'':'s'} as BEERSCALE codes, one per line.`
+          : `Full database file <code>${escHtml(fname)}</code> (use this if you want a .json backup).`}</p>
+        <textarea class="exp-text" id="expText" readonly>${escHtml(payload)}</textarea>
+      </div>`;
+    wire();
+  }
+  function wire(){
+    const close=()=>ov.classList.remove("show");
+    document.getElementById("expClose").onclick=close;
+    ov.onclick=e=>{ if(e.target===ov) close(); };
+    document.getElementById("expModeCodes").onclick=()=>{ mode="codes"; paint(); };
+    document.getElementById("expModeJson").onclick=()=>{ mode="json"; paint(); };
+    const ta=document.getElementById("expText");
+    // auto-select so even a manual long-press → Copy is one step
+    setTimeout(()=>{ try{ ta.focus(); ta.select(); ta.setSelectionRange(0,(ta.value||"").length); }catch(e){} },30);
+    const payload = mode==="codes" ? codesText : textJson;
+    const copyBtn=document.getElementById("expCopy");
+    copyBtn.onclick=async()=>{
+      let ok=false;
+      try{ await navigator.clipboard.writeText(payload); ok=true; }
+      catch(e){
+        try{ ta.removeAttribute("readonly"); ta.focus(); ta.select(); ta.setSelectionRange(0,payload.length); ok=document.execCommand("copy"); ta.setAttribute("readonly",""); }
+        catch(e2){ ok=false; }
+      }
+      if(ok){ copyBtn.textContent="✓ Copied"; setTimeout(()=>{copyBtn.textContent="📋 Copy "+(mode==='codes'?'codes':'JSON');},1500); markClean(); toast("Copied. Paste it into your Claude database chat to keep it."); }
+      else { ta.focus(); ta.select(); toast("Long-press the highlighted text and tap Copy."); }
+    };
+    const shareBtn=document.getElementById("expShare");
+    if(shareBtn) shareBtn.onclick=async()=>{
+      const res=await tryShareFile(textJson, fname);
+      if(res==="ok"){ markClean(); close(); toast("Shared — choose “Save to Files”."); return; }
+      // file share unsupported → try text share once
+      try{ await navigator.share({title:fname, text:(mode==='codes'?codesText:textJson)}); markClean(); close(); return; }
+      catch(e){ if(e&&e.name==="AbortError") return; }
+      // both failed → mark broken, drop the button, tell them to copy
+      shareKnownBroken=true; paint();
+      toast("Sharing is blocked in this view — use Copy instead.");
+    };
+  }
+  ov.classList.add("show");
+  paint();
+}
+
+/* ---- base64 / blob codec (robust: prefix, raw eyJ, wrapped, plain JSON) ---- */
+function decodeB64ToObj(payload){
+  payload = payload.replace(/[^A-Za-z0-9+/=]/g,"").replace(/=+$/,"");
+  if(payload.length % 4 === 1) payload = payload.slice(0,-1);
+  while(payload.length % 4) payload += "=";
+  const bin = atob(payload);
+  const bytes = Uint8Array.from(bin, c=>c.charCodeAt(0));
+  return JSON.parse(new TextDecoder().decode(bytes));
+}
+/* Parse arbitrary pasted text into an array of slim game objects. */
+function parseBlobs(text){
+  text = String(text||"").trim();
+  if(!text) return [];
+  const out=[];
+  // Strategy 1: explicit BEERSCALE:: delimiters
+  if(text.includes("BEERSCALE::")){
+    const chunks = text.split("BEERSCALE::").slice(1);
+    for(const ch of chunks){
+      const cleaned = ch.replace(/\s+/g,"");
+      const m = cleaned.match(/^[A-Za-z0-9+/=]+/);
+      if(!m) continue;
+      try{ const g=decodeB64ToObj(m[0]); if(g&&g.p&&g.r) out.push(g); }catch(e){}
+    }
+    if(out.length) return out;
+  }
+  // Strategy 2: raw base64 eyJ... payloads (prefix lost)
+  const noWs = text.replace(/\s+/g,"");
+  const cands = noWs.match(/eyJ[A-Za-z0-9+/=]+/g);
+  if(cands){
+    for(const c of cands){ try{ const g=decodeB64ToObj(c); if(g&&g.p&&g.r) out.push(g); }catch(e){} }
+    if(out.length) return out;
+  }
+  // Strategy 3: plain JSON (object, array, or {games:[...]})
+  try{
+    const obj = JSON.parse(text);
+    const arr = Array.isArray(obj) ? obj : (obj.games||[obj]);
+    for(const g of arr) if(g&&g.p&&g.r) out.push(g);
+  }catch(e){}
+  return out;
+}
+/* Encode a slim object back to a BEERSCALE:: code. */
+function slimToCode(slim){
+  return "BEERSCALE::"+btoa(unescape(encodeURIComponent(JSON.stringify(slim))));
+}
+/* All codes in the DB, newest first, one per line. */
+function allCodes(){ return DB.map(slimToCode).join("\n"); }
+
+/* ---- convert a full in-play game object to slim (for DB + code) ---- */
+function gameToSlim(g){
+  return {id:g.id,sid:g.shortId,t:g.savedAt,d:g.date,tm:g.time,n:g.gameNoOfDay,
+    p:g.players,mn:g.minRed,mx:g.maxRed,sw:g.startWeights||null,
+    ai:g.announcerIdx!=null?g.announcerIdx:null,
+    dk:(g.drinks&&g.drinks.find(d=>d&&d.trim()))||null,
+    r:g.rounds.map(r=>({tg:r.target,w:r.weights,dv:r.devs,l:r.loserIdx,h:r.horses,
+      lt:r.lightningTo,td:r.tied||null,rt:r.resolvesTie!=null?r.resolvesTie:null})),
+    f:g.final?{dv:g.final.devs,l:g.final.loserIdx}:null,ml:g.manualLightnings};
+}
+
+/* ---- seed (one-time): the three real founding games ----
+   These three blobs are placeholders to be replaced by Constantin's real
+   codes via Import. Per the agreed design, NO fabricated game data ships.
+   The seed array is intentionally EMPTY so the database starts clean and is
+   populated by importing the three real BEERSCALE:: codes once. After a
+   deliberate wipe, nothing re-seeds (SEED_KEY guards a single plant). */
+const SEED_GAMES = [];   // ← real codes get imported by the user, not baked in
+
+function maybeSeed(){
+  if(localStorage.getItem(SEED_KEY)==="1") return;       // already planted once
+  if(SEED_GAMES.length){
+    let added=0;
+    for(const code of SEED_GAMES){
+      const games=parseBlobs(code);
+      for(const slim of games) if(dbInsert(slim)) added++;
+    }
+    if(added) saveDB();
+  }
+  localStorage.setItem(SEED_KEY,"1");                     // mark seeded regardless
+}
+
+/* ---- counts in nav ---- */
+function refreshCounts(){
+  const el=document.getElementById("dbCount");
+  if(el) el.textContent = DB.length;
+  updateStorageBar();
+}
+
+/* ---- storage status bar (persistent, every tab) ---- */
+function updateStorageBar(){
+  const bar=document.getElementById("storageBar");
+  if(!bar) return;
+  const n=DB.length;
+  const status = dbDirty
+    ? `<span class="sb-dot sb-warn"></span><b>${n}</b> game${n===1?"":"s"} · <span class="sb-warn-text">unsaved changes</span>`
+    : `<span class="sb-dot sb-ok"></span><b>${n}</b> game${n===1?"":"s"} · <span class="sb-ok-text">saved</span>`;
+  const saveLabel = fileHandle ? "Save" : (FSA_SAVE ? "Save…" : "Save file");
+  bar.innerHTML =
+    `<div class="sb-status">${status}</div>
+     <div class="sb-actions">
+       <button class="sb-btn" id="sbLoad">📂 Load database</button>
+       <button class="sb-btn ${dbDirty?'sb-btn-accent':''}" id="sbSave">💾 ${saveLabel}</button>
+     </div>`;
+  const load=document.getElementById("sbLoad");
+  const save=document.getElementById("sbSave");
+  if(load) load.onclick = onLoadClick;
+  if(save) save.onclick = onSaveClick;
+}
+
+async function onLoadClick(){
+  const r=await pickAndLoadDatabase();
+  if(r && r.ok && r.mode==="handle"){
+    toast(r.added? `Loaded ${r.added} new game${r.added===1?"":"s"} from file (now ${DB.length} total).`
+                 : `File loaded — no new games (already up to date).`);
+  }
+  // deferred (input) path reports via the input handler
+}
+async function onSaveClick(){
+  const r=await saveDatabaseToFile();
+  if(!r || r.cancelled) return;
+  if(r.mode==="inplace") toast("Saved to your database file.");
+  else if(r.mode==="picked") toast("Saved — this file is now linked for one-tap saves.");
+  else if(r.mode==="share") toast("Shared — choose “Save to Files” to keep your database.");
+  // mode "manual" opens the overlay itself; no toast needed here.
+}
+
+/* tiny transient toast */
+let _toastTimer=null;
+function toast(msg){
+  let t=document.getElementById("toast");
+  if(!t){ t=document.createElement("div"); t.id="toast"; document.body.appendChild(t); }
+  t.textContent=msg; t.classList.add("show");
+  clearTimeout(_toastTimer);
+  _toastTimer=setTimeout(()=>t.classList.remove("show"), 4200);
+}
+
+/* ============================================================
+   NAVIGATION + THEME
+   ============================================================ */
+const THEME_BY_TAB = { play:"theme-dark", report:"theme-cream", db:"theme-cream", import:"theme-dark" };
+let activeTab = "play";
+let reportRendered=false; // lazy first paint
+
+function setTab(tab){
+  activeTab=tab;
+  document.querySelectorAll(".nav-tab").forEach(b=>b.classList.toggle("active", b.dataset.tab===tab));
+  document.querySelectorAll(".panel").forEach(p=>p.classList.remove("show"));
+  document.getElementById("panel-"+tab).classList.add("show");
+  document.body.className = THEME_BY_TAB[tab]||"theme-dark";
+  window.scrollTo(0,0);
+  if(tab==="report"){ renderReport(); }
+  if(tab==="db"){ renderDatabase(); }
+  if(tab==="import"){ renderImport(); }
+}
+document.querySelectorAll(".nav-tab").forEach(b=> b.onclick=()=>setTab(b.dataset.tab));
+
+/* ============================================================
+   PART B · PLAY TAB  (game engine)
+   Adapted from beer-scale-OPTION2. Finishing a game writes to the
+   durable DB and makes it instantly visible to Report + Database.
+   ============================================================ */
+(function(){
+const DEFAULT_ROSTER = ["Constantin","Felix","Johannes","Julia","Quirin"];
+let sessionGames = [];          // games finished THIS session (for the session list)
+let roster = DEFAULT_ROSTER.slice();
+let game = null, view="setup", viewGameId=null;
+
+const app=()=>document.getElementById("app");
+const esc=escHtml;
+
+function computeStandings(players, rounds, finalObj, manualLightnings){
+  const N=players.length, pts=Array(N).fill(0),horses=Array(N).fill(0),light=Array(N).fill(0);
+  rounds.forEach(r=>{ if(r.loserIdx!=null)pts[r.loserIdx]++; if(r.resolvesTie!=null)pts[r.resolvesTie]++; r.horses.forEach((h,i)=>{if(h)horses[i]++;}); if(r.lightningTo!=null)light[r.lightningTo]++; });
+  if(finalObj&&finalObj.loserIdx!=null)pts[finalObj.loserIdx]++;
+  if(finalObj&&Array.isArray(finalObj.devs))finalObj.devs.forEach((d,i)=>{if(Math.round(d*10)/10===0)horses[i]++;});
+  (manualLightnings||[]).forEach((m,i)=>light[i]+=m);
+  return players.map((name,i)=>{const eff=pts[i]+Math.floor(light[i]/3)-Math.floor(horses[i]/3);
+    return {i,name,points:pts[i],lightnings:light[i],horses:horses[i],effPts:eff};})
+    .sort((a,b)=>a.effPts!==b.effPts?a.effPts-b.effPts:a.lightnings!==b.lightnings?a.lightnings-b.lightnings:a.horses!==b.horses?b.horses-a.horses:a.i-b.i)
+    .map((s,pos)=>({rank:pos+1,...s}));
+}
+function newGame(players,minRed,maxRed){
+  const now=new Date(), date=now.toLocaleDateString("en-CA"), time=now.toLocaleTimeString([],{hour:"2-digit",minute:"2-digit"});
+  const dayCount = DB.filter(g=>g.d===date).length + sessionGames.filter(g=>g.date===date).length;
+  return {id:String(now.getTime()),shortId:"BS-"+now.getTime().toString(36).toUpperCase().slice(-6),
+    savedAt:now.toISOString(),date,time,gameNoOfDay:dayCount+1,players:players.slice(),minRed,maxRed,
+    startWeights:null,rounds:[],final:null,manualLightnings:Array(players.length).fill(0),committed:false};
+}
+function gameToBlob(g){ return slimToCode(gameToSlim(g)); }
+function blobToGame(blob){
+  const arr=parseBlobs(blob); if(!arr.length) return null;
+  const s=arr[0];
+  const g={id:s.id,shortId:s.sid,savedAt:s.t,date:s.d,time:s.tm,gameNoOfDay:s.n,players:s.p,minRed:s.mn,maxRed:s.mx,
+    startWeights:s.sw||null,announcerIdx:s.ai!=null?s.ai:null,
+    drinks:s.dk?s.p.map(()=>s.dk):null,
+    rounds:s.r.map(r=>({target:r.tg,weights:r.w,devs:r.dv,loserIdx:r.l,horses:r.h,lightningTo:r.lt,tied:r.td||null,resolvesTie:r.rt!=null?r.rt:null})),
+    final:s.f?{devs:s.f.dv,loserIdx:s.f.l}:null,manualLightnings:s.ml,committed:true};
+  g.standings=computeStandings(g.players,g.rounds,g.final,g.manualLightnings);
+  return g;
+}
+function allBlobs(){ return sessionGames.map(gameToBlob).join("\n"); }
+
+function render(){
+  const c=app(); if(!c) return;
+  c.innerHTML = view==="setup"?renderSetup():view==="starting"?renderStarting():view==="play"?renderPlay():view==="final"?renderFinal():view==="results"?renderResults():renderHistory();
+  bind();
+}
+
+function renderSetup(){
+  const pills=roster.map(n=>{const inG=game&&game._draft&&game._draft.some(p=>p.toLowerCase()===n.toLowerCase());
+    return `<span class="pill"><button data-radd="${esc(n)}" ${inG?"disabled":""} style="color:${inG?'var(--good)':'var(--foam)'}">${inG?"✓ ":"+ "}${esc(n)}</button>
+      <button data-rdel="${esc(n)}" style="color:var(--lose)">✕</button></span>`;}).join("");
+  const players=(game&&game._draft)||["",""];
+  const rows=players.map((p,i)=>`<div class="row" style="margin-bottom:8px">
+    <input data-player="${i}" placeholder="Player ${i+1}" value="${esc(p)}" style="flex:1">
+    <button class="ghost" data-saver="${i}">Save</button>
+    ${players.length>2?`<button class="ghost" data-rm="${i}">✕</button>`:""}</div>`).join("");
+  const minR=(game&&game._min)??"25",maxR=(game&&game._max)??"50";
+  const drink=(game&&game._drink)||"";
+  return `<div class="row" style="align-items:flex-start">
+      <div style="flex:1"><h1>🍺 New game</h1>
+      <p class="tag">Set up players, weigh in, play rounds. Finished games are saved to your all-time Database automatically and flow straight into the Pour Report.</p></div>
+      <button class="ghost" id="toSession">📚 Session (${sessionGames.length})</button>
+    </div>
+    <div class="card"><span class="label">Players</span>
+    <div style="margin-top:12px">${rows}</div>
+    <button class="ghost" id="addP" style="margin-top:6px">+ Add player</button>
+    ${roster.length?`<div style="margin-top:20px"><span class="label">Saved players</span><div style="margin-top:10px">${pills}</div></div>`:""}
+    <div style="margin-top:22px"><span class="label">Drink (optional, shared)</span>
+      <input id="drinkBox" placeholder="e.g. Helles, 0.5L" value="${esc(drink)}" style="margin-top:8px"></div>
+    <div style="margin-top:22px"><span class="label">Reduction bounds</span>
+      <div class="row" style="margin-top:10px">
+        <div style="flex:1"><div style="font-size:12px;opacity:.7;margin-bottom:4px">Min (g)</div><input id="minRed" inputmode="decimal" value="${esc(minR)}"></div>
+        <div style="flex:1"><div style="font-size:12px;opacity:.7;margin-bottom:4px">Max (g)</div><input id="maxRed" inputmode="decimal" value="${esc(maxR)}"></div>
+      </div></div>
+    <button class="btn-accent" id="start" style="margin-top:18px;width:100%">Start game</button>
+  </div>`;
+}
+
+/* Who announces a given round (0-based round index)?
+   Round 0 (first) = heaviest starting weight (game.announcerIdx).
+   Round k>0 = loser of round k-1; if that round was a tie (no single
+   loser), walk further back to the most recent round that had a real
+   loser. Falls back to the heaviest-start announcer if nothing earlier
+   produced a loser. `rounds` is the committed rounds array. */
+function announcerForRound(roundIdx, rounds){
+  rounds = rounds || game.rounds;
+  if(roundIdx<=0) return game.announcerIdx!=null?game.announcerIdx:null;
+  for(let k=roundIdx-1;k>=0;k--){
+    if(rounds[k] && rounds[k].loserIdx!=null) return rounds[k].loserIdx;
+  }
+  return game.announcerIdx!=null?game.announcerIdx:null;
+}
+
+function previewRound(){
+  if(!game)return null;
+  const target=parseNum(game._draftTarget);
+  const weights=game.players.map((_,i)=>parseNum((game._draftWeights||[])[i]));
+  if(isNaN(target)||weights.some(w=>isNaN(w)))return{target,weights,ready:false};
+  const devs=weights.map(w=>Math.abs(w-target)),max=Math.max(...devs);
+  const tiedForMax=devs.map((d,i)=>Math.abs(d-max)<1e-9?i:-1).filter(i=>i>=0);
+  const isTie=tiedForMax.length>1;
+  const loserIdx=isTie?null:devs.indexOf(max);
+  let horses=weights.map(w=>Math.floor(w)===Math.floor(target));
+  let noHorseMsg=null;
+  // No-horse rule: the previous round's loser (who, by the announcer rule, is
+  // the one calling this target) gets NO horse this round if the announced
+  // target matches their own previous weight ignoring decimals — i.e.
+  // floor(target) === floor(their last poured weight). You're not rewarded for
+  // being so far off last round that you can just call your own number.
+  if(game.rounds.length>0){
+    const prev=game.rounds[game.rounds.length-1];
+    if(prev.loserIdx!=null){
+      const plw=prev.weights[prev.loserIdx];
+      if(plw!=null && Math.floor(target)===Math.floor(plw) && horses[prev.loserIdx]){
+        horses=horses.map((h,i)=>i===prev.loserIdx?false:h);
+        noHorseMsg=`${game.players[prev.loserIdx]} gets no 🐎: target (${target}) matches their own weight from last round (${plw}) — can't cash a horse on your own number.`;
+      }
+    }
+  }
+  let resolvesTie=null, tieMsg=null;
+  if(game.rounds.length>0){
+    const prev=game.rounds[game.rounds.length-1];
+    if(prev.tied && prev.tied.length>1){
+      const amongDevs=prev.tied.map(idx=>({idx,d:devs[idx]}));
+      const worst=Math.max(...amongDevs.map(x=>x.d));
+      const worstWho=amongDevs.filter(x=>Math.abs(x.d-worst)<1e-9).map(x=>x.idx);
+      if(worstWho.length===1){
+        resolvesTie=worstWho[0];
+        tieMsg=`Held point from last round's tie goes to ${game.players[resolvesTie]} (furthest of the tied players this round).`;
+      } else {
+        tieMsg=`Last round's tie is still unresolved — tied players are level again this round.`;
+      }
+    }
+  }
+  let lightningTo=null,boundsMsg=null,warnMsg=null;
+  const lo=parseNum(game.minRed),hi=parseNum(game.maxRed);
+  if(game.rounds.length>0){const prev=game.rounds[game.rounds.length-1],reduction=prev.target-target;
+    if(!isNaN(lo)||!isNaN(hi)){if((!isNaN(lo)&&reduction<lo)||(!isNaN(hi)&&reduction>hi)){
+      lightningTo=prev.loserIdx;boundsMsg=`Reduction ${reduction.toFixed(1)}g outside [${isNaN(lo)?"–":lo}, ${isNaN(hi)?"–":hi}]${prev.loserIdx!=null?` → ⚡ ${game.players[prev.loserIdx]}`:""}`;}}}
+  else if(game.startWeights){
+    const hw=Math.max(...game.startWeights), reduction=hw-target;
+    if(!isNaN(lo)||!isNaN(hi)){if((!isNaN(lo)&&reduction<lo)||(!isNaN(hi)&&reduction>hi)){
+      warnMsg=`Round 1 target is ${reduction.toFixed(1)}g below the heaviest start (${hw}g) — outside [${isNaN(lo)?"–":lo}, ${isNaN(hi)?"–":hi}].`;}}}
+  return{target,weights,devs,max,loserIdx,tied:isTie?tiedForMax:null,resolvesTie,tieMsg,horses,lightningTo,boundsMsg,noHorseMsg,warnMsg,ready:true};
+}
+
+function heaviestStart(){
+  if(!game||!game._startDraft)return null;
+  const ws=game._startDraft.map(parseNum);
+  if(ws.some(w=>isNaN(w)))return null;
+  let idx=0;for(let i=1;i<ws.length;i++)if(ws[i]>ws[idx])idx=i;
+  return {idx,weight:ws[idx],weights:ws};
+}
+
+/* Banner shown above the target input every round, naming the announcer.
+   Round 1 → heaviest start; later rounds → previous round's loser (walking
+   back through ties). Explains the source so the table stays self-evident. */
+function announcerBanner(){
+  const ri=game.rounds.length;            // index of the round being entered
+  const aIdx=announcerForRound(ri, game.rounds);
+  if(aIdx==null) return "";
+  let why;
+  if(ri===0){
+    why=`heaviest start${game.startWeights?`, ${Math.max(...game.startWeights)}g`:""}`;
+  }else{
+    const prev=game.rounds[ri-1];
+    if(prev && prev.loserIdx!=null){
+      why=`lost round ${ri}`;
+    }else{
+      let k=ri-1; while(k>=0 && !(game.rounds[k] && game.rounds[k].loserIdx!=null)) k--;
+      why = k>=0 ? `lost round ${k+1} (round ${ri} was a tie)` : `heaviest start`;
+    }
+  }
+  return `<p style="margin-top:8px;font-size:13px;color:var(--accent)">📣 <b>${esc(game.players[aIdx])}</b> announces the target — ${why}.</p>`;
+}
+
+function renderStarting(){
+  const rows=game.players.map((p,i)=>`<div class="row" id="srow-${i}" style="padding:8px 10px;border-radius:8px;margin-bottom:8px">
+    <span style="flex:1;font-size:16px" id="sname-${i}">${esc(p)}</span>
+    <input data-sweight="${i}" inputmode="decimal" placeholder="start weight" value="${esc(game._startDraft[i]||"")}" style="width:140px"></div>`).join("");
+  const h=heaviestStart();
+  const lo=parseNum(game.minRed),hi=parseNum(game.maxRed);
+  const hint=h?`<p style="margin-top:12px;font-size:14px;color:var(--accent)">Heaviest: <b>${esc(game.players[h.idx])}</b> (${h.weight}g) starts and announces Round 1's target — aim ${isNaN(lo)?"?":lo}–${isNaN(hi)?"?":hi}g below, i.e. <b>${isNaN(hi)?"?":(h.weight-hi).toFixed(1)}–${isNaN(lo)?"?":(h.weight-lo).toFixed(1)}g</b>.</p>`:`<p style="margin-top:12px;font-size:13px;opacity:.6">Enter every player's starting (full) weight to continue.</p>`;
+  return `<div class="card"><span class="label">Starting weights — before Round 1</span>
+    <p style="font-size:13px;opacity:.7;margin-top:6px">Weigh each full beer. The heaviest player announces the first target.</p>
+    <div style="margin-top:14px">${rows}</div>
+    <div id="startHint">${hint}</div>
+    <div class="row" style="margin-top:14px"><button class="ghost" id="backSetup">← Back</button>
+      <button class="btn-accent" id="toRound1" style="flex:1;opacity:${h?1:.4}" ${h?"":"disabled"}>Start Round 1 →</button></div>
+  </div>`;
+}
+
+function patchStarting(){
+  const h=heaviestStart();
+  game.players.forEach((p,i)=>{
+    const row=document.getElementById("srow-"+i), name=document.getElementById("sname-"+i);
+    if(!row)return;
+    const isHeavy=h&&h.idx===i;
+    row.style.background=isHeavy?'rgba(232,179,60,.12)':'transparent';
+    row.style.border='1px solid '+(isHeavy?'var(--accent)':'transparent');
+    if(name)name.innerHTML=esc(p)+(isHeavy?' 👑':'');
+  });
+  const lo=parseNum(game.minRed),hi=parseNum(game.maxRed);
+  const hint=document.getElementById("startHint");
+  if(hint)hint.innerHTML=h?`<p style="margin-top:12px;font-size:14px;color:var(--accent)">Heaviest: <b>${esc(game.players[h.idx])}</b> (${h.weight}g) starts and announces Round 1's target — aim ${isNaN(lo)?"?":lo}–${isNaN(hi)?"?":hi}g below, i.e. <b>${isNaN(hi)?"?":(h.weight-hi).toFixed(1)}–${isNaN(lo)?"?":(h.weight-lo).toFixed(1)}g</b>.</p>`:`<p style="margin-top:12px;font-size:13px;opacity:.6">Enter every player's starting (full) weight to continue.</p>`;
+  const btn=document.getElementById("toRound1");
+  if(btn){btn.disabled=!h;btn.style.opacity=h?1:.4;}
+  saveSession();
+}
+
+function renderPlay(){
+  if(!game._draftWeights) game._draftWeights=Array(game.players.length).fill("");
+  if(game._draftTarget==null) game._draftTarget="";
+  const pv=previewRound();
+  const rows=game.players.map((p,i)=>{const dev=pv&&pv.ready?pv.devs[i]:null,isL=pv&&pv.ready&&pv.loserIdx===i,h=pv&&pv.ready&&pv.horses[i];
+    return `<div class="row" id="prow-${i}" style="padding:8px 10px;border-radius:8px;margin-bottom:8px;background:${isL?'rgba(199,82,42,.15)':h?'rgba(127,176,105,.12)':'transparent'};border:1px solid ${isL?'var(--lose)':h?'var(--good)':'transparent'}">
+      <span style="flex:1" id="pname-${i}">${esc(p)} ${h?"🐎":""}</span>
+      <input data-weight="${i}" inputmode="decimal" placeholder="weight" value="${esc(game._draftWeights[i])}" style="width:120px">
+      <span id="pdev-${i}" style="width:64px;text-align:right;font-family:system-ui;font-size:13px;color:${dev==null?'transparent':isL?'var(--lose)':'#9C8'}">${dev==null?"—":"Δ "+dev.toFixed(1)}</span></div>`;}).join("");
+  return `<div class="card"><span class="label">Round ${game.rounds.length+1}</span>
+    ${announcerBanner()}
+    <div style="margin-top:14px"><div style="font-size:12px;opacity:.8;margin-bottom:6px">Announced target (g)</div>
+      <input id="targetW" inputmode="decimal" placeholder="e.g. 420 or 419,5" value="${esc(game._draftTarget)}" style="border-color:var(--accent)"></div>
+    <div style="margin-top:16px">${rows}</div>
+    <div id="boundsLine">${pv&&pv.boundsMsg?`<p style="margin-top:12px;font-size:13px;color:var(--accent);background:rgba(232,179,60,.1);padding:8px 10px;border-radius:8px">⚡ ${esc(pv.boundsMsg)}</p>`:""}</div>
+    <div id="warnLine">${pv&&pv.warnMsg?`<p style="margin-top:12px;font-size:13px;color:var(--lose);background:rgba(199,82,42,.1);padding:8px 10px;border-radius:8px">⚠ ${esc(pv.warnMsg)}</p>`:""}</div>
+    <div id="noHorseLine">${pv&&pv.noHorseMsg?`<p style="margin-top:12px;font-size:13px;color:#9C8;background:rgba(127,176,105,.08);padding:8px 10px;border-radius:8px">🚫🐎 ${esc(pv.noHorseMsg)}</p>`:""}</div>
+    <div id="tieLine">${pv&&pv.tieMsg?`<p style="margin-top:12px;font-size:13px;color:var(--accent);background:rgba(232,179,60,.1);padding:8px 10px;border-radius:8px">🔁 ${esc(pv.tieMsg)}</p>`:""}</div>
+    <div id="previewLine">${previewLineHtml(pv)}</div>
+    <div class="row" style="margin-top:14px"><button class="btn-accent" id="finish" style="flex:1">Finish round</button>
+      <button class="ghost" id="toFinal">Enter final round →</button></div></div>
+    ${game.rounds.length?standingsCard()+`<div class="card"><span class="label">Round history</span><div class="scroll">${roundTable(game.players,game.rounds,game.final)}</div></div>`:""}`;
+}
+
+function standingsCard(){
+  const st=computeStandings(game.players,game.rounds,game.final,game.manualLightnings);
+  const rows=st.map((r,pos)=>{const lead=pos===0&&(game.rounds.length||game.committed);
+    return `<div class="row" style="padding:10px 12px;border-radius:8px;margin-bottom:6px;background:${lead?'rgba(232,179,60,.12)':'rgba(255,255,255,.02)'};border:1px solid var(--line)">
+      <span style="width:24px;opacity:.6">${lead?"🏆":pos+1}</span><span style="flex:1">${esc(r.name)}</span>
+      <span style="font-family:system-ui;font-size:13px;opacity:.8">${r.effPts} pt${r.effPts===1?"":"s"} ${r.horses?`🐎×${r.horses} `:""}${r.lightnings?`⚡×${r.lightnings}`:""}</span>
+      <span class="row"><button class="ghost" data-light="${r.i}" style="padding:4px 10px">+⚡</button><button class="ghost" data-lmin="${r.i}" style="padding:4px 10px">−⚡</button></span></div>`;}).join("");
+  return `<div class="card"><span class="label">Standings</span><div style="margin-top:12px">${rows}</div>
+    <p style="font-size:11px;opacity:.5;margin-top:8px">Fewest pts win · 3⚡=+1 · 3🐎=−1.</p></div>`;
+}
+
+function roundTable(players,rounds,finalObj){
+  // announcer per round: R1 = heaviest start; later = prior round's loser,
+  // walking back through ties. Mirrors announcerForRound but works on any
+  // rounds array (so saved games render correctly too).
+  const annOf=(ri)=>{
+    if(ri===0) return (game&&game.announcerIdx!=null)?game.announcerIdx:null;
+    for(let k=ri-1;k>=0;k--){ if(rounds[k]&&rounds[k].loserIdx!=null) return rounds[k].loserIdx; }
+    return (game&&game.announcerIdx!=null)?game.announcerIdx:null;
+  };
+  const head=`<tr><th>#</th><th>📣</th><th>Target</th>${players.map(p=>`<th>${esc(p)}</th>`).join("")}<th>Loser</th><th>⚡</th></tr>`;
+  const loserCell=(r)=>{
+    if(r.tied&&r.tied.length>1) return `<span style="color:var(--accent)">tie: ${r.tied.map(i=>esc(players[i])).join(" & ")}</span>`;
+    let s=r.loserIdx!=null?esc(players[r.loserIdx]):"—";
+    if(r.resolvesTie!=null) s+=` <span style="color:var(--accent)">(+tie: ${esc(players[r.resolvesTie])})</span>`;
+    return s;
+  };
+  const body=rounds.map((r,ri)=>{const a=annOf(ri);return `<tr><td style="opacity:.6">${ri+1}</td><td style="opacity:.75;font-size:12px">${a!=null?esc(players[a]):"—"}</td><td>${r.target}</td>
+    ${r.weights.map((w,i)=>`<td style="color:${r.loserIdx===i?'var(--lose)':r.tied&&r.tied.includes(i)?'var(--accent)':r.horses[i]?'var(--good)':'var(--foam)'};font-weight:${r.loserIdx===i?700:400}">${w} <span style="opacity:.5">(Δ${r.devs[i].toFixed(1)})</span>${r.horses[i]?" 🐎":""}</td>`).join("")}
+    <td style="color:var(--lose)">${loserCell(r)}</td><td>${r.lightningTo!=null?esc(players[r.lightningTo]):"—"}</td></tr>`;}).join("");
+  const fin=finalObj?`<tr style="border-top:2px solid var(--accent)"><td style="color:var(--accent)">F</td><td style="opacity:.5">—</td><td style="opacity:.6">own cup</td>
+    ${finalObj.devs.map((d,i)=>{const fh=Math.round(d*10)/10===0;return `<td style="color:${finalObj.loserIdx===i?'var(--lose)':fh?'var(--good)':'var(--foam)'};font-weight:${finalObj.loserIdx===i?700:400}">Δ${d.toFixed(1)}${fh?" 🐎":""}</td>`;}).join("")}
+    <td style="color:var(--lose)">${esc(players[finalObj.loserIdx])}</td><td>—</td></tr>`:"";
+  return `<table><thead>${head}</thead><tbody>${body}${fin}</tbody></table>`;
+}
+
+function renderFinal(){
+  if(!game._final)game._final={mode:"weight",targets:Array(game.players.length).fill(""),weights:Array(game.players.length).fill(""),devs:Array(game.players.length).fill("")};
+  const f=game._final;
+  const devs=game.players.map((_,i)=>{if(f.mode==="dev")return parseNum(f.devs[i]);const t=parseNum(f.targets[i]),w=parseNum(f.weights[i]);return(isNaN(t)||isNaN(w))?NaN:Math.abs(w-t);});
+  const ready=devs.every(d=>!isNaN(d)),loserIdx=ready?devs.indexOf(Math.max(...devs)):null;
+  const rows=game.players.map((p,i)=>{const dev=devs[i],isL=ready&&loserIdx===i;
+    return `<div class="row" id="frow-${i}" style="padding:8px 10px;border-radius:8px;margin-bottom:8px;background:${isL?'rgba(199,82,42,.15)':'transparent'};border:1px solid ${isL?'var(--lose)':'transparent'}">
+      <span style="width:100px">${esc(p)}</span>
+      ${f.mode==="weight"?`<input data-ft="${i}" inputmode="decimal" placeholder="empty cup" value="${esc(f.targets[i])}" style="width:100px"><input data-fw="${i}" inputmode="decimal" placeholder="final wt" value="${esc(f.weights[i])}" style="width:100px">`:`<input data-fd="${i}" inputmode="decimal" placeholder="deviation" value="${esc(f.devs[i])}" style="width:120px">`}
+      <span id="fdev-${i}" style="margin-left:auto;font-size:13px;font-family:system-ui;color:${isNaN(dev)?'transparent':isL?'var(--lose)':'#9C8'}">${isNaN(dev)?"—":"Δ "+dev.toFixed(1)}</span></div>`;}).join("");
+  return `<div class="card" style="border-color:var(--accent)"><span class="label">Final round — empty your cups</span>
+    <p style="font-size:13px;opacity:.7;margin-top:6px">Each player targets their own empty cup. Highest deviation takes the point; a deviation of exactly 0.0 earns a 🐎.</p>
+    <div class="row" style="margin-top:10px"><button class="${f.mode==='weight'?'btn-accent':'ghost'}" id="fw">Enter weights</button><button class="${f.mode==='dev'?'btn-accent':'ghost'}" id="fd">Enter deviations</button></div>
+    <div style="margin-top:14px">${rows}</div>
+    <div class="row" style="margin-top:14px"><button class="ghost" id="backPlay">← Back to rounds</button>
+      <button class="btn-accent" id="recF" style="flex:1;opacity:${ready?1:.4}" ${ready?"":"disabled"}>Record final round</button></div></div>`;
+}
+
+function renderResults(){
+  const st=game.standings||computeStandings(game.players,game.rounds,game.final,game.manualLightnings);
+  const w=st[0],l=st[st.length-1];
+  const rows=st.map((r,pos)=>`<div class="row" style="padding:12px 14px;border-radius:8px;margin-bottom:6px;background:${pos===0?'rgba(232,179,60,.14)':'rgba(255,255,255,.02)'};border:1px solid ${pos===0?'var(--accent)':'var(--line)'}">
+    <span style="width:28px;text-align:center;font-size:18px">${pos===0?"🏆":(pos===st.length-1&&st.length>1?"🍺":pos+1)}</span>
+    <span style="flex:1;font-size:17px">${esc(r.name)}</span>
+    <span style="font-family:system-ui;font-size:14px;opacity:.85">${r.effPts} pt${r.effPts===1?"":"s"} ${r.horses?`🐎×${r.horses} `:""}${r.lightnings?`⚡×${r.lightnings}`:""}</span></div>`).join("");
+  const blob=gameToBlob(game);
+  const winnerBox=`<div class="card" style="border-color:var(--accent);text-align:center;margin:0">
+    <div style="font-size:44px;line-height:1">🏆</div>
+    <div class="label" style="color:var(--accent);margin-top:8px">Winner</div>
+    <h2 style="margin:6px 0 2px;font-size:22px">${esc(w.name)}</h2>
+    <p style="margin:0;opacity:.75;font-size:13px">${w.effPts} pt${w.effPts===1?"":"s"}${w.horses?` · 🐎×${w.horses}`:""}</p></div>`;
+  const loserBox=st.length>1?`<div class="card" style="border-color:var(--lose);text-align:center;margin:0">
+    <div style="font-size:44px;line-height:1">🍺</div>
+    <div class="label" style="color:var(--lose);margin-top:8px">Loser — pays next round</div>
+    <h2 style="margin:6px 0 2px;font-size:22px">${esc(l.name)}</h2>
+    <p style="margin:0;opacity:.75;font-size:13px">${l.effPts} pt${l.effPts===1?"":"s"}${l.lightnings?` · ⚡×${l.lightnings}`:""}</p></div>`:"";
+  return `<div class="card" style="border-color:var(--accent);background:rgba(232,179,60,.1)">
+      <span class="label" style="color:var(--accent)">⚠ Save to keep this game</span>
+      <p style="font-size:13px;opacity:.85;margin-top:6px">It's added to the in-memory database and Pour Report. To make it durable, save your database file now.</p>
+      <button class="btn-accent" id="saveAfterGame" style="margin-top:10px;width:100%">💾 Save database to file</button></div>
+  <div style="display:grid;grid-template-columns:${st.length>1?'1fr 1fr':'1fr'};gap:14px;margin:16px 0">${winnerBox}${loserBox}</div>
+  <p style="text-align:center;margin:0;opacity:.6;font-size:13px">${game.rounds.length+1} rounds played</p>
+  <div class="card" style="border-color:var(--chat)">
+    <span class="label" style="color:var(--chat)">💬 Game code (for Claude chat backup)</span>
+    <p style="font-size:13px;opacity:.75;margin-top:6px">Optional: copy and paste into your Claude conversation as an extra off-device record.</p>
+    <button class="btn-chat" id="copyGame" style="margin-top:10px;width:100%">📋 Copy game code</button>
+    <textarea id="blobBox" class="blob" style="margin-top:8px" readonly>${esc(blob)}</textarea></div>
+  <div class="card"><span class="label">Final standings</span><div style="margin-top:12px">${rows}</div></div>
+  <div class="row" style="justify-content:center">
+    <button class="btn-good" id="viewReport">📊 View Pour Report</button>
+    <button class="btn-accent" id="newGame">New game</button></div>
+  <div class="card"><span class="label">Round-by-round history</span><div class="scroll">${roundTable(game.players,game.rounds,game.final)}</div></div>`;
+}
+
+function renderHistory(){
+  const rows=sessionGames.map(g=>`<tr><td style="font-family:monospace;color:var(--accent)">${esc(g.shortId||g.id)}</td>
+    <td>${esc(g.date)}</td><td>${esc(g.time)}</td><td style="opacity:.7">${g.gameNoOfDay}</td>
+    <td>${esc(g.players.join(", "))}</td><td style="color:var(--accent)">${esc((g.standings&&g.standings[0]&&g.standings[0].name)||"—")}</td>
+    <td><button class="ghost" data-vg="${g.id}" style="padding:4px 10px">View</button></td></tr>`).join("");
+  const detail=viewGameId?(()=>{const g=sessionGames.find(x=>x.id===viewGameId);if(!g)return"";
+    return `<div class="card" style="border-color:var(--accent)"><span class="label">${esc(g.shortId||g.id)} · ${esc(g.date)} ${esc(g.time)}</span>
+      <div class="scroll">${roundTable(g.players,g.rounds,g.final)}</div></div>`;})():"";
+  return `<div class="row" style="align-items:flex-start">
+      <div style="flex:1"><h1>📚 This session</h1>
+      <p class="tag">Games you finished since opening the app. All of them are also permanently in the Database tab.</p></div>
+      <button class="ghost" id="backSetupH">← New game</button></div>
+    <div class="card">
+    <div class="row" style="margin-top:4px">
+      <button class="btn-chat" id="copyAll" ${sessionGames.length?"":"disabled"}>📋 Copy session codes</button></div>
+    ${sessionGames.length?`<div class="scroll" style="margin-top:12px"><table><thead><tr><th>ID</th><th>Date</th><th>Time</th><th>#</th><th>Players</th><th>Winner</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`:`<p style="opacity:.6;margin-top:12px;font-size:14px">No games yet this session. Finished games will appear here and in the Database.</p>`}
+    ${sessionGames.length?`<textarea id="allBlobs" class="blob" style="margin-top:10px" readonly>${esc(allBlobs())}</textarea>`:""}
+  </div>${detail}`;
+}
+
+async function copyText(t,box){ try{await navigator.clipboard.writeText(t);alert("Copied to clipboard.");}catch(e){if(box){box.removeAttribute("readonly");box.focus();box.select();}alert("Select the highlighted text and copy it.");} }
+
+function bind(){
+  const $=s=>document.getElementById(s), all=s=>Array.from(document.querySelectorAll("#play-root "+s));
+
+  if(view==="setup"){
+    if(!game)game={};
+    if(!game._draft)game._draft=["",""];
+    all("[data-player]").forEach(i=>i.oninput=e=>game._draft[+e.target.dataset.player]=e.target.value);
+    if($("drinkBox"))$("drinkBox").oninput=e=>game._drink=e.target.value;
+    if($("toSession"))$("toSession").onclick=()=>{view="history";render();};
+    $("addP").onclick=()=>{game._draft.push("");render();};
+    all("[data-rm]").forEach(b=>b.onclick=e=>{game._draft.splice(+e.currentTarget.dataset.rm,1);render();});
+    all("[data-saver]").forEach(b=>b.onclick=e=>{const v=game._draft[+e.currentTarget.dataset.saver].trim();if(v&&!roster.some(r=>r.toLowerCase()===v.toLowerCase())){roster=[...roster,v].sort((a,b)=>a.localeCompare(b));render();}});
+    all("[data-radd]").forEach(b=>b.onclick=e=>{const n=e.currentTarget.dataset.radd,empty=game._draft.findIndex(p=>!p.trim());if(game._draft.some(p=>p.toLowerCase()===n.toLowerCase()))return;if(empty>=0)game._draft[empty]=n;else game._draft.push(n);render();});
+    all("[data-rdel]").forEach(b=>b.onclick=e=>{roster=roster.filter(r=>r!==e.currentTarget.dataset.rdel);render();});
+    $("minRed").oninput=e=>game._min=e.target.value;
+    $("maxRed").oninput=e=>game._max=e.target.value;
+    $("start").onclick=()=>{const names=game._draft.map((p,i)=>p.trim()||`Player ${i+1}`);if(names.length<2)return;const drink=(game._drink||"").trim();game=newGame(names,game._min??"25",game._max??"50");game.drinks=names.map(()=>drink);game._startDraft=Array(names.length).fill("");view="starting";render();};
+  }
+
+  if(view==="starting"){
+    all("[data-sweight]").forEach(inp=>inp.oninput=e=>{game._startDraft[+e.target.dataset.sweight]=e.target.value;patchStarting();});
+    if($("backSetup"))$("backSetup").onclick=()=>{view="setup";render();};
+    const tb=$("toRound1");
+    if(tb)tb.onclick=()=>{const h=heaviestStart();if(!h)return;
+      game.startWeights=h.weights;game.announcerIdx=h.idx;
+      view="play";render();};
+  }
+
+  if(view==="play"){
+    all("[data-weight]").forEach(inp=>inp.oninput=e=>{game._draftWeights[+e.target.dataset.weight]=e.target.value;patchPlay();});
+    $("targetW").oninput=e=>{game._draftTarget=e.target.value;patchPlay();};
+    $("finish").onclick=()=>{const pv=previewRound();if(!pv||!pv.ready)return;
+      game.rounds.push({target:pv.target,weights:pv.weights,devs:pv.devs,loserIdx:pv.loserIdx,horses:pv.horses,lightningTo:pv.lightningTo,tied:pv.tied||null,resolvesTie:pv.resolvesTie!=null?pv.resolvesTie:null});
+      game._draftWeights=Array(game.players.length).fill("");game._draftTarget="";
+      saveSession();render();};
+    $("toFinal").onclick=()=>{view="final";render();};
+    all("[data-light]").forEach(b=>b.onclick=e=>{const i=+e.currentTarget.dataset.light;game.manualLightnings[i]=(game.manualLightnings[i]||0)+1;saveSession();render();});
+    all("[data-lmin]").forEach(b=>b.onclick=e=>{const i=+e.currentTarget.dataset.lmin;game.manualLightnings[i]=Math.max(0,(game.manualLightnings[i]||0)-1);saveSession();render();});
+  }
+
+  if(view==="final"){
+    const f=game._final;
+    $("fw").onclick=()=>{f.mode="weight";render();};
+    $("fd").onclick=()=>{f.mode="dev";render();};
+    if($("backPlay"))$("backPlay").onclick=()=>{view="play";render();};
+    all("[data-ft]").forEach(i=>i.oninput=e=>{f.targets[+e.target.dataset.ft]=e.target.value;patchFinal();});
+    all("[data-fw]").forEach(i=>i.oninput=e=>{f.weights[+e.target.dataset.fw]=e.target.value;patchFinal();});
+    all("[data-fd]").forEach(i=>i.oninput=e=>{f.devs[+e.target.dataset.fd]=e.target.value;patchFinal();});
+    if($("recF"))$("recF").onclick=()=>{const devs=game.players.map((_,i)=>{if(f.mode==="dev")return parseNum(f.devs[i]);const t=parseNum(f.targets[i]),w=parseNum(f.weights[i]);return Math.abs(w-t);});
+      if(devs.some(d=>isNaN(d)))return;
+      game.final={devs,loserIdx:devs.indexOf(Math.max(...devs))};game.committed=true;
+      game.standings=computeStandings(game.players,game.rounds,game.final,game.manualLightnings);
+      commitGameToDB(game);
+      saveSession();
+      view="results";render();};
+  }
+
+  if(view==="results"){
+    $("copyGame").onclick=()=>copyText(gameToBlob(game),$("blobBox"));
+    if($("viewReport"))$("viewReport").onclick=()=>{ window.__beerscale_setTab("report"); };
+    if($("saveAfterGame"))$("saveAfterGame").onclick=async()=>{ if(window.__beerscale_saveDatabase) await window.__beerscale_saveDatabase(); };
+    $("newGame").onclick=()=>{game=null;view="setup";saveSession();render();};
+  }
+
+  if(view==="history"){
+    all("[data-vg]").forEach(b=>b.onclick=e=>{viewGameId=viewGameId===e.currentTarget.dataset.vg?null:e.currentTarget.dataset.vg;render();});
+    if($("backSetupH"))$("backSetupH").onclick=()=>{view="setup";render();};
+    if($("copyAll"))$("copyAll").onclick=()=>copyText(allBlobs(),$("allBlobs"));
+  }
+}
+
+/* commit a finished game to the durable all-time DB + session list */
+function commitGameToDB(g){
+  const slim=gameToSlim(g);
+  const added=dbInsert(slim);
+  if(added) saveDB();
+  if(!sessionGames.some(x=>x.id===g.id)) sessionGames.push(structuredClone(g));
+  // record this game's id so the Report's "This session" scope can find it
+  if(window.__beerscale_markSession) window.__beerscale_markSession(g.id);
+  // notify other tabs to recompute on next view
+  window.__beerscale_dbChanged && window.__beerscale_dbChanged();
+}
+
+function patchPlay(){
+  const pv=previewRound();
+  game.players.forEach((p,i)=>{
+    const row=document.getElementById("prow-"+i);
+    const dev=document.getElementById("pdev-"+i);
+    const name=document.getElementById("pname-"+i);
+    if(!row||!dev) return;
+    const isL=pv&&pv.ready&&pv.loserIdx===i, h=pv&&pv.ready&&pv.horses[i];
+    row.style.background = isL?'rgba(199,82,42,.15)':h?'rgba(127,176,105,.12)':'transparent';
+    row.style.border = '1px solid '+(isL?'var(--lose)':h?'var(--good)':'transparent');
+    if(name) name.innerHTML = esc(p)+" "+(h?"🐎":"");
+    const d = pv&&pv.ready?pv.devs[i]:null;
+    dev.textContent = d==null?"—":"Δ "+d.toFixed(1);
+    dev.style.color = d==null?'transparent':isL?'var(--lose)':'#9C8';
+  });
+  const bl=document.getElementById("boundsLine"), pl=document.getElementById("previewLine"), nh=document.getElementById("noHorseLine"), wl=document.getElementById("warnLine"), tl=document.getElementById("tieLine");
+  if(bl) bl.innerHTML = pv&&pv.boundsMsg?`<p style="margin-top:12px;font-size:13px;color:var(--accent);background:rgba(232,179,60,.1);padding:8px 10px;border-radius:8px">⚡ ${esc(pv.boundsMsg)}</p>`:"";
+  if(wl) wl.innerHTML = pv&&pv.warnMsg?`<p style="margin-top:12px;font-size:13px;color:var(--lose);background:rgba(199,82,42,.1);padding:8px 10px;border-radius:8px">⚠ ${esc(pv.warnMsg)}</p>`:"";
+  if(nh) nh.innerHTML = pv&&pv.noHorseMsg?`<p style="margin-top:12px;font-size:13px;color:#9C8;background:rgba(127,176,105,.08);padding:8px 10px;border-radius:8px">🚫🐎 ${esc(pv.noHorseMsg)}</p>`:"";
+  if(tl) tl.innerHTML = pv&&pv.tieMsg?`<p style="margin-top:12px;font-size:13px;color:var(--accent);background:rgba(232,179,60,.1);padding:8px 10px;border-radius:8px">🔁 ${esc(pv.tieMsg)}</p>`:"";
+  if(pl) pl.innerHTML = previewLineHtml(pv);
+  saveSession();
+}
+
+function previewLineHtml(pv){
+  if(!pv||!pv.ready) return "";
+  if(pv.tied){
+    const names=pv.tied.map(i=>esc(game.players[i])).join(" & ");
+    return `<p style="margin-top:10px;font-size:14px;opacity:.85">Tie at Δ ${pv.max.toFixed(1)} — <b style="color:var(--accent)">${names}</b>. No point this round; it carries to whoever is furthest next round.</p>`;
+  }
+  return `<p style="margin-top:10px;font-size:14px;opacity:.85">Furthest off: <b style="color:var(--lose)">${esc(game.players[pv.loserIdx])}</b> (Δ ${pv.max.toFixed(1)}) takes the point${pv.resolvesTie!=null?`, plus the held tie point`:""}.</p>`;
+}
+
+function patchFinal(){
+  const f=game._final;
+  const devs=game.players.map((_,i)=>{if(f.mode==="dev")return parseNum(f.devs[i]);const t=parseNum(f.targets[i]),w=parseNum(f.weights[i]);return(isNaN(t)||isNaN(w))?NaN:Math.abs(w-t);});
+  const ready=devs.every(d=>!isNaN(d)),loserIdx=ready?devs.indexOf(Math.max(...devs)):null;
+  game.players.forEach((p,i)=>{
+    const row=document.getElementById("frow-"+i), dev=document.getElementById("fdev-"+i);
+    if(!row||!dev)return;
+    const isL=ready&&loserIdx===i;
+    row.style.background=isL?'rgba(199,82,42,.15)':'transparent';
+    row.style.border='1px solid '+(isL?'var(--lose)':'transparent');
+    dev.textContent=isNaN(devs[i])?"—":"Δ "+devs[i].toFixed(1);
+    dev.style.color=isNaN(devs[i])?'transparent':isL?'var(--lose)':'#9C8';
+  });
+  const btn=document.getElementById("recF");
+  if(btn){ btn.disabled=!ready; btn.style.opacity=ready?1:.4; }
+  saveSession();
+}
+
+function saveSession(){
+  try{
+    const payload={roster, active: game&&!game.committed&&(view==="play"||view==="final"||view==="starting"||view==="setup")?{...game, view}:null};
+    localStorage.setItem(SESSION_KEY, JSON.stringify(payload));
+  }catch(e){}
+}
+function restoreSession(){
+  try{
+    const raw=localStorage.getItem(SESSION_KEY);
+    if(!raw) return;
+    const p=JSON.parse(raw);
+    if(Array.isArray(p.roster)&&p.roster.length) roster=p.roster;
+    if(p.active){ game=p.active; view=p.active.view||"play"; }
+  }catch(e){}
+}
+
+// expose a re-render hook so other modules can refresh the play tab if needed
+window.__beerscale_renderPlay = render;
+restoreSession();
+render();
+})();
+
+/* ============================================================
+   PART C · ANALYTICS ENGINE  (from the Pour Report dashboard)
+   Pure functions over slim game objects. Used by Report + Database.
+   ============================================================ */
+const A = (function(){
+  const mean = xs=>{xs=xs.filter(x=>x!=null); return xs.length?xs.reduce((a,b)=>a+b,0)/xs.length:null;};
+  const std = xs=>{xs=xs.filter(x=>x!=null); if(xs.length<2) return xs.length?0:null; const m=mean(xs); return Math.sqrt(xs.reduce((a,b)=>a+(b-m)**2,0)/(xs.length-1));};
+  function olsSlope(xs,ys){
+    const pts=[]; for(let i=0;i<xs.length;i++) if(xs[i]!=null&&ys[i]!=null) pts.push([xs[i],ys[i]]);
+    if(pts.length<2) return [null,null,null];
+    const mx=mean(pts.map(p=>p[0])), my=mean(pts.map(p=>p[1]));
+    let sxx=0,sxy=0,syy=0;
+    for(const[x,y]of pts){sxx+=(x-mx)**2; sxy+=(x-mx)*(y-my); syy+=(y-my)**2;}
+    if(sxx===0) return [null,null,null];
+    const slope=sxy/sxx; const r=syy>0?sxy/Math.sqrt(sxx*syy):null;
+    return [slope, my-slope*mx, r];
+  }
+  function ols(xs,ys){const n=xs.length;if(n<2)return[null,null];
+    const mx=xs.reduce((a,b)=>a+b,0)/n,my=ys.reduce((a,b)=>a+b,0)/n;
+    let sxx=0,sxy=0;for(let i=0;i<n;i++){sxx+=(xs[i]-mx)**2;sxy+=(xs[i]-mx)*(ys[i]-my);}
+    if(sxx===0)return[null,null];const sl=sxy/sxx;return[sl,my-sl*mx];}
+  function signTestP(nu,no){
+    const n=nu+no; if(n===0) return null;
+    const k=Math.min(nu,no);
+    const comb=(n,k)=>{let r=1;for(let i=0;i<k;i++) r=r*(n-i)/(i+1);return r;};
+    let tail=0; for(let i=0;i<=k;i++) tail+=comb(n,i); tail/=2**n;
+    return Math.min(1,2*tail);
+  }
+  function normalizeGame(g){
+    const players = g.p||[];
+    const n = players.length;
+    const start = g.sw||Array(n).fill(null);
+    const rounds = g.r||[];
+    let prev = start.slice();
+    let points = Array(n).fill(0);
+    const perRound = [];
+    rounds.forEach((rd,ri)=>{
+      const tg = rd.tg, weights = rd.w||[], devs = rd.dv||[], horses = rd.h||[], lt = rd.lt, loser = rd.l;
+      const worst = n? Math.max(...points):0;
+      const anyPoints = worst>0;
+      const recs = [];
+      for(let pi=0;pi<n;pi++){
+        const w = weights[pi]!=null?weights[pi]:null;
+        const dv = devs[pi]!=null?devs[pi]:null;
+        const sip = (prev[pi]!=null&&w!=null)?prev[pi]-w:null;
+        recs.push({round:ri+1,target:tg,weight:w,
+          devSigned:(w!=null&&tg!=null)?w-tg:null,
+          devAbs:dv!=null?Math.abs(dv):null, sip,
+          horse:!!horses[pi], lightning:(lt===pi), loser:(loser===pi),
+          isFinal:false, isLast:(ri>0&&anyPoints&&points[pi]===worst),
+          pointsBefore:points[pi], gid:g.sid});
+      }
+      perRound.push(recs);
+      for(let pi=0;pi<n;pi++) if(weights[pi]!=null) prev[pi]=weights[pi];
+      if(loser!=null&&loser>=0&&loser<n) points[loser]++;
+    });
+    if(g.f){
+      const fdv = g.f.dv||[], floser = g.f.l;
+      const worst = n?Math.max(...points):0, anyPoints = worst>0;
+      const frecs = [];
+      for(let pi=0;pi<n;pi++){
+        const dv = fdv[pi]!=null?fdv[pi]:null;
+        frecs.push({round:rounds.length+1,target:null,weight:null,devSigned:null,
+          devAbs:dv!=null?Math.abs(dv):null,sip:null,horse:false,lightning:false,
+          loser:(floser===pi),isFinal:true,isLast:(anyPoints&&points[pi]===worst),
+          pointsBefore:points[pi],gid:g.sid});
+      }
+      perRound.push(frecs);
+    }
+    return {sid:g.sid||g.id||'?', date:g.d||'?', time:g.tm||'', players, min:g.mn, max:g.mx, perRound};
+  }
+  function playerRecords(ng,pi){ return ng.perRound.filter(r=>pi<r.length).map(r=>r[pi]); }
+
+  function analysePlayer(recs,label){
+    const main = recs.filter(r=>!r.isFinal);
+    const finals = recs.filter(r=>r.isFinal);
+    const devAbs = main.map(r=>r.devAbs).filter(x=>x!=null);
+    const devSigned = main.map(r=>r.devSigned).filter(x=>x!=null);
+    const res = {label, nRounds:main.length, nFinals:finals.length};
+    res.avgAbsDev = mean(devAbs);
+    res.avgSignedDev = mean(devSigned);
+    res.minAbsDev = devAbs.length?Math.min(...devAbs):null;
+    res.maxAbsDev = devAbs.length?Math.max(...devAbs):null;
+    const pctT=[],pctS=[];
+    for(const r of main){
+      if(r.devAbs!=null&&r.target) pctT.push(r.devAbs/r.target);
+      if(r.devAbs!=null&&r.sip) pctS.push(r.devAbs/r.sip);
+    }
+    res.pctDevTarget=mean(pctT); res.pctDevSip=mean(pctS);
+    const[slope,,corr]=olsSlope(main.map(r=>r.sip),main.map(r=>r.devAbs));
+    res.sipSlope=slope; res.sipCorr=corr;
+    res.nUnder=devSigned.filter(d=>d<0).length;
+    res.nOver=devSigned.filter(d=>d>0).length;
+    res.signP=signTestP(res.nUnder,res.nOver);
+    res.stdDev=std(devAbs);
+    res.cv=(res.avgAbsDev&&res.stdDev!=null)?res.stdDev/res.avgAbsDev:null;
+    const lastNo = main.length?Math.max(...main.map(r=>r.round)):null;
+    let pressure=finals.map(r=>r.devAbs).filter(x=>x!=null);
+    pressure=pressure.concat(main.filter(r=>r.round===lastNo).map(r=>r.devAbs).filter(x=>x!=null));
+    const normal=main.filter(r=>r.round!==lastNo).map(r=>r.devAbs).filter(x=>x!=null);
+    res.clutchDev=mean(pressure); res.normalDev=mean(normal);
+    res.clutchDelta=(res.clutchDev!=null&&res.normalDev!=null)?res.clutchDev-res.normalDev:null;
+    const allDev = recs.filter(r=>r.devAbs!=null);
+    res.pctWithin2=allDev.length?allDev.filter(r=>r.devAbs<=2).length/allDev.length:null;
+    res.pctOver10=allDev.length?allDev.filter(r=>r.devAbs>10).length/allDev.length:null;
+    const lastRecs=allDev.filter(r=>r.isLast).map(r=>r.devAbs);
+    const notLast=allDev.filter(r=>!r.isLast&&r.round!==1).map(r=>r.devAbs);
+    res.devWhenLast=mean(lastRecs); res.devWhenNotLast=mean(notLast);
+    res.nLast=lastRecs.length;
+    res.clutch1Delta=(res.devWhenLast!=null&&res.devWhenNotLast!=null)?res.devWhenLast-res.devWhenNotLast:null;
+    const byGame={};
+    for(const r of allDev){(byGame[r.gid]=byGame[r.gid]||[]).push(r);}
+    const l3last=[],l3oth=[];
+    for(const gid in byGame){
+      const gr=byGame[gid]; const gmax=Math.max(...gr.map(r=>r.round));
+      for(const r of gr){const in3=r.round>=gmax-2; if(in3&&r.isLast) l3last.push(r.devAbs); else if(in3) l3oth.push(r.devAbs);}
+    }
+    res.devLast3Last=mean(l3last); res.devLast3Other=mean(l3oth); res.nLast3=l3last.length;
+    res.clutch2Delta=(res.devLast3Last!=null&&res.devLast3Other!=null)?res.devLast3Last-res.devLast3Other:null;
+    res.horseRate=main.length?main.filter(r=>r.horse).length/main.length:null;
+    res.nearHorse=main.length?main.filter(r=>r.devAbs!=null&&r.devAbs<0.5).length/main.length:null;
+    res.lossRate=recs.length?recs.filter(r=>r.loser).length/recs.length:null;
+    const[t1]=olsSlope(main.map(r=>r.round),main.map(r=>r.devAbs));
+    res.trendRound=t1;
+    res._devSample=devAbs.concat(pressure);
+    res.nGames=Object.keys(byGame).length;
+    const pg={};
+    for(const r of allDev){(pg[r.gid]=pg[r.gid]||[]).push(r.devAbs);}
+    res.perGameAvg={}; for(const gid in pg) res.perGameAvg[gid]=mean(pg[gid]);
+    res.scatter=main.filter(r=>r.sip!=null&&r.devAbs!=null).map(r=>({x:r.sip,y:r.devAbs}));
+    res.allRecs=recs;
+    return res;
+  }
+  function expectedPoints(results,sims=40000){
+    const samples={}; for(const r of results) if(r._devSample.length) samples[r.label]=r._devSample;
+    const labels=Object.keys(samples);
+    if(labels.length<2){const o={};for(const l of labels)o[l]=null;return o;}
+    let seed=42; const rng=()=>{seed=(seed*1103515245+12345)&0x7fffffff; return seed/0x7fffffff;};
+    const losses={}; labels.forEach(l=>losses[l]=0);
+    for(let s=0;s<sims;s++){
+      let worst=-1,wl=null;
+      for(const l of labels){const d=samples[l][Math.floor(rng()*samples[l].length)]; if(d>worst){worst=d;wl=l;}}
+      losses[wl]++;
+    }
+    const o={}; labels.forEach(l=>o[l]=losses[l]/sims); return o;
+  }
+  /* analyse a set of slim games → {games, pooled, gameIds, perGameStandings} */
+  function analyze(slimGames){
+    const games=slimGames.map(normalizeGame);
+    const pooledRecs={};
+    for(const ng of games) ng.players.forEach((name,pi)=>{(pooledRecs[name]=pooledRecs[name]||[]).push(...playerRecords(ng,pi));});
+    const pooled=Object.entries(pooledRecs).map(([name,recs])=>analysePlayer(recs,name));
+    const ep=expectedPoints(pooled);
+    pooled.forEach(r=>r.expLoss=ep[r.label]);
+    pooled.sort((a,b)=>(a.avgAbsDev??99)-(b.avgAbsDev??99));
+    return {games, pooled, gameIds:games.map(g=>g.sid)};
+  }
+  /* win/loss tallies + standings per game (uses same rules as play engine) */
+  function gameStandings(slim){
+    const players=slim.p, rounds=slim.r||[], finalObj=slim.f;
+    const N=players.length, pts=Array(N).fill(0),horses=Array(N).fill(0),light=Array(N).fill(0);
+    rounds.forEach(r=>{ if(r.l!=null)pts[r.l]++; if(r.rt!=null)pts[r.rt]++; (r.h||[]).forEach((h,i)=>{if(h)horses[i]++;}); if(r.lt!=null)light[r.lt]++; });
+    if(finalObj&&finalObj.l!=null)pts[finalObj.l]++;
+    if(finalObj&&Array.isArray(finalObj.dv))finalObj.dv.forEach((d,i)=>{if(Math.round(d*10)/10===0)horses[i]++;});
+    (slim.ml||[]).forEach((m,i)=>light[i]+=m);
+    return players.map((name,i)=>{const eff=pts[i]+Math.floor(light[i]/3)-Math.floor(horses[i]/3);
+      return {i,name,points:pts[i],lightnings:light[i],horses:horses[i],effPts:eff};})
+      .sort((a,b)=>a.effPts!==b.effPts?a.effPts-b.effPts:a.lightnings!==b.lightnings?a.lightnings-b.lightnings:a.horses!==b.horses?b.horses-a.horses:a.i-b.i)
+      .map((s,pos)=>({rank:pos+1,...s}));
+  }
+  /* aggregate win/loss/podium across DB per player */
+  function playerRecordsAcross(slimGames){
+    const rec={};
+    for(const slim of slimGames){
+      const st=gameStandings(slim);
+      st.forEach((s,pos)=>{
+        const r=rec[s.name]=rec[s.name]||{name:s.name,games:0,wins:0,losses:0,podiums:0,points:0};
+        r.games++; r.points+=s.effPts;
+        if(pos===0) r.wins++;
+        if(pos===st.length-1 && st.length>1) r.losses++;
+        if(pos<3) r.podiums++;
+      });
+    }
+    return rec;
+  }
+  /* ----------------------------------------------------------------
+     FIXED RADAR BOUNDS (item 4) — ABSOLUTE anchors
+     Each axis runs from a theoretical PERFECT (100) to a defined
+     catastrophic-but-plausible FLOOR (0), independent of the data. This
+     means the best player shows how much headroom remains to perfect,
+     and the worst shows how far above the floor they sit — nobody is
+     pinned to the rim just for being best/worst in the current pool.
+     Floors were set at ~1.5–2× the worst observed across the founding
+     dataset, rounded to clean numbers. Perfect ends are the true ideal
+     (0g deviation, 100% sharp, 0% blowups, 0% loss); clutch's perfect is
+     a strong -3g (sharper under pressure), its floor a +10g choke.
+     ---------------------------------------------------------------- */
+  const RADAR_BOUNDS = {
+    avgAbsDev:   {best:0,    worst:15,   invert:true},   // grams, 0=perfect, 15g=disaster
+    stdDev:      {best:0,    worst:12,   invert:true},   // grams, 0=perfectly consistent
+    pctWithin2:  {best:1,    worst:0,    invert:false},  // share within 2g, 100%=perfect
+    pctOver10:   {best:0,    worst:0.60, invert:true},   // share over 10g, 0%=perfect
+    clutch1Delta:{best:-3,   worst:10,   invert:true},   // grams Δ, -3=clutch, +10=choke
+    expLoss:     {best:0,    worst:0.60, invert:true},   // share, 0%=never loses
+  };
+  /* Map one player's field value onto 0–100 using the fixed bounds:
+     100 at b.best, 0 at b.worst, linear between, clamped outside. */
+  function radarScore(field, v){
+    const b=RADAR_BOUNDS[field];
+    if(!b || v==null) return v==null?0:50;
+    const span=(b.worst-b.best);
+    const s = span===0 ? 50 : (1-(v-b.best)/span)*100;
+    return Math.max(0,Math.min(100,s));
+  }
+
+  /* ----------------------------------------------------------------
+     SUBSET RECOMPUTE (item 5)
+     Take a real slim game and replay it as if ONLY the chosen players
+     had been at the table. For each round we keep their actual poured
+     weights/deviations but re-derive: who is furthest (the loser), ties,
+     held-tie resolution, and horses — including the no-horse rule
+     (a round's loser gets no horse next round if floor(target)==floor of
+     their own previous weight). Lightnings are preserved as recorded
+     (mapped to surviving indices); announcer is irrelevant and dropped.
+     Returns a slim game over the subset, or null if <2 chosen players
+     actually appear. ---------------------------------------------------------------- */
+  function subsetGame(slim, keepNames){
+    const keep=[]; slim.p.forEach((n,i)=>{ if(keepNames.includes(n)) keep.push(i); });
+    if(keep.length<2) return null;
+    const players=keep.map(i=>slim.p[i]);
+    const sw = slim.sw ? keep.map(i=>slim.sw[i]) : null;
+    const rounds=[];
+    let prevLoserIdx=null, prevWeights=null, prevTied=null;
+    (slim.r||[]).forEach(r=>{
+      const w=keep.map(i=>(r.w&&r.w[i]!=null)?r.w[i]:null);
+      const tg=r.tg;
+      if(w.some(x=>x==null) || tg==null){ return; } // skip incomplete rounds in subset
+      const devs=w.map(x=>Math.abs(x-tg));
+      const mx=Math.max(...devs);
+      const tiedForMax=devs.map((d,i)=>Math.abs(d-mx)<1e-9?i:-1).filter(i=>i>=0);
+      const isTie=tiedForMax.length>1;
+      const loserIdx=isTie?null:devs.indexOf(mx);
+      // base horses
+      let horses=w.map(x=>Math.floor(x)===Math.floor(tg));
+      // no-horse rule using the SUBSET's own previous loser
+      if(prevLoserIdx!=null && prevWeights){
+        const plw=prevWeights[prevLoserIdx];
+        if(plw!=null && Math.floor(tg)===Math.floor(plw) && horses[prevLoserIdx]) horses[prevLoserIdx]=false;
+      }
+      // tie resolution: previous round tie's held point → furthest tied player now
+      let resolvesTie=null;
+      if(prevTied && prevTied.length>1){
+        const among=prevTied.map(idx=>({idx,d:devs[idx]!=null?devs[idx]:-1}));
+        const worst=Math.max(...among.map(x=>x.d));
+        const who=among.filter(x=>Math.abs(x.d-worst)<1e-9).map(x=>x.idx);
+        if(who.length===1) resolvesTie=who[0];
+      }
+      // lightning: preserve if the recorded recipient survived
+      let lt=null;
+      if(r.lt!=null){ const pos=keep.indexOf(r.lt); if(pos>=0) lt=pos; }
+      rounds.push({tg, w, dv:devs, l:loserIdx, h:horses,
+        lt, td:isTie?tiedForMax:null, rt:resolvesTie});
+      prevLoserIdx=loserIdx; prevWeights=w; prevTied=isTie?tiedForMax:null;
+    });
+    let final=null;
+    if(slim.f && Array.isArray(slim.f.dv)){
+      const fdv=keep.map(i=>slim.f.dv[i]).filter(x=>x!=null);
+      if(fdv.length===keep.length){
+        const fl=fdv.indexOf(Math.max(...fdv));
+        final={dv:fdv,l:fl};
+      }
+    }
+    const ml = slim.ml ? keep.map(i=>slim.ml[i]) : Array(keep.length).fill(0);
+    return {id:slim.id+"__sub",sid:(slim.sid||slim.id)+"·subset",t:slim.t,d:slim.d,tm:slim.tm,
+      n:slim.n,p:players,mn:slim.mn,mx:slim.mx,sw,ai:null,dk:slim.dk||null,r:rounds,f:final,ml};
+  }
+
+  /* The last N games (by play order) that include at least one of `names`.
+     If names is empty/null, just the last N games overall. (item 3) */
+  function lastNContaining(slimGames, n, names){
+    const ordered=[...slimGames].sort((a,b)=> String(a.t||a.id) < String(b.t||b.id) ? -1 : 1);
+    const filt = (names&&names.length)
+      ? ordered.filter(g=>g.p.some(p=>names.includes(p)))
+      : ordered;
+    return filt.slice(Math.max(0,filt.length-n));
+  }
+
+  return {analyze, gameStandings, playerRecordsAcross, ols, mean,
+          radarScore, RADAR_BOUNDS, subsetGame, lastNContaining};
+})();
+
+/* ============================================================
+   PART D · POUR REPORT TAB
+   Scope toggle (Session ↔ All-Time), ranking, radar, scatter,
+   season line, clutch bars, metrics table. Cream theme.
+   ============================================================ */
+const RPT = (function(){
+  const PAL = ['#C8821B','#5C8A4A','#3E6DA8','#B0492F','#8A5CA8','#C2A018','#3F9A8E','#9C5A2E','#6B7BC8','#A8943E','#4E8A6B','#B85C8A'];
+  const $=s=>document.querySelector(s);
+  const fmt=(x,d=2)=>x==null?'—':x.toFixed(d);
+  const pct=(x,d=1)=>x==null?'—':(x*100).toFixed(d)+'%';
+  const tipEl=()=>document.getElementById('tip');
+  function showTip(e,html){const t=tipEl();t.innerHTML=html;t.style.opacity=1;
+    t.style.left=Math.min(e.clientX+14,innerWidth-t.offsetWidth-8)+'px';t.style.top=(e.clientY-12)+'px';}
+  function hideTip(){tipEl().style.opacity=0;}
+  function wireTips(root){root.querySelectorAll('[data-t]').forEach(el=>{el.style.cursor='crosshair';
+    el.onmousemove=e=>showTip(e,el.dataset.t);el.onmouseleave=hideTip;});}
+
+  let scope="all";          // "all" | "session" | "last10"
+  let DATA=null, ACTIVE=new Set(), ORDER=[];
+  let VISIBLE=null;          // Set of player names to show (hide-from-view filter); null = all
+  let H2H=false;             // head-to-head: recompute as if only VISIBLE players had played
+  const colorOf=(label)=> PAL[ORDER.indexOf(label)%PAL.length] || PAL[0];
+
+  /* roster of names across the *unfiltered* scope, for the filter chips */
+  function rosterForScope(){
+    let base;
+    if(scope==="session") base = window.__beerscale_sessionSlims ? window.__beerscale_sessionSlims() : [];
+    else if(scope==="last10") base = A.lastNContaining(DB.slice(), 10, null);
+    else base = DB.slice();
+    const names=new Set();
+    base.forEach(g=>g.p.forEach(n=>names.add(n)));
+    return [...names].sort((a,b)=>a.localeCompare(b));
+  }
+
+  /* which games feed the report, after scope + (for Last 10) participant filter */
+  function sourceGames(){
+    let base;
+    if(scope==="session") base = window.__beerscale_sessionSlims ? window.__beerscale_sessionSlims() : [];
+    else if(scope==="last10"){
+      // last 10 games (play order) that include at least one VISIBLE player;
+      // if no filter is set, last 10 overall.
+      const names = VISIBLE ? [...VISIBLE] : null;
+      base = A.lastNContaining(DB.slice(), 10, names);
+    }
+    else base = DB.slice();
+
+    if(H2H && VISIBLE && VISIBLE.size>=2){
+      // recompute each game as if only the chosen players had played
+      return base.map(g=>A.subsetGame(g,[...VISIBLE])).filter(Boolean);
+    }
+    return base;
+  }
+
+  function render(){
+    const root=document.getElementById("report-root");
+    const games=sourceGames();
+    const scopeBtns=`
+      <div class="scope-toggle">
+        <button data-scope="session" class="${scope==='session'?'on':''}">This session</button>
+        <button data-scope="last10" class="${scope==='last10'?'on':''}">Last 10</button>
+        <button data-scope="all" class="${scope==='all'?'on':''}">All-time</button>
+      </div>`;
+    const header = `
+      <div class="eyebrow">Beer Scale · Player Analytics</div>
+      <h1>The Pour<br>Report<span class="sub">weighed to the gram · ranked without mercy</span></h1>
+      <p class="tagline">Every round a target weight is called and everyone drinks toward it. Land furthest off and you take the loss. This reads your games and tells you who controls the cup — and who just got lucky.</p>
+      <div style="margin:22px 0 4px">
+        ${scopeBtns}
+        <div class="hint" id="rpt-meta" style="margin-top:8px"></div>
+      </div>
+      <div id="rpt-filter"></div>`;
+    if(!games.length){
+      root.innerHTML = header + `<div class="empty" style="margin-top:30px">
+        <h3>${scope==='session'?'No games played yet this session':(scope==='last10'?'No recent games match':'Your database is empty')}</h3>
+        <p>${scope==='session'?'Finish a game in the Play tab and it appears here instantly.':(scope==='last10'?'Try clearing the player filter, or widen the scope to All-time.':'Play a game or import BEERSCALE codes to populate the report.')}</p>
+        ${scope==='all'?'<button class="btn" id="rpt-go-import" style="margin-top:16px">Import games</button>':''}
+      </div>`;
+      const gi=document.getElementById('rpt-go-import'); if(gi) gi.onclick=()=>window.__beerscale_setTab('import');
+      const gp=document.getElementById('rpt-go-play'); if(gp) gp.onclick=()=>window.__beerscale_setTab('play');
+      wireScope(); renderFilterBar();
+      return;
+    }
+    DATA=A.analyze(games);
+    // Apply the hide-from-view filter: keep only VISIBLE players in pooled (unless H2H already narrowed the games, in which case pooled is naturally just them)
+    if(VISIBLE && !H2H){
+      DATA.pooled = DATA.pooled.filter(p=>VISIBLE.has(p.label));
+    }
+    ORDER=DATA.pooled.map(p=>p.label);
+    ACTIVE=new Set(DATA.pooled.slice(0,Math.min(4,DATA.pooled.length)).map(p=>p.label));
+    root.innerHTML = header + bodyHtml();
+    const scopeLabel = scope==='session'?'this session':(scope==='last10'?'last 10 games':'all-time');
+    document.getElementById('rpt-meta').innerHTML =
+      `${DATA.games.length} game${DATA.games.length>1?'s':''} · ${DATA.pooled.length} player${DATA.pooled.length!==1?'s':''} · ${DATA.pooled.reduce((a,p)=>a+p.nRounds,0)} scored rounds · ${scopeLabel}${H2H?' · head-to-head':''}`;
+    wireScope(); renderFilterBar();
+    renderAll();
+  }
+
+  /* Filter + head-to-head controls. Hide-from-view narrows which players the
+     charts show; head-to-head replays each game as if only those players were
+     at the table (re-deriving losers, horses and ties; lightnings preserved). */
+  function renderFilterBar(){
+    const host=document.getElementById('rpt-filter');
+    if(!host) return;
+    const roster=rosterForScope();
+    if(!roster.length){ host.innerHTML=''; return; }
+    const chips=roster.map(n=>{
+      const on = !VISIBLE || VISIBLE.has(n);
+      return `<button class="pick${on?' on':''}" data-vis="${escHtml(n)}">${escHtml(n)}</button>`;
+    }).join('');
+    const canH2H = VISIBLE && VISIBLE.size>=2 && VISIBLE.size<=3;
+    host.innerHTML = `
+      <div class="card" style="margin-top:18px;background:#FFFDF7">
+        <div style="display:flex;align-items:baseline;justify-content:space-between;gap:10px;flex-wrap:wrap">
+          <div><b style="font-size:14px">Players shown</b>
+            <span class="hint"> · tap to hide/show${VISIBLE?` · ${VISIBLE.size} of ${roster.length} shown`:' · all shown'}</span></div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap">
+            ${VISIBLE?`<button class="btn ghost" id="vis-all" style="padding:7px 12px">Show all</button>`:''}
+          </div>
+        </div>
+        <div class="picker" style="margin:12px 0 0">${chips}</div>
+        <div style="margin-top:14px;display:flex;align-items:center;gap:12px;flex-wrap:wrap;border-top:1px solid var(--c-line-soft);padding-top:14px">
+          <button class="btn${H2H?'':' ghost'}" id="h2h-toggle" ${canH2H?'':'disabled'} style="opacity:${canH2H?1:.45}">
+            ${H2H?'✓ Head-to-head on':'⚔ Head-to-head'}
+          </button>
+          <span class="hint">${canH2H
+            ? 'Replays every game as if only the 2–3 selected players had been at the table — re-deciding each round between them.'
+            : 'Select 2 or 3 players above to enable a head-to-head recompute.'}</span>
+        </div>
+      </div>`;
+    host.querySelectorAll('[data-vis]').forEach(b=>b.onclick=()=>{
+      const n=b.dataset.vis;
+      if(!VISIBLE) VISIBLE=new Set(roster);   // start from all-on, then toggle
+      if(VISIBLE.has(n)) VISIBLE.delete(n); else VISIBLE.add(n);
+      if(VISIBLE.size===roster.length) VISIBLE=null; // back to "all"
+      if(!VISIBLE || VISIBLE.size<2) H2H=false;       // h2h needs ≥2
+      render();
+    });
+    const va=document.getElementById('vis-all'); if(va) va.onclick=()=>{ VISIBLE=null; H2H=false; render(); };
+    const ht=document.getElementById('h2h-toggle'); if(ht) ht.onclick=()=>{ if(VISIBLE&&VISIBLE.size>=2&&VISIBLE.size<=3){ H2H=!H2H; render(); } };
+  }
+  function wireScope(){
+    document.querySelectorAll('#report-root [data-scope]').forEach(b=>b.onclick=()=>{scope=b.dataset.scope;render();});
+  }
+
+  function bodyHtml(){
+    return `
+    <section><div class="sec-head"><span class="sec-no">01</span><h2>The standings</h2></div>
+      <p class="sec-desc">Ranked by average absolute deviation — the single cleanest measure of cup control. Tap any player for a full breakdown.</p>
+      <div class="rank" id="rank"></div></section>
+
+    <section><div class="sec-head"><span class="sec-no">02</span><h2>Skill fingerprints</h2></div>
+      <p class="sec-desc">Six axes on a fixed 0–100 scale — 100 is theoretical perfect (0g off, 100% sharp, never loses), 0 is a catastrophic floor. So a full shape means near-perfect, and the gap to the rim is real headroom. Pick players to compare.</p>
+      <div class="picker" id="radar-pick"></div>
+      <div class="grid"><div class="card full"><div id="radar"></div></div></div></section>
+
+    <section><div class="sec-head"><span class="sec-no">03</span><h2>Sip size vs accuracy</h2></div>
+      <p class="sec-desc">Does drinking more in a round blow up the deviation? Each dot is a round; dashed line is the per-player trend.</p>
+      <div class="picker" id="sip-pick"></div>
+      <div class="grid"><div class="card full"><div id="scatter"></div></div></div></section>
+
+    <section><div class="sec-head"><span class="sec-no">04</span><h2>Form across games</h2></div>
+      <p class="sec-desc">Average deviation per game, in play order. Downward = improving touch.</p>
+      <div class="picker" id="line-pick"></div>
+      <div class="grid"><div class="card full"><div id="line"></div></div></div></section>
+
+    <section><div class="sec-head"><span class="sec-no">05</span><h2>Clutch or choke</h2></div>
+      <p class="sec-desc">Deviation when in last place vs the rest. Left (green) = sharper under pressure; right (red) = cracks.</p>
+      <div class="grid"><div class="card full"><div id="clutch"></div></div></div></section>
+
+    <section><div class="sec-head"><span class="sec-no">06</span><h2>Every metric</h2></div>
+      <p class="sec-desc">Best in each column is green, worst is red. Scroll sideways for the full set.</p>
+      <div class="tbl-scroll"><table id="table"></table></div></section>`;
+  }
+
+  function renderAll(){ renderRank(); renderPickers(); renderRadar(); renderScatter(); renderLine(); renderClutch(); renderTable(); }
+
+  function renderRank(){
+    const medals=['🥇','🥈','🥉'];
+    $('#rank').innerHTML=DATA.pooled.map((p,i)=>`
+      <div class="rank-row${i===0?' top':''}" data-player="${escHtml(p.label)}">
+        <div class="rank-pos">${i+1}</div>
+        <div>
+          <div class="rank-name">${escHtml(p.label)} ${medals[i]?`<span class="medal">${medals[i]}</span>`:''}</div>
+          <div class="rank-sub">${pct(p.pctWithin2,0)} within 2g · ${pct(p.expLoss,0)} expected loss · ${p.nGames} game${p.nGames!==1?'s':''} · ${p.nRounds} rounds</div>
+        </div>
+        <div class="rank-stat"><div class="rank-big">${fmt(p.avgAbsDev)}</div><div class="rank-unit">g avg dev</div></div>
+      </div>`).join('');
+    $('#rank').querySelectorAll('.rank-row').forEach(row=>row.onclick=()=>DRAWER.open(row.dataset.player));
+  }
+
+  function renderPickers(){ ['#radar-pick','#sip-pick','#line-pick'].forEach(wirePicker); }
+  function wirePicker(id){
+    const el=$(id); if(!el) return;
+    el.innerHTML=DATA.pooled.map(p=>`<button class="pick${ACTIVE.has(p.label)?' on':''}" data-l="${escHtml(p.label)}">
+      <span class="dot" style="background:${colorOf(p.label)}"></span>${escHtml(p.label)}</button>`).join('');
+    el.querySelectorAll('.pick').forEach(b=>b.onclick=()=>{
+      const l=b.dataset.l; if(ACTIVE.has(l))ACTIVE.delete(l);else ACTIVE.add(l);
+      renderRadar();renderScatter();renderLine();syncPickers();
+    });
+  }
+  function syncPickers(){
+    document.querySelectorAll('#report-root .pick').forEach(b=>b.classList.toggle('on',ACTIVE.has(b.dataset.l)));
+  }
+
+  /* 02 radar — fixed bounds (item 4). Each axis maps to 0–100 via the frozen
+     RADAR_BOUNDS in the engine, so the shape no longer rescales to whoever is
+     on screen. field key is what A.radarScore expects. */
+  const AXES=[
+    ['Accuracy', 'avgAbsDev'],
+    ['Consistency', 'stdDev'],
+    ['Sharp ≤2g', 'pctWithin2'],
+    ['Avoids >10g', 'pctOver10'],
+    ['Clutch', 'clutch1Delta'],
+    ['Low E[loss]', 'expLoss'],
+  ];
+  function normAxis(){
+    const norm={};
+    DATA.pooled.forEach(p=>{
+      norm[p.label]=AXES.map(([name,field])=>A.radarScore(field, p[field]));
+    });
+    return norm;
+  }
+  function renderRadar(){
+    const W=560,H=440,cx=W/2,cy=H/2+6,R=Math.min(W,H)/2-70;
+    const n=AXES.length, norm=normAxis();
+    const ang=i=>-Math.PI/2 + i*2*Math.PI/n;
+    const pt=(i,r)=>[cx+Math.cos(ang(i))*r, cy+Math.sin(ang(i))*r];
+    let s=`<svg viewBox="0 0 ${W} ${H}">`;
+    for(let ring=1;ring<=4;ring++){
+      const rr=R*ring/4;
+      let d='';
+      for(let i=0;i<n;i++){const[x,y]=pt(i,rr);d+=(i?'L':'M')+x.toFixed(1)+' '+y.toFixed(1)+' ';}
+      s+=`<path d="${d}Z" fill="none" class="axis-soft"/>`;
+    }
+    AXES.forEach((ax,i)=>{
+      const[x,y]=pt(i,R); s+=`<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" class="axis-soft"/>`;
+      const[lx,ly]=pt(i,R+26);
+      s+=`<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="middle" class="vlabel" dy="4">${ax[0]}</text>`;
+    });
+    for(const p of DATA.pooled){
+      if(!ACTIVE.has(p.label)) continue;
+      const col=colorOf(p.label), vals=norm[p.label];
+      let d='';
+      for(let i=0;i<n;i++){const[x,y]=pt(i,R*(vals[i]||0)/100);d+=(i?'L':'M')+x.toFixed(1)+' '+y.toFixed(1)+' ';}
+      s+=`<path d="${d}Z" fill="${col}" fill-opacity=".14" stroke="${col}" stroke-width="2.2"/>`;
+      for(let i=0;i<n;i++){const[x,y]=pt(i,R*(vals[i]||0)/100);
+        s+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3" fill="${col}" data-t="${escHtml(p.label)} · ${AXES[i][0]}: ${(vals[i]||0).toFixed(0)}/100"/>`;}
+    }
+    s+='</svg>';
+    const host=$('#radar'); host.innerHTML=s; wireTips(host);
+  }
+
+  /* 03 scatter */
+  function renderScatter(){
+    const W=680,H=380,m={l:50,r:18,t:18,b:50};
+    const iw=W-m.l-m.r, ih=H-m.t-m.b;
+    let xmax=0,ymax=0;
+    for(const p of DATA.pooled){ if(!ACTIVE.has(p.label))continue;
+      for(const d of p.scatter){xmax=Math.max(xmax,d.x);ymax=Math.max(ymax,d.y);} }
+    xmax=xmax*1.08||1; ymax=ymax*1.12||1;
+    const X=x=>m.l+x/xmax*iw, Y=y=>m.t+ih-y/ymax*ih;
+    let s=`<svg viewBox="0 0 ${W} ${H}">`;
+    for(let k=0;k<=4;k++){const gy=m.t+ih*k/4, gv=ymax*(1-k/4);
+      s+=`<line x1="${m.l}" y1="${gy}" x2="${W-m.r}" y2="${gy}" class="axis-soft"/>`;
+      s+=`<text x="${m.l-8}" y="${gy+4}" text-anchor="end" class="glabel">${gv.toFixed(1)}</text>`;}
+    for(let k=0;k<=5;k++){const gx=m.l+iw*k/5, gv=xmax*k/5;
+      s+=`<text x="${gx}" y="${H-m.b+18}" text-anchor="middle" class="glabel">${gv.toFixed(0)}</text>`;}
+    s+=`<text x="${m.l+iw/2}" y="${H-6}" text-anchor="middle" class="vlabel">sip size (g drunk that round)</text>`;
+    s+=`<text transform="translate(14,${m.t+ih/2}) rotate(-90)" text-anchor="middle" class="vlabel">deviation from target (g)</text>`;
+    s+=`<line x1="${m.l}" y1="${m.t}" x2="${m.l}" y2="${m.t+ih}" class="axis"/>`;
+    s+=`<line x1="${m.l}" y1="${m.t+ih}" x2="${W-m.r}" y2="${m.t+ih}" class="axis"/>`;
+    for(const p of DATA.pooled){
+      if(!ACTIVE.has(p.label)||!p.scatter.length) continue;
+      const col=colorOf(p.label);
+      for(const d of p.scatter)
+        s+=`<circle cx="${X(d.x).toFixed(1)}" cy="${Y(d.y).toFixed(1)}" r="3.4" fill="${col}" fill-opacity=".55" data-t="${escHtml(p.label)}: sip ${d.x.toFixed(0)}g → off ${d.y.toFixed(1)}g"/>`;
+      const xs=p.scatter.map(d=>d.x), ys=p.scatter.map(d=>d.y);
+      const[sl,ic]=A.ols(xs,ys);
+      if(sl!=null) s+=`<line x1="${X(0)}" y1="${Y(ic)}" x2="${X(xmax)}" y2="${Y(ic+sl*xmax)}" stroke="${col}" stroke-width="2" stroke-dasharray="6 4" opacity=".85"/>`;
+    }
+    s+='</svg>';
+    const host=$('#scatter'); host.innerHTML=s; wireTips(host);
+  }
+
+  /* 04 season line */
+  function renderLine(){
+    const W=680,H=380,m={l:50,r:18,t:18,b:50};
+    const iw=W-m.l-m.r, ih=H-m.t-m.b;
+    const gids=DATA.gameIds;
+    let ymax=0;
+    for(const p of DATA.pooled) if(ACTIVE.has(p.label)) gids.forEach(g=>{const v=p.perGameAvg[g];if(v!=null)ymax=Math.max(ymax,v);});
+    ymax=ymax*1.12||1;
+    const X=i=>m.l+(gids.length<=1?iw/2:iw*i/(gids.length-1));
+    const Y=y=>m.t+ih-y/ymax*ih;
+    let s=`<svg viewBox="0 0 ${W} ${H}">`;
+    for(let k=0;k<=4;k++){const gy=m.t+ih*k/4,gv=ymax*(1-k/4);
+      s+=`<line x1="${m.l}" y1="${gy}" x2="${W-m.r}" y2="${gy}" class="axis-soft"/>`;
+      s+=`<text x="${m.l-8}" y="${gy+4}" text-anchor="end" class="glabel">${gv.toFixed(1)}</text>`;}
+    gids.forEach((g,i)=>{s+=`<text x="${X(i)}" y="${H-m.b+18}" text-anchor="middle" class="glabel">${i+1}</text>`;});
+    s+=`<text x="${m.l+iw/2}" y="${H-8}" text-anchor="middle" class="vlabel">game number</text>`;
+    s+=`<text transform="translate(13,${m.t+ih/2}) rotate(-90)" text-anchor="middle" class="vlabel">avg deviation (g)</text>`;
+    s+=`<line x1="${m.l}" y1="${m.t}" x2="${m.l}" y2="${m.t+ih}" class="axis"/>`;
+    s+=`<line x1="${m.l}" y1="${m.t+ih}" x2="${W-m.r}" y2="${m.t+ih}" class="axis"/>`;
+    for(const p of DATA.pooled){
+      if(!ACTIVE.has(p.label)) continue;
+      const col=colorOf(p.label); let path='',dots='',started=false;
+      gids.forEach((g,i)=>{const v=p.perGameAvg[g]; if(v==null)return;
+        const x=X(i),y=Y(v); path+=(started?'L':'M')+x.toFixed(1)+' '+y.toFixed(1)+' '; started=true;
+        dots+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.6" fill="${col}" data-t="${escHtml(p.label)} · game ${i+1}: ${v.toFixed(2)}g"/>`;});
+      s+=`<path d="${path}" fill="none" stroke="${col}" stroke-width="2.5" stroke-linejoin="round"/>${dots}`;
+    }
+    s+='</svg>';
+    const host=$('#line'); host.innerHTML=s; wireTips(host);
+  }
+
+  /* 05 clutch */
+  function renderClutch(){
+    const rows=DATA.pooled.filter(p=>p.clutch1Delta!=null).sort((a,b)=>a.clutch1Delta-b.clutch1Delta);
+    const host=$('#clutch');
+    if(!rows.length){host.innerHTML='<p class="cap">No last-place rounds recorded yet — need games where players fall behind.</p>';return;}
+    const W=680,rowH=38,H=rows.length*rowH+54,m={l:120,r:120,t:16,b:30};
+    const iw=W-m.l-m.r;
+    const maxAbs=Math.max(...rows.map(r=>Math.abs(r.clutch1Delta)))*1.1||1;
+    const cx=m.l+iw/2, X=v=>cx+v/maxAbs*(iw/2);
+    let s=`<svg viewBox="0 0 ${W} ${H}">`;
+    s+=`<line x1="${cx}" y1="${m.t}" x2="${cx}" y2="${H-m.b}" class="axis"/>`;
+    s+=`<text x="${m.l}" y="${H-8}" text-anchor="start" class="glabel">◀ sharper when behind</text>`;
+    s+=`<text x="${W-m.r}" y="${H-8}" text-anchor="end" class="glabel">cracks under pressure ▶</text>`;
+    rows.forEach((p,i)=>{
+      const y=m.t+i*rowH+rowH/2, v=p.clutch1Delta, col=v<0?'var(--c-good)':'var(--c-bad)';
+      const x0=cx,x1=X(v);
+      s+=`<rect x="${Math.min(x0,x1).toFixed(1)}" y="${y-11}" width="${Math.abs(x1-x0).toFixed(1)}" height="22" rx="4" fill="${col}" fill-opacity=".82" data-t="${escHtml(p.label)}: ${v>0?'+':''}${v.toFixed(2)}g when last (n=${p.nLast})"/>`;
+      s+=`<text x="${m.l-12}" y="${y+4}" text-anchor="end" class="vlabel">${escHtml(p.label)}</text>`;
+      s+=`<text x="${(x1+(v<0?-8:8)).toFixed(1)}" y="${y+4}" text-anchor="${v<0?'end':'start'}" class="glabel">${v>0?'+':''}${v.toFixed(2)}g</text>`;
+    });
+    s+='</svg>';
+    host.innerHTML=s; wireTips(host);
+  }
+
+  /* 06 table */
+  const COLS=[
+    ['Player','label',null,null],
+    ['Games','nGames',v=>v==null?'—':v,'max'],
+    ['Avg dev','avgAbsDev',v=>fmt(v),'min'],
+    ['Bias','avgSignedDev',v=>fmt(v),null],
+    ['Std','stdDev',v=>fmt(v),'min'],
+    ['Min','minAbsDev',v=>fmt(v),null],
+    ['Max','maxAbsDev',v=>fmt(v),'min'],
+    ['≤2g','pctWithin2',v=>pct(v,0),'max'],
+    ['>10g','pctOver10',v=>pct(v,0),'min'],
+    ['Sip→dev','sipSlope',v=>fmt(v,3),'min'],
+    ['Clutch Δ','clutch1Delta',v=>fmt(v),'min'],
+    ['Horse','horseRate',v=>pct(v,0),'max'],
+    ['Loss','lossRate',v=>pct(v,0),'min'],
+    ['E[Loss]','expLoss',v=>pct(v,0),'min'],
+  ];
+  function renderTable(){
+    const best={},worst={};
+    for(const[,key,,dir]of COLS){ if(!dir)continue;
+      const vals=DATA.pooled.map(p=>p[key]).filter(v=>v!=null);
+      if(!vals.length)continue;
+      best[key]=dir==='min'?Math.min(...vals):Math.max(...vals);
+      worst[key]=dir==='min'?Math.max(...vals):Math.min(...vals);
+    }
+    let h='<thead><tr>'+COLS.map(c=>`<th>${c[0]}</th>`).join('')+'</tr></thead><tbody>';
+    for(const p of DATA.pooled){
+      h+='<tr>'+COLS.map(([lab,key,f,dir])=>{
+        if(key==='label')return `<td><span class="player-link" data-player="${escHtml(p.label)}">${escHtml(p.label)}</span></td>`;
+        const v=p[key]; let cls='';
+        if(dir&&v!=null){ if(v===best[key])cls='good'; else if(v===worst[key])cls='bad'; }
+        return `<td class="${cls}">${f(v)}</td>`;
+      }).join('')+'</tr>';
+    }
+    const host=$('#table'); host.innerHTML=h+'</tbody>';
+    host.querySelectorAll('.player-link').forEach(el=>el.onclick=()=>DRAWER.open(el.dataset.player));
+  }
+
+  return { render, setScope:(s)=>{scope=s;}, getScope:()=>scope };
+})();
+
+/* ============================================================
+   PART E · PLAYER DRAWER  (per-player drill-down)
+   Opens from rank rows, table links, and database standings.
+   Computes stats for ONE player across the full DB.
+   ============================================================ */
+const DRAWER = (function(){
+  const PAL = ['#C8821B','#5C8A4A','#3E6DA8','#B0492F','#8A5CA8','#C2A018','#3F9A8E','#9C5A2E'];
+  const fmt=(x,d=2)=>x==null?'—':x.toFixed(d);
+  const pct=(x,d=0)=>x==null?'—':(x*100).toFixed(d)+'%';
+
+  function open(name){
+    // Always analyse against the all-time DB for the richest picture
+    const games = DB.slice();
+    const res = A.analyze(games);
+    const p = res.pooled.find(x=>x.label===name);
+    const rec = A.playerRecordsAcross(games)[name];
+    const drawer=document.getElementById("drawer");
+    const back=document.getElementById("drawerBack");
+    if(!p){ drawer.innerHTML=grip(name)+`<p style="padding:20px 0;color:var(--c-muted)">No data for ${escHtml(name)} yet.</p>`; }
+    else drawer.innerHTML = grip(name) + body(p,rec,res);
+    back.classList.add("show"); drawer.classList.add("show");
+    drawer.scrollTop=0;
+    drawer.querySelector("#drawerClose").onclick=close;
+    back.onclick=close;
+  }
+  function close(){ document.getElementById("drawer").classList.remove("show"); document.getElementById("drawerBack").classList.remove("show"); }
+
+  function grip(name){
+    return `<div class="drawer-grip"><div class="bar"></div>
+      <div class="drawer-title"><h2>${escHtml(name)}</h2>
+      <button class="drawer-close" id="drawerClose">Close ✕</button></div></div>`;
+  }
+
+  function stat(v,k){ return `<div class="stat-box"><div class="v">${v}</div><div class="k">${k}</div></div>`; }
+
+  function body(p,rec,res){
+    rec=rec||{games:0,wins:0,losses:0,podiums:0};
+    const rank = res.pooled.findIndex(x=>x.label===p.label)+1;
+    const cards = `
+      <div class="stat-grid">
+        ${stat('#'+rank, 'field rank')}
+        ${stat(fmt(p.avgAbsDev)+'g', 'avg deviation')}
+        ${stat(rec.games, 'games')}
+        ${stat(rec.wins, 'wins 🏆')}
+        ${stat(rec.losses, 'losses 🍺')}
+        ${stat(pct(p.pctWithin2), 'rounds ≤2g')}
+        ${stat(pct(p.horseRate), 'horse rate 🐎')}
+        ${stat(pct(p.expLoss), 'expected loss')}
+      </div>`;
+
+    // direction bias
+    const total=p.nUnder+p.nOver;
+    const biasTxt = total? `${p.nUnder} under · ${p.nOver} over — ${
+      p.avgSignedDev==null?'—':(p.avgSignedDev<0?'tends to under-pour':'tends to over-pour')} (${fmt(p.avgSignedDev)}g mean)${
+      p.signP!=null&&p.signP<0.1?` · directional (p=${p.signP.toFixed(2)})`:''}` : 'not enough data';
+
+    // clutch line
+    const clutchTxt = p.clutch1Delta==null ? 'No last-place rounds yet.' :
+      (p.clutch1Delta<0
+        ? `Sharper when behind: ${fmt(p.clutch1Delta)}g vs normal (n=${p.nLast}).`
+        : `Drifts when behind: +${fmt(p.clutch1Delta)}g vs normal (n=${p.nLast}).`);
+
+    return cards + `
+      <div class="grid" style="margin-top:6px">
+        <div class="card"><h3>Skill fingerprint</h3><div class="cap">Normalised 0–100 across the field.</div><div id="d-radar"></div></div>
+        <div class="card"><h3>Form across games</h3><div class="cap">Avg deviation per game, play order.</div><div id="d-line"></div></div>
+      </div>
+      <div class="card" style="margin-top:20px"><h3>Round-by-round</h3>
+        <div class="cap">Every scored round across all games. Bar height = deviation; 🐎 horse, ✗ loss.</div>
+        <div id="d-spark"></div></div>
+      <div class="grid" style="margin-top:20px">
+        <div class="card"><h3>Direction bias</h3><p style="font-size:14px;color:var(--c-stout2)">${biasTxt}</p></div>
+        <div class="card"><h3>Clutch factor</h3><p style="font-size:14px;color:var(--c-stout2)">${clutchTxt}</p></div>
+      </div>
+      <div class="card" style="margin-top:20px"><h3>Consistency & extremes</h3>
+        <p style="font-size:14px;color:var(--c-stout2)">
+        Std deviation ${fmt(p.stdDev)}g · best round ${fmt(p.minAbsDev)}g · worst ${fmt(p.maxAbsDev)}g ·
+        ${pct(p.pctOver10)} of rounds over 10g off ·
+        sip→dev slope ${fmt(p.sipSlope,3)} (${p.sipSlope==null?'—':p.sipSlope>0.02?'bigger sips hurt accuracy':p.sipSlope<-0.02?'steadier on big sips':'sip size barely matters'}).
+        </p></div>
+      ` + afterPaint(p);
+  }
+
+  // we need to draw SVGs after innerHTML is set; use a microtask
+  function afterPaint(p){
+    setTimeout(()=>{ drawRadar(p); drawLine(p); drawSpark(p); },0);
+    return "";
+  }
+
+  function drawRadar(p){
+    const host=document.getElementById("d-radar"); if(!host) return;
+    // Fixed bounds (item 4): same frozen scale as the main report radar.
+    const AXES=[
+      ['Accuracy','avgAbsDev'],['Consistency','stdDev'],
+      ['Sharp ≤2g','pctWithin2'],['Avoids >10g','pctOver10'],
+      ['Clutch','clutch1Delta'],['Low E[loss]','expLoss'],
+    ];
+    const vals=AXES.map(([n,field])=>A.radarScore(field, p[field]));
+    const W=440,H=360,cx=W/2,cy=H/2+4,R=Math.min(W,H)/2-58,n=AXES.length;
+    const ang=i=>-Math.PI/2+i*2*Math.PI/n, pt=(i,r)=>[cx+Math.cos(ang(i))*r,cy+Math.sin(ang(i))*r];
+    let s=`<svg viewBox="0 0 ${W} ${H}">`;
+    for(let ring=1;ring<=4;ring++){let d='';for(let i=0;i<n;i++){const[x,y]=pt(i,R*ring/4);d+=(i?'L':'M')+x.toFixed(1)+' '+y.toFixed(1)+' ';}s+=`<path d="${d}Z" fill="none" class="axis-soft"/>`;}
+    AXES.forEach((ax,i)=>{const[x,y]=pt(i,R);s+=`<line x1="${cx}" y1="${cy}" x2="${x.toFixed(1)}" y2="${y.toFixed(1)}" class="axis-soft"/>`;
+      const[lx,ly]=pt(i,R+22);s+=`<text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" text-anchor="middle" class="vlabel" dy="4">${ax[0]}</text>`;});
+    let d='';for(let i=0;i<n;i++){const[x,y]=pt(i,R*(vals[i]||0)/100);d+=(i?'L':'M')+x.toFixed(1)+' '+y.toFixed(1)+' ';}
+    s+=`<path d="${d}Z" fill="${PAL[0]}" fill-opacity=".16" stroke="${PAL[0]}" stroke-width="2.4"/>`;
+    for(let i=0;i<n;i++){const[x,y]=pt(i,R*(vals[i]||0)/100);s+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3" fill="${PAL[0]}"/>`;}
+    s+='</svg>'; host.innerHTML=s;
+  }
+
+  function drawLine(p){
+    const host=document.getElementById("d-line"); if(!host) return;
+    const gids=Object.keys(p.perGameAvg);
+    const vals=gids.map(g=>p.perGameAvg[g]);
+    if(!vals.length){host.innerHTML='<p class="cap">No games.</p>';return;}
+    const W=440,H=300,m={l:44,r:14,t:16,b:40},iw=W-m.l-m.r,ih=H-m.t-m.b;
+    const ymax=Math.max(...vals)*1.15||1;
+    const X=i=>m.l+(gids.length<=1?iw/2:iw*i/(gids.length-1)), Y=y=>m.t+ih-y/ymax*ih;
+    let s=`<svg viewBox="0 0 ${W} ${H}">`;
+    for(let k=0;k<=4;k++){const gy=m.t+ih*k/4,gv=ymax*(1-k/4);
+      s+=`<line x1="${m.l}" y1="${gy}" x2="${W-m.r}" y2="${gy}" class="axis-soft"/>`;
+      s+=`<text x="${m.l-8}" y="${gy+4}" text-anchor="end" class="glabel">${gv.toFixed(1)}</text>`;}
+    s+=`<line x1="${m.l}" y1="${m.t+ih}" x2="${W-m.r}" y2="${m.t+ih}" class="axis"/>`;
+    let path='',dots='',started=false;
+    vals.forEach((v,i)=>{const x=X(i),y=Y(v);path+=(started?'L':'M')+x.toFixed(1)+' '+y.toFixed(1)+' ';started=true;
+      dots+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.4" fill="${PAL[0]}"/>`;
+      s+=`<text x="${x.toFixed(1)}" y="${H-m.b+16}" text-anchor="middle" class="glabel">${i+1}</text>`;});
+    s+=`<path d="${path}" fill="none" stroke="${PAL[0]}" stroke-width="2.4" stroke-linejoin="round"/>${dots}`;
+    s+=`<text transform="translate(12,${m.t+ih/2}) rotate(-90)" text-anchor="middle" class="vlabel">avg dev (g)</text>`;
+    s+='</svg>'; host.innerHTML=s;
+  }
+
+  function drawSpark(p){
+    const host=document.getElementById("d-spark"); if(!host) return;
+    const recs=(p.allRecs||[]).filter(r=>r.devAbs!=null);
+    if(!recs.length){host.innerHTML='<p class="cap">No rounds.</p>';return;}
+    const W=Math.max(440, recs.length*16+40), H=160, m={l:34,r:10,t:12,b:26}, iw=W-m.l-m.r, ih=H-m.t-m.b;
+    const ymax=Math.max(...recs.map(r=>r.devAbs))*1.12||1;
+    const bw=iw/recs.length;
+    let s=`<svg viewBox="0 0 ${W} ${H}">`;
+    for(let k=0;k<=2;k++){const gy=m.t+ih*k/2,gv=ymax*(1-k/2);
+      s+=`<line x1="${m.l}" y1="${gy}" x2="${W-m.r}" y2="${gy}" class="axis-soft"/>`;
+      s+=`<text x="${m.l-6}" y="${gy+4}" text-anchor="end" class="glabel">${gv.toFixed(0)}</text>`;}
+    recs.forEach((r,i)=>{
+      const h=r.devAbs/ymax*ih, x=m.l+i*bw+1, y=m.t+ih-h;
+      const col=r.loser?'var(--c-bad)':r.horse?'var(--c-good)':r.isFinal?'#8A5CA8':PAL[0];
+      s+=`<rect x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${Math.max(2,bw-2).toFixed(1)}" height="${h.toFixed(1)}" rx="2" fill="${col}" fill-opacity=".85" data-t="r${r.round}${r.isFinal?' (final)':''}: ${r.devAbs.toFixed(1)}g${r.horse?' 🐎':''}${r.loser?' ✗':''}"/>`;
+    });
+    s+='</svg>';
+    host.innerHTML=s;
+    host.querySelectorAll('[data-t]').forEach(el=>{el.style.cursor='crosshair';
+      el.onmousemove=e=>{const t=document.getElementById('tip');t.innerHTML=el.dataset.t;t.style.opacity=1;
+        t.style.left=Math.min(e.clientX+14,innerWidth-t.offsetWidth-8)+'px';t.style.top=(e.clientY-12)+'px';};
+      el.onmouseleave=()=>{document.getElementById('tip').style.opacity=0;};});
+  }
+
+  return { open, close };
+})();
+
+/* ============================================================
+   PART F · DATABASE TAB
+   All-time game list (expandable), per-player drill-down,
+   downloads: LT-database JSON + HTML snapshot, all codes TXT, copy.
+   ============================================================ */
+const DBTAB = (function(){
+  const $=s=>document.querySelector(s);
+  // view controls (parallel to the Pour Report): scope, hide-from-view filter,
+  // and head-to-head recompute. These only affect the Players ranking and the
+  // games list shown here, never the stored data.
+  let scope="all";          // "all" | "last10"
+  let VISIBLE=null;          // Set of names to show; null = all
+  let H2H=false;             // recompute games as if only VISIBLE played
+
+  function fmtWinner(slim){
+    const st=A.gameStandings(slim);
+    return st.length?st[0].name:'—';
+  }
+
+  function render(){
+    const root=document.getElementById("db-root");
+    const savedState = dbDirty
+      ? `<span style="color:var(--c-bad);font-weight:700">unsaved changes</span>`
+      : `<span style="color:var(--c-good);font-weight:700">saved to file</span>`;
+    const header=`
+      <div class="eyebrow">Beer Scale · Long-Term Database</div>
+      <h1>The Record<span class="sub">every game, kept in your file · ${DB.length} stored</span></h1>
+      <p class="tagline">Your database lives in a <b>beerscale-database.json</b> file you keep in Files. Load it when you start, and save it after playing or importing. The app also keeps a copy on this device, but the file is what makes it durable and movable between devices.</p>
+      <div class="card" style="margin-top:20px;background:#FFFDF7;border-color:var(--c-amber)">
+        <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:space-between">
+          <div><b style="font-size:15px">Database file</b><div class="cap" style="margin:4px 0 0">Status: ${savedState} · ${DB.length} game${DB.length===1?"":"s"} in memory</div></div>
+          <div style="display:flex;gap:10px;flex-wrap:wrap">
+            <button class="btn" id="dbLoadFile">📂 Load from file</button>
+            <button class="btn" id="dbSaveFile">💾 Save to file</button>
+          </div>
+        </div>
+      </div>
+      <div class="db-toolbar" style="margin-top:18px">
+        <button class="btn ghost" id="dlHtml">⬇ Frozen report (.html)</button>
+        <button class="btn ghost" id="dlCodes">⬇ All codes (.txt)</button>
+        <button class="btn ghost" id="copyCodes">📋 Copy all codes</button>
+        <button class="btn ghost" id="wipeDb" style="border-color:var(--c-bad);color:var(--c-bad)">Wipe…</button>
+      </div>
+      <p class="hint" id="db-msg"></p>`;
+
+    if(!DB.length){
+      root.innerHTML=header+`<div class="empty" style="margin-top:24px">
+        <h3>No games loaded</h3>
+        <p>Tap <b>Load from file</b> to open your beerscale-database.json, paste codes in the Import tab, or play a game. New games accumulate here — the goal is hundreds over time.</p>
+        <div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap;margin-top:16px">
+          <button class="btn" id="db-load-empty">📂 Load from file</button>
+          <button class="btn ghost" id="db-go-import">Import codes</button></div></div>`;
+      wireToolbar();
+      const g=$('#db-go-import'); if(g) g.onclick=()=>window.__beerscale_setTab('import');
+      const le=$('#db-load-empty'); if(le) le.onclick=onLoadClick;
+      return;
+    }
+
+    // ---- view controls: scope + player filter + head-to-head ----
+    const rosterAll=(()=>{const s=new Set();(scope==='last10'?A.lastNContaining(DB.slice(),10,null):DB).forEach(g=>g.p.forEach(n=>s.add(n)));return [...s].sort((a,b)=>a.localeCompare(b));})();
+    const chips=rosterAll.map(n=>{const on=!VISIBLE||VISIBLE.has(n);return `<button class="pick${on?' on':''}" data-dbvis="${escHtml(n)}">${escHtml(n)}</button>`;}).join('');
+    const canH2H=VISIBLE&&VISIBLE.size>=2&&VISIBLE.size<=3;
+    const controls=`
+      <div class="card" style="margin-top:18px;background:#FFFDF7">
+        <div style="display:flex;align-items:center;gap:14px;flex-wrap:wrap;justify-content:space-between">
+          <div>
+            <b style="font-size:14px">View</b>
+            <div class="scope-toggle" style="margin:8px 0 0">
+              <button data-dbscope="last10" class="${scope==='last10'?'on':''}">Last 10</button>
+              <button data-dbscope="all" class="${scope==='all'?'on':''}">All-time</button>
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+            ${VISIBLE?`<button class="btn ghost" id="dbVisAll" style="padding:7px 12px">Show all players</button>`:''}
+            <button class="btn${H2H?'':' ghost'}" id="dbH2H" ${canH2H?'':'disabled'} style="opacity:${canH2H?1:.45};padding:7px 12px">${H2H?'✓ Head-to-head on':'⚔ Head-to-head'}</button>
+          </div>
+        </div>
+        <div class="cap" style="margin:12px 0 6px">Players shown${VISIBLE?` · ${VISIBLE.size} of ${rosterAll.length}`:' · all'} — tap to hide/show. ${canH2H?'Head-to-head replays each game as if only the selected players were at the table.':'Select 2–3 players to enable head-to-head.'}</div>
+        <div class="picker" style="margin:0">${chips}</div>
+      </div>`;
+
+    // games feeding this view (scope + Last-10 participant filter)
+    let viewGames;
+    if(scope==='last10') viewGames=A.lastNContaining(DB.slice(),10,VISIBLE?[...VISIBLE]:null);
+    else viewGames=DB.slice();
+    // head-to-head: replace each game with its subset version
+    let analysisGames=viewGames;
+    if(H2H && VISIBLE && VISIBLE.size>=2) analysisGames=viewGames.map(g=>A.subsetGame(g,[...VISIBLE])).filter(Boolean);
+
+    // players overview (ranked by avg dev across the VIEW games)
+    let res=A.analyze(analysisGames);
+    if(VISIBLE && !H2H) res.pooled=res.pooled.filter(p=>VISIBLE.has(p.label));
+    const scopeLabel = scope==='last10'?'last 10 games':'all stored games';
+    const playersBlock = `
+      <section><div class="sec-head"><span class="sec-no">A</span><h2>Players</h2></div>
+        <p class="sec-desc">Ranked across ${scopeLabel}${H2H?' · head-to-head recompute':''}. Tap for the full breakdown.</p>
+        <div class="rank" id="db-rank"></div></section>`;
+
+    // games list, newest first (the actual view games; in H2H show subset cards)
+    const ordered=[...analysisGames].sort((a,b)=> String(a.t||a.id) < String(b.t||b.id) ? 1 : -1);
+    const gamesBlock = `
+      <section><div class="sec-head"><span class="sec-no">B</span><h2>Games</h2><span class="hint" style="margin-left:auto">${ordered.length} shown</span></div>
+        <p class="sec-desc">Newest first. Tap a game to expand its round-by-round detail and standings.${H2H?' Showing head-to-head recomputes.':''}</p>
+        <div id="db-games">${ordered.length?ordered.map(gameCard).join(''):'<div class="empty"><h3>No games match</h3><p>Clear the filter or widen the scope.</p></div>'}</div></section>`;
+
+    root.innerHTML=header+controls+playersBlock+gamesBlock;
+    wireToolbar();
+    // wire view controls
+    document.querySelectorAll('#db-root [data-dbscope]').forEach(b=>b.onclick=()=>{scope=b.dataset.dbscope;render();});
+    document.querySelectorAll('#db-root [data-dbvis]').forEach(b=>b.onclick=()=>{
+      const n=b.dataset.dbvis;
+      if(!VISIBLE) VISIBLE=new Set(rosterAll);
+      if(VISIBLE.has(n)) VISIBLE.delete(n); else VISIBLE.add(n);
+      if(VISIBLE.size===rosterAll.length) VISIBLE=null;
+      if(!VISIBLE || VISIBLE.size<2) H2H=false;
+      render();
+    });
+    const dva=$('#dbVisAll'); if(dva) dva.onclick=()=>{VISIBLE=null;H2H=false;render();};
+    const dh2h=$('#dbH2H'); if(dh2h) dh2h.onclick=()=>{ if(VISIBLE&&VISIBLE.size>=2&&VISIBLE.size<=3){H2H=!H2H;render();} };
+
+    // rank rows
+    const medals=['🥇','🥈','🥉'];
+    $('#db-rank').innerHTML=res.pooled.map((p,i)=>`
+      <div class="rank-row${i===0?' top':''}" data-player="${escHtml(p.label)}">
+        <div class="rank-pos">${i+1}</div>
+        <div><div class="rank-name">${escHtml(p.label)} ${medals[i]?`<span class="medal">${medals[i]}</span>`:''}</div>
+          <div class="rank-sub">${p.nGames} game${p.nGames!==1?'s':''} · ${(p.pctWithin2!=null?(p.pctWithin2*100).toFixed(0):'—')}% within 2g</div></div>
+        <div class="rank-stat"><div class="rank-big">${p.avgAbsDev!=null?p.avgAbsDev.toFixed(2):'—'}</div><div class="rank-unit">g avg dev</div></div>
+      </div>`).join('');
+    $('#db-rank').querySelectorAll('.rank-row').forEach(r=>r.onclick=()=>DRAWER.open(r.dataset.player));
+
+    // expandable games
+    $('#db-games').querySelectorAll('.db-game-head').forEach(h=>h.onclick=()=>{
+      const body=h.nextElementSibling; body.classList.toggle('open');
+    });
+    $('#db-games').querySelectorAll('.player-link').forEach(el=>el.onclick=(e)=>{e.stopPropagation();DRAWER.open(el.dataset.player);});
+  }
+
+  function gameCard(slim){
+    const st=A.gameStandings(slim);
+    const winner=st.length?st[0].name:'—';
+    const players=slim.p.join(', ');
+    const nRounds=(slim.r?slim.r.length:0)+(slim.f?1:0);
+    const drink=slim.dk?` · ${escHtml(slim.dk)}`:'';
+    return `<div class="db-game">
+      <div class="db-game-head">
+        <div><div class="db-id">${escHtml(slim.sid||slim.id)}</div></div>
+        <div><div style="font-weight:700">${escHtml(players)}</div>
+          <div class="db-meta">${escHtml(slim.d||'')} ${escHtml(slim.tm||'')} · ${nRounds} rounds${drink}</div></div>
+        <div class="db-win">🏆 ${escHtml(winner)}<div class="db-meta">tap to expand</div></div>
+      </div>
+      <div class="db-body">
+        ${standingsTable(slim,st)}
+        ${roundTableSlim(slim)}
+      </div></div>`;
+  }
+
+  function standingsTable(slim,st){
+    return `<div style="margin:14px 0 6px"><b style="font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--c-amber-deep)">Standings</b></div>
+      <div class="tbl-scroll"><table><thead><tr><th>#</th><th>Player</th><th>Eff pts</th><th>🐎</th><th>⚡</th></tr></thead><tbody>
+      ${st.map((s,i)=>`<tr><td>${i===0?'🏆':(i===st.length-1&&st.length>1?'🍺':i+1)}</td>
+        <td><span class="player-link" data-player="${escHtml(s.name)}">${escHtml(s.name)}</span></td>
+        <td>${s.effPts}</td><td>${s.horses||''}</td><td>${s.lightnings||''}</td></tr>`).join('')}
+      </tbody></table></div>`;
+  }
+
+  function roundTableSlim(slim){
+    const players=slim.p, rounds=slim.r||[];
+    const head=`<tr><th>#</th><th>Target</th>${players.map(p=>`<th>${escHtml(p)}</th>`).join('')}<th>Loser</th></tr>`;
+    const body=rounds.map((r,ri)=>{
+      const cells=(r.w||[]).map((w,i)=>{
+        const dv=(r.dv&&r.dv[i]!=null)?r.dv[i]:null;
+        const isL=r.l===i, h=r.h&&r.h[i];
+        const col=isL?'var(--c-bad)':h?'var(--c-good)':'inherit';
+        return `<td style="color:${col};font-weight:${isL?700:400}">${w}${dv!=null?` <span style="opacity:.5">Δ${dv.toFixed(1)}</span>`:''}${h?' 🐎':''}</td>`;
+      }).join('');
+      const loser=r.l!=null?escHtml(players[r.l]):(r.td?`tie`:'—');
+      return `<tr><td style="opacity:.6">${ri+1}</td><td>${r.tg}</td>${cells}<td style="color:var(--c-bad)">${loser}</td></tr>`;
+    }).join('');
+    const fin=slim.f?`<tr style="border-top:2px solid var(--c-amber)"><td style="color:var(--c-amber-deep)">F</td><td style="opacity:.6">own cup</td>
+      ${slim.f.dv.map((d,i)=>{const fh=Math.round(d*10)/10===0;const isL=slim.f.l===i;return `<td style="color:${isL?'var(--c-bad)':fh?'var(--c-good)':'inherit'};font-weight:${isL?700:400}">Δ${d.toFixed(1)}${fh?' 🐎':''}</td>`;}).join('')}
+      <td style="color:var(--c-bad)">${escHtml(players[slim.f.l])}</td></tr>`:'';
+    return `<div style="margin:16px 0 6px"><b style="font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--c-amber-deep)">Rounds</b></div>
+      <div class="tbl-scroll"><table><thead>${head}</thead><tbody>${body}${fin}</tbody></table></div>`;
+  }
+
+  /* ---------- downloads ---------- */
+  const download = downloadText;  // use the shared global helper
+  function stamp(){ return new Date().toISOString().slice(0,10); }
+
+  function wireToolbar(){
+    const msg=$('#db-msg'); const say=t=>{ if(msg){msg.textContent=t; setTimeout(()=>{if(msg)msg.textContent='';},4000);} };
+    // primary file actions
+    const lf=$('#dbLoadFile'); if(lf) lf.onclick=onLoadClick;
+    const sf=$('#dbSaveFile'); if(sf) sf.onclick=async()=>{ await onSaveClick(); render(); };
+    // secondary exports
+    const dh=$('#dlHtml'); if(dh) dh.onclick=()=>{ download(`beerscale-report_${stamp()}.html`, buildSnapshot(),'text/html'); say('Frozen HTML report downloaded.'); };
+    const dc=$('#dlCodes'); if(dc) dc.onclick=()=>{ if(!DB.length){say('No games to export.');return;} download(`beerscale-codes_${stamp()}.txt`, allCodes(),'text/plain'); say('All BEERSCALE codes downloaded.'); };
+    const cc=$('#copyCodes'); if(cc) cc.onclick=async()=>{ if(!DB.length){say('No games to copy.');return;}
+      try{ await navigator.clipboard.writeText(allCodes()); say('All codes copied to clipboard.'); }
+      catch(e){ say('Copy failed — use the .txt download instead.'); } };
+    const wd=$('#wipeDb'); if(wd) wd.onclick=()=>{
+      if(!confirm(`Permanently delete all ${DB.length} games from memory and this device's cache? Your saved .json file is NOT touched — this only clears what's loaded. Seed data will NOT return.`)) return;
+      if(!confirm('Really clear the loaded database? Last chance.')) return;
+      DB=[]; cacheWrite(); localStorage.setItem(SEED_KEY,'1'); markDirty(); refreshCounts(); render(); say('Loaded database cleared. Your file on disk is unchanged until you save over it.');
+      window.__beerscale_dbChanged && window.__beerscale_dbChanged();
+    };
+  }
+
+  /* ---------- frozen HTML snapshot ----------
+     Self-contained read-only report. We compute the analysis HERE (where the
+     full engine exists) and embed the finished tables as static HTML, so the
+     downloaded file needs no JavaScript engine and can't break. */
+  function buildSnapshot(){
+    const res=A.analyze(DB.slice());
+    const medals=['🥇','🥈','🥉'];
+    const f=(x,d)=>x==null?'—':x.toFixed(d==null?2:d);
+    const pc=x=>x==null?'—':(x*100).toFixed(0)+'%';
+    const rankHtml = '<div class="rank">'+res.pooled.map((p,i)=>
+      '<div class="rr'+(i===0?' top':'')+'"><div class="pos">'+(i+1)+'</div>'+
+      '<div><div class="nm">'+escHtml(p.label)+' '+(medals[i]||'')+'</div>'+
+      '<div class="sb">'+p.nGames+' game'+(p.nGames!==1?'s':'')+' · '+(p.pctWithin2!=null?(p.pctWithin2*100).toFixed(0):'—')+'% within 2g</div></div>'+
+      '<div><div class="big">'+(p.avgAbsDev!=null?p.avgAbsDev.toFixed(2):'—')+'</div><div class="un">g avg dev</div></div></div>'
+    ).join('')+'</div>';
+    let rows='';
+    for(const p of res.pooled)
+      rows+='<tr><td>'+escHtml(p.label)+'</td><td>'+p.nGames+'</td><td>'+f(p.avgAbsDev)+'</td><td>'+f(p.stdDev)+'</td><td>'+pc(p.pctWithin2)+'</td><td>'+pc(p.pctOver10)+'</td><td>'+pc(p.horseRate)+'</td><td>'+pc(p.lossRate)+'</td><td>'+pc(p.expLoss)+'</td></tr>';
+    const tableHtml='<h2>Every metric</h2><div class="desc">Averaged across all '+DB.length+' games.</div>'+
+      '<table><thead><tr><th>Player</th><th>Games</th><th>Avg dev</th><th>Std</th><th>≤2g</th><th>&gt;10g</th><th>Horse</th><th>Loss</th><th>E[loss]</th></tr></thead><tbody>'+rows+'</tbody></table>';
+    return `<!doctype html><html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Beer Scale — Frozen Report ${stamp()}</title>
+<style>
+body{font-family:"Iowan Old Style",Palatino,Georgia,serif;background:#F7F1E1;color:#1A130A;max-width:1100px;margin:0 auto;padding:30px 22px 80px}
+h1{font-size:44px;font-weight:800;letter-spacing:-.02em;margin:0 0 6px}
+.sub{color:#7A6A52;font-style:italic;margin-bottom:24px}
+.rank{border:1.5px solid #1A130A;border-radius:14px;overflow:hidden;background:#1A130A;display:grid;gap:2px}
+.rr{display:grid;grid-template-columns:54px 1fr auto;gap:16px;align-items:center;padding:14px 20px;background:#F7F1E1}
+.rr.top{background:linear-gradient(90deg,#FBEFD2,#F7F1E1)}
+.pos{font-size:28px;font-weight:800;color:#A8650C;text-align:center}
+.nm{font-size:18px;font-weight:700}.sb{font-size:12.5px;color:#7A6A52}
+.big{font-size:23px;font-weight:800;text-align:right}.un{font-size:12px;color:#7A6A52;text-align:right}
+table{border-collapse:collapse;width:100%;font-size:13px;margin-top:14px}
+th,td{padding:8px 11px;text-align:right;border-bottom:1px solid #E6DBC2}
+th{background:#1A130A;color:#F7F1E1;font-size:11px;text-transform:uppercase;letter-spacing:.04em}
+th:first-child,td:first-child{text-align:left}
+h2{font-size:24px;margin:40px 0 4px}.desc{color:#7A6A52;font-size:14px;margin-bottom:14px}
+.note{margin-top:50px;padding-top:18px;border-top:1px solid #D8C9A8;color:#7A6A52;font-size:12.5px}
+</style></head><body>
+<h1>The Pour Report</h1>
+<div class="sub">Frozen snapshot · ${stamp()} · ${DB.length} games · ${res.pooled.length} players</div>
+${rankHtml}
+${tableHtml}
+<div class="note">Generated by Beer Scale Suite. This is a static snapshot — open the Suite to keep playing and updating your live database.</div>
+</body></html>`;
+  }
+
+  return { render, buildSnapshot };
+})();
+
+/* ============================================================
+   PART G · IMPORT TAB  (retroactive blob insertion)
+   ============================================================ */
+const IMPORT = (function(){
+  const $=s=>document.querySelector(s);
+  function render(){
+    const root=document.getElementById("import-root");
+    root.innerHTML=`
+      <div class="eyebrow">Beer Scale · Import</div>
+      <h1>Add games<span class="sub">paste codes from any device, anytime</span></h1>
+      <p class="tagline">Retroactively add games by pasting one or more <code>BEERSCALE::</code> codes — or a database <code>.json</code> backup, or a <code>.txt</code> of codes. Everything merges into your all-time database; duplicates are skipped automatically.</p>
+      <div class="card">
+        <h3>Paste codes or JSON</h3>
+        <div class="cap">One code per line, several at once, raw <code>eyJ…</code> payloads, or a backup file's contents.</div>
+        <textarea id="imp-box" placeholder="BEERSCALE::eyJ… &#10;BEERSCALE::eyJ… &#10;…or paste a database .json backup"></textarea>
+        <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px">
+          <button class="btn" id="imp-load">Add to database</button>
+          <button class="btn ghost" id="imp-file">Load file…</button>
+          <button class="btn" id="imp-save">💾 Save to file</button>
+          <input type="file" id="imp-fileinput" accept=".txt,.json" style="display:none">
+          <span class="hint" id="imp-msg"></span>
+        </div>
+      </div>
+      <div class="card" style="border-color:var(--accent)">
+        <h3 style="color:var(--accent)">⚠ Remember to save</h3>
+        <div class="cap">Importing adds games to memory. They only become durable once you <b>Save to file</b> — that writes your beerscale-database.json (or downloads a fresh copy on iPhone). This is the step that was missing before.</div>
+      </div>
+      <div class="card">
+        <h3>Your founding games</h3>
+        <div class="cap">Your real games live in the database chat as <code>BEERSCALE::</code> codes. Paste them above once, then Save to file — they'll persist from then on.</div>
+      </div>`;
+    wire();
+  }
+  function ingest(text){
+    const msg=$('#imp-msg');
+    const games=parseBlobs(text);
+    if(!games.length){ msg.textContent='No valid codes or JSON found. Make sure you pasted the entire code (one long line starting BEERSCALE::).'; msg.style.color='var(--lose)'; return; }
+    let added=0, dup=0;
+    for(const slim of games){ if(dbInsert(slim)) added++; else dup++; }
+    if(added) saveDB();
+    msg.style.color='var(--foam)';
+    msg.innerHTML=`Added ${added} game${added!==1?'s':''}${dup?`, skipped ${dup} duplicate${dup!==1?'s':''}`:''}. Database now holds ${DB.length}. `+
+      (added && !fileHandle ? `<b style="color:var(--accent)">Now tap “Save to file” to keep them.</b>` : ``);
+    window.__beerscale_dbChanged && window.__beerscale_dbChanged();
+    if(added){ $('#imp-box').value=''; if(!fileHandle) toast(`Imported ${added} game${added===1?"":"s"}. Save to your database file so they persist.`); }
+  }
+  function wire(){
+    $('#imp-load').onclick=()=>ingest($('#imp-box').value);
+    $('#imp-file').onclick=()=>$('#imp-fileinput').click();
+    $('#imp-fileinput').onchange=e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{$('#imp-box').value=r.result;ingest(r.result);};r.readAsText(f);};
+    const sv=$('#imp-save'); if(sv) sv.onclick=async()=>{ await onSaveClick(); };
+  }
+  return { render };
+})();
+
+/* ============================================================
+   PART H · BOOT + CROSS-TAB WIRING
+   ============================================================ */
+window.__beerscale_setTab = setTab;
+window.__beerscale_saveDatabase = async ()=>{ await onSaveClick(); };
+window.renderReport = ()=>RPT.render();
+window.renderDatabase = ()=>DBTAB.render();
+window.renderImport = ()=>IMPORT.render();
+/* session slims for the Report's "This session" scope.
+   The play module calls __beerscale_markSession(id) whenever it commits a
+   finished game, so we can surface exactly the games played this page load. */
+const SESSION_IDS=new Set();
+window.__beerscale_markSession = (id)=>{ if(id!=null) SESSION_IDS.add(String(id)); };
+window.__beerscale_sessionSlims = ()=> DB.filter(g=> SESSION_IDS.has(String(g.id)));
+window.__beerscale_dbChanged = ()=>{
+  refreshCounts();
+  if(activeTab==='report') RPT.render();
+  if(activeTab==='db') DBTAB.render();
+};
+
+/* boot */
+loadDB();
+maybeSeed();
+
+/* wire the hidden database-file input (iOS / FSA-less load path) */
+(function(){
+  const inp=document.getElementById("dbFileInput");
+  if(inp) inp.onchange=e=>{
+    const f=e.target.files[0]; if(!f) return;
+    const r=new FileReader();
+    r.onload=()=>{
+      const before=DB.length;
+      const added=mergeGames(gamesFromFileText(r.result));
+      cacheWrite(); refreshCounts(); markClean();
+      window.__beerscale_dbChanged && window.__beerscale_dbChanged();
+      toast(added? `Loaded ${added} new game${added===1?"":"s"} from file (now ${DB.length} total).`
+                 : `File loaded — no new games (already up to date).`);
+    };
+    r.readAsText(f);
+  };
+})();
+
+/* initial storage-bar state:
+   - if the cache gave us games, the on-device copy is intact; treat as clean
+     but nudge the user to keep a file backup.
+   - if empty, prompt to load the database file. */
+refreshCounts();
+if(DB.length){ markClean(); }
+else { markDirty(); }
+updateStorageBar();
+setTimeout(()=>{
+  if(DB.length) toast(`Resumed ${DB.length} game${DB.length===1?"":"s"} from this device. Tip: Save to your file to keep a durable backup.`);
+  else toast(`No games loaded yet. Tap “Load database” to open your beerscale-database.json, or play a game.`);
+}, 600);
+</script>
+</body>
+</html>
