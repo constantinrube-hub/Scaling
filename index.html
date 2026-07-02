@@ -276,6 +276,7 @@ body.theme-cream .sb-btn-accent{background:var(--c-amber);color:#fff;border-colo
   .nav-tab{font-size:12.5px;padding:6px 11px}
 }
 </style>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2/dist/umd/supabase.min.js"></script>
 </head>
 <body class="theme-dark">
 
@@ -320,6 +321,21 @@ body.theme-cream .sb-btn-accent{background:var(--c-amber);color:#fff;border-colo
 const DB_KEY    = "beerScale.db.v1";       // localStorage CACHE only (best-effort, not source of truth)
 const SEED_KEY  = "beerScale.seeded.v1";   // "1" once seed has been planted (never re-seeds)
 const SESSION_KEY = "beerScale.session.v1";// in-progress game + roster (play tab continuity)
+
+/* ============================================================
+   CLOUD DATABASE (Supabase) — the real source of truth.
+   Every device that opens this page reads the same "games" table
+   and pushes new games back into it, so the database is shared
+   and cross-device automatically. localStorage remains a fast
+   local cache; the .json file remains an optional manual backup.
+   ============================================================ */
+const SUPABASE_URL = "https://atnhbdnxrskudwqcsxiy.supabase.co";
+const SUPABASE_KEY = "sb_publishable_jHtbIbS-fdRw3uoNLFu2Rw_Ue8YDWuY";
+const SB = (typeof window!=="undefined" && window.supabase)
+  ? window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY)
+  : null;
+let suppressCloudSync = false;   // true while merging rows FROM the cloud, so we don't echo them back
+let cloudStatus = "idle";        // idle | syncing | synced | error — reflected in the storage bar
 
 const parseNum = s => { if(s==null) return NaN; const t=String(s).trim().replace(",","."); return t===""?NaN:parseFloat(t); };
 const escHtml = s => String(s).replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
@@ -374,7 +390,65 @@ function dbInsert(slim){
   DB.push(slim);
   // keep chronological by saved time where available
   DB.sort((a,b)=> String(a.t||a.id) < String(b.t||b.id) ? -1 : 1);
+  if(!suppressCloudSync) cloudInsert(slim);
   return true;
+}
+
+/* ---- cloud sync (Supabase) ----
+   cloudInsert: push one newly-added local game up to the shared table.
+   cloudLoadAll: pull every row down on boot and merge into DB (dbHas
+     dedupes automatically, so this is safe to call any time).
+   cloudSubscribe: listen for games other devices insert while this
+     page is open, and merge them in live. */
+async function cloudInsert(slim){
+  if(!SB) return;
+  try{
+    cloudStatus="syncing"; updateStorageBar();
+    const { error } = await SB.from("games")
+      .upsert([{ id:String(slim.id), sid:slim.sid||null, slim }], { onConflict:"id" });
+    if(error) throw error;
+    cloudStatus="synced";
+  }catch(e){
+    console.warn("cloud insert failed", e);
+    cloudStatus="error";
+  }
+  updateStorageBar();
+}
+async function cloudLoadAll(){
+  if(!SB) return 0;
+  try{
+    cloudStatus="syncing"; updateStorageBar();
+    const { data, error } = await SB.from("games").select("slim").order("created_at",{ascending:true});
+    if(error) throw error;
+    suppressCloudSync = true;
+    let added=0;
+    for(const row of (data||[])){ if(row&&row.slim&&dbInsert(row.slim)) added++; }
+    suppressCloudSync = false;
+    cloudStatus="synced"; updateStorageBar();
+    if(added){ cacheWrite(); refreshCounts(); window.__beerscale_dbChanged && window.__beerscale_dbChanged(); }
+    return added;
+  }catch(e){
+    console.warn("cloud load failed", e);
+    suppressCloudSync=false; cloudStatus="error"; updateStorageBar();
+    return 0;
+  }
+}
+function cloudSubscribe(){
+  if(!SB) return;
+  SB.channel("games-live")
+    .on("postgres_changes",{event:"INSERT",schema:"public",table:"games"}, payload=>{
+      const slim = payload.new && payload.new.slim;
+      if(!slim) return;
+      suppressCloudSync = true;
+      const added = dbInsert(slim);
+      suppressCloudSync = false;
+      if(added){
+        cacheWrite(); refreshCounts();
+        window.__beerscale_dbChanged && window.__beerscale_dbChanged();
+        toast(`Synced new game from another device: ${slim.sid||slim.id}`);
+      }
+    })
+    .subscribe();
 }
 
 /* ---- the database file format we read and write ---- */
@@ -681,9 +755,13 @@ function updateStorageBar(){
   const status = dbDirty
     ? `<span class="sb-dot sb-warn"></span><b>${n}</b> game${n===1?"":"s"} · <span class="sb-warn-text">unsaved changes</span>`
     : `<span class="sb-dot sb-ok"></span><b>${n}</b> game${n===1?"":"s"} · <span class="sb-ok-text">saved</span>`;
+  const cloudBadge = !SB ? ""
+    : cloudStatus==="syncing" ? ` · <span class="sb-warn-text">☁ syncing…</span>`
+    : cloudStatus==="error"   ? ` · <span class="sb-warn-text">☁ offline</span>`
+    : ` · <span class="sb-ok-text">☁ cloud</span>`;
   const saveLabel = fileHandle ? "Save" : (FSA_SAVE ? "Save…" : "Save file");
   bar.innerHTML =
-    `<div class="sb-status">${status}</div>
+    `<div class="sb-status">${status}${cloudBadge}</div>
      <div class="sb-actions">
        <button class="sb-btn" id="sbLoad">📂 Load database</button>
        <button class="sb-btn ${dbDirty?'sb-btn-accent':''}" id="sbSave">💾 ${saveLabel}</button>
@@ -2416,6 +2494,8 @@ window.__beerscale_dbChanged = ()=>{
 /* boot */
 loadDB();
 maybeSeed();
+cloudLoadAll().then(n=>{ if(n) toast(`Loaded ${n} game${n===1?"":"s"} from the cloud database.`); });
+cloudSubscribe();
 
 /* wire the hidden database-file input (iOS / FSA-less load path) */
 (function(){
