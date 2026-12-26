@@ -1,0 +1,2 @@
+# Keep the app byte-for-byte as shipped (it uses CRLF line endings).
+index.html -text
