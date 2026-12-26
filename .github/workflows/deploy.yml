@@ -14,7 +14,9 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
-  PROJECT: scaling-2dl
+  # Cloudflare project name; its address is a different one.
+  PROJECT: scaling
+  SITE: scaling-2dl.pages.dev
 
 jobs:
   test-and-deploy:
@@ -76,6 +78,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           PR_NUMBER: ${{ github.event.pull_request.number }}
         run: |
-          gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --edit-last --create-if-none --body "Preview: https://pr-$PR_NUMBER.$PROJECT.pages.dev
+          gh pr comment "$PR_NUMBER" --repo "$GITHUB_REPOSITORY" --edit-last --create-if-none --body "Preview: https://pr-$PR_NUMBER.$SITE
 
           The preview uses the live database. Test with a separate passphrase."
