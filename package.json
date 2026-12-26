@@ -1,0 +1,10 @@
+{
+  "name": "scaling",
+  "private": true,
+  "scripts": {
+    "test": "node tests/run.js"
+  },
+  "devDependencies": {
+    "jsdom": "24.1.3"
+  }
+}
