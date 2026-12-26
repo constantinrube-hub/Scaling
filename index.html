@@ -1592,7 +1592,7 @@ button,input,textarea,select{touch-action:manipulation}
       localWriteFailed:"local write failed",cloudNotConfigured:"not configured",syncing:"syncing",sqlMigrationRequired:"SQL migration required",offlineError:"offline/error",pendingCount:n=>`${n} pending`,synced:"synced",idle:"idle",
       cloudSyncing:"☁ syncing…",cloudMigration:"☁ migration needed",cloudPending:n=>`☁ ${n} pending`,cloudOffline:"☁ offline",cloudOnline:"☁ cloud",
       mainSpace:"🏠 main space",privateSpace:"🔐 private space",details:"Details",localActiveGames:"Local active games",recoverableDeletions:"Recoverable deletions",pendingCloudChanges:"Pending cloud changes",cloud:"Cloud",backup:"Manual backup file",quarantinedImports:"Quarantined imports",
-      failedWritesNote:"Failed writes remain in this browser until you press Retry sync. Cloud wins conflicts.",
+      failedWritesNote:"Changes made offline stay in this browser and upload when you are back online. If a game was changed on another device in the meantime, the cloud version wins.",
       retrySync:n=>`↻ Retry sync${n!=null?` (${n})`:""}`,switchSpace:"🔀 Switch space",loadDatabase:"📂 Load database",save:"Save",saveEllipsis:"Save…",saveFile:"Save file",
       switchConfirm:"You have unsaved changes in this space. They stay cached on this device. Switch space anyway?",
       loadedGames:(added,total)=>added?`Loaded ${added} new game${added===1?"":"s"} from file (now ${total} total).`:`File loaded — no new games (already up to date).`,
@@ -2930,8 +2930,8 @@ function queueMutation(type,game,baseRevision,attemptNow=true){
   const key=gameKey(game);if(!key)return null;
   let op=queueForGame(key);
   const payload=cloneJson(game);
-  if(op){op.type=type;op.payload=payload;op.deletedAt=payload.da||null;op.updatedAt=nowIso();op.lastError=null;op.generation=(op.generation||0)+1;}
-  else{op={operationId:randomOperationId(),type,gameId:key,rowId:cloudRowId(game),baseRevision:Number(baseRevision)||0,payload,deletedAt:payload.da||null,queuedAt:nowIso(),updatedAt:nowIso(),attempts:0,lastError:null,generation:0};OUTBOX.push(op);}
+  if(op){op.type=type;op.payload=payload;op.deletedAt=payload.da||null;op.updatedAt=nowIso();op.lastError=null;op.generation=(op.generation||0)+1;if(attemptNow)op.auto=false;}
+  else{op={operationId:randomOperationId(),type,gameId:key,rowId:cloudRowId(game),baseRevision:Number(baseRevision)||0,payload,deletedAt:payload.da||null,queuedAt:nowIso(),updatedAt:nowIso(),attempts:0,lastError:null,generation:0,auto:!attemptNow};OUTBOX.push(op);}
   outboxWrite();cloudStatus="pending";updateStorageBar();
   if(attemptNow)syncOperation(op.operationId);
   return op;
@@ -3112,6 +3112,33 @@ function advanceLocalRevision(key,row){
   if(row.deleted_at)g.da=row.deleted_at;writeAllLocal();
 }
 const syncingOperations=new Set();
+/* Changes the user made (edit, delete, restore, new game) are uploaded without
+   a button press. Automatic migrations queued while loading are not: they are
+   replaced by the cloud copy, as before. Entries written by older versions have
+   no marker; those were attempted at least once only if the user made them. */
+function isUserOperation(op){return !!op&&op.type!=="purge"&&(op.auto===false||(op.auto===undefined&&(op.attempts||0)>0));}
+function sameSlim(a,b){return JSON.stringify(a||null)===JSON.stringify(b||null);}
+/* The cloud already holds an earlier version of this queued change (its response
+   was lost). Continue from that revision so the newer local version is sent. */
+function rebaseOperation(op,row){
+  advanceLocalRevision(op.gameId,{revision:row.revision,updated_at:row.updated_at});
+  op.baseRevision=Number(row.revision)||op.baseRevision;op.operationId=randomOperationId();op.inFlightGeneration=null;outboxWrite();
+}
+/* True when a queued user change must survive loading this cloud row: nobody else
+   changed the game since. A newer cloud revision still wins. */
+function keepsLocalChange(op,row){
+  if(!isUserOperation(op))return false;
+  if((Number(row.revision)||0)<=(Number(op.baseRevision)||0))return true;
+  if(row.last_operation_id&&row.last_operation_id===op.operationId&&!sameSlim(row.slim,op.payload)){rebaseOperation(op,row);return true;}
+  return false;
+}
+let flushingOutbox=false;
+async function flushUserChanges(){
+  if(!SB||flushingOutbox)return;flushingOutbox=true;
+  try{for(const id of OUTBOX.filter(isUserOperation).map(x=>x.operationId))await syncOperation(id);}
+  finally{flushingOutbox=false;}
+}
+if(typeof window!=="undefined")window.addEventListener("online",()=>flushUserChanges());
 async function syncOperation(operationId){
   const op=OUTBOX.find(x=>x.operationId===operationId);if(!op||!SB||syncingOperations.has(operationId))return false;
   const sent={operationId:op.operationId,type:op.type,rowId:op.rowId,baseRevision:Number(op.baseRevision)||0,payload:op.payload?cloneJson(op.payload):null,deletedAt:op.deletedAt||null,generation:op.generation||0,gameId:op.gameId};
@@ -3125,7 +3152,9 @@ async function syncOperation(operationId){
     if(!result||!result.status)throw new Error("Unexpected synchronization response.");
     if(result.status==="applied"||result.status==="idempotent"){
       const current=OUTBOX.find(x=>x.operationId===sent.operationId);
-      if(current&&current.generation!==sent.generation&&result.row){
+      if(current&&result.status==="idempotent"&&result.row&&!sameSlim(result.row.slim,sent.payload)){
+        rebaseOperation(current,result.row);setTimeout(()=>syncOperation(current.operationId),0);
+      }else if(current&&current.generation!==sent.generation&&result.row){
         // A newer local edit arrived while this request was in flight. Advance
         // its base revision and immediately send the latest payload once.
         advanceLocalRevision(sent.gameId,result.row);current.baseRevision=Number(result.row.revision)||current.baseRevision;
@@ -3188,12 +3217,19 @@ async function cloudLoadAll(){
       if(legacy.error)throw result.error;
       result={data:(legacy.data||[]).map(r=>({...r,revision:1,updated_at:r.created_at,deleted_at:null})),error:null};cloudSchemaV2=false;
     }else cloudSchemaV2=true;
-    suppressCloudSync=true;const cloudKeys=new Set();let changed=0;
-    for(const row of (result.data||[])){cloudKeys.add(String((row.slim&&(row.slim.id||row.slim.sid))||String(row.id).split(":").pop()));if(applyCloudRow(row,"cloud load"))changed++;}
+    suppressCloudSync=true;const cloudKeys=new Set(),replaced=[];let changed=0;
+    for(const row of (result.data||[])){
+      const key=String((row.slim&&(row.slim.id||row.slim.sid))||String(row.id).split(":").pop());cloudKeys.add(key);
+      const op=queueForGame(key);
+      if(op&&keepsLocalChange(op,row))continue;
+      if(isUserOperation(op)&&!sameSlim(row.slim,op.payload))replaced.push(op.payload&&op.payload.sid||key);
+      if(applyCloudRow(row,"cloud load"))changed++;
+    }
     suppressCloudSync=false;
-    // Local-only records stay authoritative and are queued, but D12 requires a manual retry.
+    if(replaced.length)toast(uiT("cloudVersionKept",replaced.join(", ")));
+    // Local-only records stay authoritative. Those without a user change behind them wait for a manual retry.
     for(const g of [...DB,...TRASH])if(!cloudKeys.has(gameKey(g))&&!queueForGame(gameKey(g)))queueMutation(g.da?"delete":"upsert",g,Number(g.rv)||0,false);
-    cloudStatus=cloudSchemaV2===false?"migration-required":OUTBOX.length?"pending":"synced";writeAllLocal();updateStorageBar();return changed;
+    cloudStatus=cloudSchemaV2===false?"migration-required":OUTBOX.length?"pending":"synced";writeAllLocal();updateStorageBar();if(cloudSchemaV2)flushUserChanges();return changed;
   }catch(e){suppressCloudSync=false;console.warn("cloud load failed",e);cloudStatus="error";updateStorageBar();return 0;}
 }
 let cloudChannel=null;
@@ -10318,7 +10354,7 @@ const DBTAB = (function(){
     const header=`
       <div class="eyebrow">Scaling · Long-Term Database</div>
       <h1>The Record<span class="sub">${DB.length} active · ${TRASH.length} recoverable deletion${TRASH.length===1?"":"s"}</span></h1>
-      <p class="tagline">Games save locally first. Each change is attempted once in the shared cloud; failed changes stay queued until you press <b>Retry sync</b>. Realtime applies additions, edits, deletions and restores from other devices. Cloud wins conflicts.</p>
+      <p class="tagline">Games save locally first. Changes made offline upload when you are back online; <b>Retry sync</b> sends them right away. Realtime applies additions, edits, deletions and restores from other devices. Cloud wins conflicts.</p>
       <div class="card" style="margin-top:20px;background:#FFFDF7;border-color:var(--c-amber)">
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:space-between">
           <div><b style="font-size:15px">Database file</b><div class="cap" style="margin:4px 0 0">Status: ${savedState} · local ${localStatus} · cloud ${cloudStatus} · ${OUTBOX.length} pending · ${TRASH.length} deleted · ${QUARANTINE.length} quarantined</div></div>
@@ -10739,7 +10775,7 @@ const DBTAB = (function(){
        <div id="p2PlayerRows">${rows.map(p=>{const m=(window.__beerscale_playerMetaFor&&window.__beerscale_playerMetaFor(p.id))||{};return `<div class="p2-player-row" style="grid-template-columns:1fr"><div><b>${escHtml(p.name)}</b><div style="font-size:11px;opacity:.62">${escHtml(p.id)} · ${p.games} active game${p.games===1?'':'s'}</div></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px"><input value="${escHtml(p.name)}" data-player-name="${escHtml(p.id)}" placeholder="Name"><input type="number" min="0" max="130" step="1" value="${escHtml(m.age??'')}" data-player-age="${escHtml(p.id)}" placeholder="Age"><input value="${escHtml(m.sex||'')}" data-player-sex="${escHtml(p.id)}" placeholder="Sex"><input type="number" min="50" max="250" step="0.1" value="${escHtml(m.height??'')}" data-player-height="${escHtml(p.id)}" placeholder="Height (cm)"><input type="number" min="10" max="400" step="0.1" value="${escHtml(m.weight??'')}" data-player-weight="${escHtml(p.id)}" placeholder="Weight (kg)"><input value="${escHtml(m.nationality||'')}" data-player-nationality="${escHtml(p.id)}" placeholder="Nationality"></div><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="p2-btn" data-save-profile="${escHtml(p.id)}">Save profile</button><button class="p2-btn" data-rename-player="${escHtml(p.id)}">Rename</button>${rows.length>1?`<span style="display:inline-flex;gap:4px;align-items:center"><span style="font-size:11px;opacity:.6">→</span><select data-merge-target="${escHtml(p.id)}" style="max-width:130px"><option value="">merge into…</option>${opts(p.id)}</select><button class="p2-btn" data-merge-player="${escHtml(p.id)}">Merge</button></span>`:''}</div></div>`;}).join('')||'<p>No players.</p>'}</div><div class="p2-error" id="p2PlayerError"></div>`,
       `<button class="p2-btn" id="p2Done">Done</button>`);
     document.getElementById('p2Done').onclick=closeP2Modal;
-    document.querySelectorAll('[data-save-profile]').forEach(btn=>btn.onclick=()=>{const id=btn.dataset.saveProfile,p=rows.find(x=>x.id===id),get=(a)=>{const el=[...document.querySelectorAll(`[data-player-${a}]`)].find(x=>x.dataset[`player${a[0].toUpperCase()+a.slice(1)}`]===id);return el?el.value:"";};if(window.__beerscale_setPlayerMeta){window.__beerscale_setPlayerMeta(id,p&&p.name,{age:get('age'),sex:get('sex'),height:get('height'),weight:get('weight'),nationality:get('nationality')});toast('Player profile saved.');}});
+    document.querySelectorAll('[data-save-profile]').forEach(btn=>btn.onclick=()=>{const id=btn.dataset.saveProfile,p=rows.find(x=>x.id===id),get=(a)=>{const el=[...document.querySelectorAll(`[data-player-${a}]`)].find(x=>x.dataset[`player${a[0].toUpperCase()+a.slice(1)}`]===id);return el?el.value:"";};const err=document.getElementById('p2PlayerError'),name=get('name').trim(),renamed=!!p&&name!==p.name;if(err)err.textContent='';if(renamed){const r=renamePlayer(id,name);if(!r.ok){err.textContent=r.error;toast(r.error);return;}}if(window.__beerscale_setPlayerMeta){window.__beerscale_setPlayerMeta(id,renamed?name:p&&p.name,{age:get('age'),sex:get('sex'),height:get('height'),weight:get('weight'),nationality:get('nationality')});toast('Player profile saved.');}if(renamed){closeP2Modal();render();}});
     document.querySelectorAll('[data-rename-player]').forEach(btn=>btn.onclick=()=>{
       const id=btn.dataset.renamePlayer,input=[...document.querySelectorAll('[data-player-name]')].find(x=>x.dataset.playerName===id),err=document.getElementById('p2PlayerError');
       const r=renamePlayer(id,input.value);if(!r.ok){err.textContent=r.error;return;}err.textContent='';toast(`Renamed player in ${r.changed} game${r.changed===1?'':'s'}.`);closeP2Modal();render();
@@ -11676,7 +11712,7 @@ const IMPORT = (function(){
       </div>
       <div class="card" style="border-color:var(--accent)">
         <h3 style="color:var(--accent)">☁ Synced to this space</h3>
-        <div class="cap">Imported games are saved locally first and attempted once in the current space's cloud database. Failed writes remain queued until <b>Retry sync</b> is pressed. A file backup remains optional.</div>
+        <div class="cap">Imported games are saved locally first and attempted once in the current space's cloud database. Failed writes stay queued and upload when you are back online. A file backup remains optional.</div>
       </div>
       <div class="card">
         <h3>Your founding games</h3>

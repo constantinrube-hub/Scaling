@@ -3,14 +3,11 @@
    results after an intended scoring change. */
 const fs = require('fs'), os = require('os'), path = require('path');
 const { execFileSync } = require('child_process');
-const { webcrypto } = require('crypto');
-const { JSDOM, VirtualConsole } = require('jsdom');
+const { boot, html, sleep } = require('./app');
+const syncTests = require('./sync');
 
-const root = path.join(__dirname, '..');
-const html = fs.readFileSync(path.join(root, 'index.html'), 'utf8');
 const games = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/games.json'), 'utf8'));
 const expectedFile = path.join(__dirname, 'fixtures/expected.json');
-const sleep = ms => new Promise(r => setTimeout(r, ms));
 let failed = 0;
 function check(name, ok, detail = '') {
   if (!ok) failed++;
@@ -28,28 +25,6 @@ function syntax() {
     try { execFileSync(process.execPath, ['--check', tmp], { stdio: 'pipe' }); } catch (e) { bad.push(`script ${count}: ${String(e.stderr).slice(0, 200)}`); }
   }
   check(`${count} inline scripts have valid syntax`, count > 0 && !bad.length, bad.join('; '));
-}
-
-async function boot(errors) {
-  const vc = new VirtualConsole();
-  vc.on('jsdomError', e => errors.push(String((e.detail && e.detail.stack) || e.message).slice(0, 300)));
-  vc.on('error', (...a) => errors.push(a.map(String).join(' ').slice(0, 300)));
-  const dom = new JSDOM(html, {
-    runScripts: 'dangerously', url: 'https://scaling.test/', pretendToBeVisual: true, virtualConsole: vc,
-    beforeParse(w) {
-      Object.defineProperty(w, 'crypto', { value: webcrypto });
-      Object.assign(w, { isSecureContext: true, TextEncoder, TextDecoder, structuredClone, scrollTo() {} });
-      w.matchMedia = () => ({ matches: false, addListener() {}, removeListener() {}, addEventListener() {}, removeEventListener() {} });
-      w.Element.prototype.scrollIntoView = () => {};
-      w.ResizeObserver = w.IntersectionObserver = class { observe() {} unobserve() {} disconnect() {} };
-      // Never contact the live database from a test.
-      w.fetch = async () => { throw new TypeError('offline test'); };
-      w.localStorage.setItem('beerScale.space.v1', 'test');
-      w.localStorage.setItem('beerScale.profileSpace.v3', 'a'.repeat(64));
-    },
-  });
-  await sleep(2000);
-  return dom.window;
 }
 
 (async () => {
@@ -94,6 +69,8 @@ async function boot(errors) {
         rows.length > 0 && rows.every(r => r.querySelector('.player-link') && !r.querySelector('details') && !/others tied/.test(r.textContent)));
     }
   }
+  await syncTests(check, games);
+
   console.log(failed ? `\n${failed} check(s) failed` : '\nAll checks passed');
   process.exit(failed ? 1 : 0);
 })().catch(e => { console.error(e); process.exit(1); });
