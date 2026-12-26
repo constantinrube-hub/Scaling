@@ -11125,8 +11125,7 @@ const HONOURS = (function(){
     const CAP=10;
     const holderHtml=h=>`<span class="player-link" data-player="${esc(h.name)}">${esc(h.name)}</span>${h.standingDisplay?` <span class="rec-tier-unit">· ${esc(h.standingDisplay)}</span>`:''}${h.when?` <span class="game-link" data-game="${esc(h.gid||'')}" title="Open this game in the Database">· ${esc(h.when)}</span>`:''}`;
     const holderList=hs=>{
-      const shown=hs.slice(0,CAP).map(holderHtml).join('<br>');
-      return shown+(hs.length>CAP?`<div class="rec-tier-unit" style="margin-top:4px">+${hs.length-CAP} others tied</div>`:'');
+      return hs.map(holderHtml).join('<br>');
     };
 
     const ranked=[];let preceding=0;for(const t of tiers){const rank=preceding+1;if(rank>10)break;ranked.push({...t,rank});preceding+=(t.holders||[]).length;}
@@ -15742,7 +15741,7 @@ function repeatedHtml(g){if(!g||!V105.achievementState||!V105.allGames)return'';
 if(window.V1013&&typeof V1013.afterReportRender==='function'){const old=V1013.afterReportRender;V1013.afterReportRender=function(games,scope){const r=old.apply(this,arguments);if((scope==='lastgame'||scope==='onegame')&&games?.length===1)setTimeout(()=>{const h=document.getElementById('rpt-recap')||document.getElementById('report-root');if(h&&!h.querySelector('.qa-repeat-ach'))h.insertAdjacentHTML('beforeend',repeatedHtml(games[0]))},0);return r};}
 
 /* Record holder presentation: never more than ten names, compact top three first. */
-function capRecordNames(root=document){root.querySelectorAll('.rec-tier-names').forEach(el=>{if(el.dataset.qaCap)return;const raw=(el.textContent||'').trim(),names=raw.split(/\s*(?:,|&|·)\s*/).filter(Boolean);if(names.length<=3){el.dataset.qaCap='1';return}const first=names.slice(0,3),rest=names.slice(3,10),extra=Math.max(0,names.length-10);el.innerHTML=first.map(esc).join(', ')+`<details class="qa-record-more"><summary>Show more</summary>${rest.map(esc).join(', ')}${extra?` · +${extra} others tied`:''}</details>`;el.dataset.qaCap='1'});}
+function capRecordNames(){/* Tied record holders are always listed in full, one per line, with working player and game links. */}
 
 /* Quality-tier progress: thresholds/personal best rather than fake cumulative missing count. */
 function tidyAchievementCards(root=document){for(const card of root.querySelectorAll('.achievement-card')){const title=card.querySelector('.achievement-name')?.textContent?.trim(),d=(V105.DEF||[]).find(x=>x[2]===title);if(!d)continue;const id=d[0],meta=window.BeerScaleAchievementMeta?.[id],m=card.querySelector('.achievement-meta');if(id==='modelcitizen'&&m)m.textContent=m.textContent.replace(/\s*[·|]\s*Times achieved:\s*\d+/ig,'').replace(/Times achieved:\s*\d+/ig,'').trim();if(meta?.tierType==='quality'){const nxt=card.querySelector('.achievement-next-line');if(nxt)nxt.textContent=nxt.textContent.replace(/\b\d+(?:\.\d+)?\s+(?:more|to)\b.*$/i,'Improve the single-game performance to reach the next tier.');}}
