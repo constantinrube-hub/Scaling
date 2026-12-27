@@ -3929,7 +3929,7 @@ const STRINGS = {
   pickPlayersHint:{en:"No players yet — tap someone below or add a new player.", de:"Noch keine Spieler — unten antippen oder neuen Spieler hinzufügen."},
   removeFromRoster:{en:"Remove from list", de:"Aus Liste entfernen"},
   ph_newPlayer:   {en:"New player's name", de:"Name des neuen Spielers"},
-  newPlayerHint:  {en:"If the name is taken, we'll ask whether it's the same person.", de:"Falls dieser Spielername schon existiert, wirst du gefragt, ob es derselbe Spieler oder ein neuer Spieler ist."},
+  newPlayerHint:  {en:"If the name is taken, you'll be asked whether it's the same person.", de:"Falls dieser Spielername schon existiert, wirst du gefragt, ob es derselbe Spieler oder ein neuer Spieler ist."},
   add:            {en:"Add", de:"Hinzufügen"},
   cancel:         {en:"Cancel", de:"Abbrechen"},
   clashTitle:     {en:(b)=>`Two players named "${b}"`, de:(b)=>`Zwei Spieler namens „${b}“`},
@@ -6748,7 +6748,7 @@ const A = (function(){
       best.length&&mk('best_game_avg','🧊 Coolest game',best,best[0].v.toFixed(2),'g avg',`${names(best)} averaged ${best[0].v.toFixed(2)}g`,T_best),
       lowWin.length&&mk('lowest_winning_score','👑 Lowest winning score',lowWin,lowWin[0].standingDisplay,'',`${names(lowWin)} won on ${lowWin[0].standingDisplay}`,T_lowWin),
       margin.length&&mk('largest_winning_margin','📏 Largest winning margin',margin,margin[0].gapDisplay,'',`${names(margin)} won by ${margin[0].gapDisplay}`,T_margin),
-      mh.length&&mk('most_horses_game','🐎 Most Horses, one game',mh,mh[0].v,'🐎',names(mh),T_mh),
+      mh.length&&mk('most_horses_game','🐎 Most Horses in one game',mh,mh[0].v,'🐎',names(mh),T_mh),
       wonRow.length&&mk('rounds_won_row','🔥 Most rounds won in a row',wonRow,wonRow[0].v,'rounds',`${names(wonRow)} · ${wonRow[0].v} rounds won straight`,T_wonRow),
       notLostRow.length&&mk('rounds_not_lost_row','🛡️ Longest run without losing a round',notLostRow,notLostRow[0].v,'rounds',`${names(notLostRow)} · ${notLostRow[0].v} rounds without a loss`,T_notLostRow),
       gWon.length&&mk('games_won_row','🏆 Most games won in a row',gWon,gWon[0].v,'games',`${names(gWon)} · ${gWon[0].v} games won straight`,T_gWon),
@@ -6758,7 +6758,7 @@ const A = (function(){
       worst.length&&mk('worst_game_avg','🥴 Roughest game',worst,worst[0].v.toFixed(2),'g avg',`${names(worst)} averaged ${worst[0].v.toFixed(2)}g`,T_worst),
       lm.length&&mk('loss_margin','📏 Biggest margin of loss',lm,lm[0].gapDisplay,'',`${names(lm)} lost by ${lm[0].gapDisplay}`,T_lm),
       pl.length&&mk('pts_in_loss','🧱 Highest Points in a loss',pl,pl[0].standingDisplay,'',`${names(pl)} lost on ${pl[0].standingDisplay}`,T_pl),
-      ml.length&&mk('most_light_game','⚡ Most Lightnings, one game',ml,ml[0].v,'⚡',names(ml),T_ml),
+      ml.length&&mk('most_light_game','⚡ Most Lightnings in one game',ml,ml[0].v,'⚡',names(ml),T_ml),
       lostRow.length&&mk('rounds_lost_row','🧊 Most rounds lost in a row',lostRow,lostRow[0].v,'rounds',`${names(lostRow)} · ${lostRow[0].v} rounds lost straight`,T_lostRow),
       notWonRow.length&&mk('rounds_not_won_row','🌵 Longest run without winning a round',notWonRow,notWonRow[0].v,'rounds',`${names(notWonRow)} · ${notWonRow[0].v} rounds without a win`,T_notWonRow),
       gLost.length&&mk('games_lost_row','🍺 Most games lost in a row',gLost,gLost[0].v,'games',`${names(gLost)} · ${gLost[0].v} games lost straight`,T_gLost),
@@ -7627,7 +7627,7 @@ function attachOfficialOutcome(original,projected){
   const st=(o.st||[]).filter(x=>keep.has(x.name)).map(x=>({...x}));
   return {...projected,_officialOutcome:{st,winners:(o.winners||[]).filter(n=>keep.has(n)),loser:o.loser&&keep.has(o.loser)?o.loser:null,tieUnresolved:o.tieUnresolved,decided:o.decided,originalPlayers:(original.p||[]).slice()}};
 }
-function resultModeControlHtml(){const m=getResultMode();return `<div class="result-mode-shell"><span class="result-mode-label">Result mode</span><span class="result-mode-toggle"><button data-result-mode="recalc" class="${m==='recalc'?'on':''}">Only selected players</button><button data-result-mode="official" class="${m==='official'?'on':''}">Original results</button></span><span class="result-mode-note">${m==='recalc'?'Winners and losers are worked out again for the players shown.':'Hiding players changes the view, not who won or lost.'}</span></div>`;}
+function resultModeControlHtml(){const m=getResultMode();return `<div class="result-mode-shell"><span class="result-mode-label">Result mode</span><span class="result-mode-toggle"><button data-result-mode="recalc" class="${m==='recalc'?'on':''}">Only selected players</button><button data-result-mode="official" class="${m==='official'?'on':''}">Original results</button></span><span class="result-mode-note">${m==='recalc'?'Winners and losers are recalculated for the players selected.':'Hiding players changes the view, not who won or lost.'}</span></div>`;}
 function wireResultModeControl(host,onChange){if(!host)return;host.querySelectorAll('[data-result-mode]').forEach(b=>b.onclick=()=>{setResultMode(b.dataset.resultMode);onChange&&onChange();});}
 
 /* One shared selected-field contract for Report, Honours and Database.
@@ -8114,7 +8114,7 @@ const RPT = (function(){
       getVisible:()=>VISIBLE, setVisible:v=>{VISIBLE=v;},
       getMinGames:()=>MINGAMES, setMinGames:v=>{MINGAMES=v;},
       onChange:render,
-      hint:()=>getResultMode()==='recalc'?'Everything below counts only the players you select, including who won and lost.':'Hiding players changes the view, not who won or lost.'
+      hint:()=>getResultMode()==='recalc'?'Everything below counts only the selected players, including who won and lost.':'Hiding players changes the view, not who won or lost.'
 
     });
   }
@@ -8183,7 +8183,7 @@ const RPT = (function(){
     <section id="phase-section" data-lazy-heavy="1"><div class="sec-head"><span class="sec-no">06</span><h2>Performance throughout the game</h2></div>
       <p class="sec-desc">Who warms up, who fades? First rounds on the left, last rounds on the right. A rising line means getting worse.</p><div class="picker" id="phase-pick"></div><div class="grid"><div class="card full"><div id="phase-graph"></div></div></div><details class="more-analytics" id="phase-table-wrap" style="margin-top:14px"><summary><span>Early / Mid / Late table</span><span class="hint">collapsed by default · same phase values as chart</span></summary><section style="margin-top:4px"><div class="tbl-scroll"><table id="target-tbl"></table></div></section></details></section>
 
-    <details class="more-analytics" id="descriptive-metrics"><summary><span>All numbers</span><span class="hint">master table · context · sequences · target-setting · endurance · outcomes · form</span></summary>
+    <details class="more-analytics" id="descriptive-metrics"><summary><span>All Metrics</span><span class="hint">master table · context · sequences · target-setting · endurance · outcomes · form</span></summary>
       <section style="margin-top:8px">
         <p class="sec-desc">Every number we have on each player.</p>
         <div class="picker" id="desc-pick"></div>
@@ -8206,8 +8206,8 @@ const RPT = (function(){
       <section data-adv="mario-kart" id="mario-kart-section"><div class="sec-head"><span class="sec-no">MK</span><h2>Mario Kart Scoring</h2></div><p class="sec-desc" id="mario-kart-desc"></p><div id="mario-kart-score"></div></section>
       <section data-adv="ratings"><div class="sec-head"><span class="sec-no">08</span><h2>Game &amp; round ratings</h2></div><p class="sec-desc">Ratings like in chess: beat the others and yours goes up. One counts whole games, the other single rounds. The ± shrinks the more you play.</p><div id="ratings" class="p4-rating-grid"></div></section>
       <section data-adv="distribution"><div class="sec-head"><span class="sec-no">09</span><h2>Where the misses land</h2></div><p class="sec-desc">Who is reliably close, and who is all over the place? The bars show how many rounds landed how far off. Needs ${A.MIN_DIST_ROUNDS} rounds.</p><div class="picker" id="dist-pick"></div><div class="dist-mode" id="dist-mode" style="display:none"><button data-dist-mode="pct" class="on">Share %</button></div><div class="grid"><div class="card full"><div id="dist"></div></div></div></section>
-      <section data-adv="loss-depth"><div class="sec-head"><span class="sec-no">10</span><h2>Loss depth &amp; actual vs expected losses</h2></div><p class="sec-desc">How narrowly do players lose, and is it bad luck? The first chart shows how far off the second-worst player was. The second shows how much closer the loser needed to be.</p><div class="picker" id="loss-pick"></div><div class="grid"><div class="card full"><h3>How far off the second-worst was</h3><div id="lossdev"></div><div class="cap" style="margin-top:16px">The box holds the middle half of all rounds, the line is the median, ◆ the average.</div><div id="lossdev-dist"></div></div></div><div class="grid" style="margin-top:16px"><div class="card full"><h3>How much closer the loser needed to be</h3><div id="margindef"></div></div></div><div class="grid" data-adv-part="luck" style="margin-top:16px"><div class="card full"><h3>Lucky or unlucky</h3><div class="luck-model-toggle" id="luck-model-toggle"><button data-luck-model="basic">Basic</button><button data-luck-model="rigorous">Advanced</button></div><div class="cap" id="luck-model-cap"></div><div id="luck"></div></div></div></section>
-      <section data-adv="announcer"><div class="sec-head"><span class="sec-no">11</span><h2>Announcer effect</h2></div><p class="sec-desc">Does announcing the target throw you off? Bars to the left: more accurate when announcing. Bars to the right: the curse is real. A bad round is often followed by a better one anyway, so we allow for that, except where there is a * (too few rounds).</p><div class="picker" id="announcer-pick"></div><div class="qa-eligibility" id="announcer-qual-note"></div><div class="grid"><div class="card full"><div id="announcer"></div></div></div></section>
+      <section data-adv="loss-depth"><div class="sec-head"><span class="sec-no">10</span><h2>Loss depth &amp; actual vs expected losses</h2></div><p class="sec-desc">How narrowly do players lose, and is it bad luck? The first chart shows how far off the second-worst player was. The second shows how much closer the loser needed to be.</p><div class="picker" id="loss-pick"></div><div class="grid"><div class="card full"><h3>How far off the second-worst player was when you lost</h3><div id="lossdev"></div><div class="cap" style="margin-top:16px">The box holds the middle half of all rounds, the line is the median, ◆ the average.</div><div id="lossdev-dist"></div></div></div><div class="grid" style="margin-top:16px"><div class="card full"><h3>How much closer you would have needed to be on average for someone else to get your Points</h3><div id="margindef"></div></div></div><div class="grid" data-adv-part="luck" style="margin-top:16px"><div class="card full"><h3>Actual vs Expected Losses</h3><div class="luck-model-toggle" id="luck-model-toggle"><button data-luck-model="basic">Basic</button><button data-luck-model="rigorous">Advanced</button></div><div class="cap" id="luck-model-cap"></div><div id="luck"></div></div></div></section>
+      <section data-adv="announcer"><div class="sec-head"><span class="sec-no">11</span><h2>Announcer effect</h2></div><p class="sec-desc">Does announcing the target throw you off? Bars to the left: more accurate when announcing. Bars to the right: the curse is real. A bad round is often followed by a better one anyway, so we control for that.</p><div class="picker" id="announcer-pick"></div><div class="qa-eligibility" id="announcer-qual-note"></div><div class="grid"><div class="card full"><div id="announcer"></div></div></div></section>
       <section data-adv="pressure"><div class="sec-head"><span class="sec-no">12</span><h2>Accuracy under pressure</h2></div><p class="sec-desc">Who holds their nerve? High Pressure means being last, tied for last, or in an open tie. Medium also counts anyone within one Point of last. Needs 10 rounds with pressure and 10 without.</p><div class="rank-sort" id="pressure-mode" style="margin-bottom:12px"><button data-pressure="high">High Pressure</button><button data-pressure="medium">Medium Pressure</button></div><div class="grid"><div class="card full"><div id="clutch"></div></div></div></section>
       <section data-adv="final-round"><div class="sec-head"><span class="sec-no">13</span><h2>Final Round accuracy</h2></div><p class="sec-desc">Who empties their glass most precisely? Lower is better.</p><div class="picker" id="final-pick"></div><div id="last-round"></div>
         <details class="more-analytics" id="final-weight-detail" style="margin-top:16px"><summary><span>Final weight vs announced target</span><span class="hint">open to compare within this scope</span></summary><section style="margin-top:4px"><div class="grid"><div class="card full"><div class="cap" id="leftover-cap"></div><div class="rank-sort" id="fws-pick" style="margin-bottom:12px"></div><div class="radar-mode" id="fws-series" style="display:flex;gap:6px;margin:2px 0 12px;flex-wrap:wrap"><button class="pick on" data-fwseries="weight">Final weight</button><button class="pick on" data-fwseries="target">Announced target</button></div><div id="leftover"></div></div></div></section></details></section>
@@ -8502,7 +8502,7 @@ const RPT = (function(){
     const allowed=new Set(['mario-kart','distribution','loss-depth']);
     adv.querySelectorAll(':scope > section[data-adv]').forEach(sec=>{if(sec.dataset.adv==='mario-kart'){sec.style.display=(single||scope==='session'||scope==='group')?'':'none';}else sec.style.display=single&&!allowed.has(sec.dataset.adv)?'none':'';});
     const luck=adv.querySelector('[data-adv-part="luck"]');if(luck)luck.style.display='';
-    const luckTitle=luck&&luck.querySelector('h3');if(luckTitle)luckTitle.textContent='Lucky or unlucky';
+    const luckTitle=luck&&luck.querySelector('h3');if(luckTitle)luckTitle.textContent='Actual vs Expected Losses';
     const hint=adv.querySelector(':scope > summary .hint');if(hint)hint.textContent=single?'Mario Kart scoring · distributions · loss depth · expected losses':((scope==='session'||scope==='group')?'Mario Kart standings · ratings · distributions · loss depth · expected losses · phase · drink':'ratings · distributions · loss depth · expected losses · phase · drink');
     const distSec=adv.querySelector('[data-adv="distribution"]'),distDesc=distSec&&distSec.querySelector('.sec-desc');
     if(distDesc)distDesc.innerHTML=single?'Every miss from this game is shown, without a minimum-round threshold. Bars are each player’s raw share of sips in the displayed deviation bands.':`Who is reliably close, and who is all over the place? The bars show how many rounds landed how far off. Needs ${A.MIN_DIST_ROUNDS} rounds.`;
@@ -8773,7 +8773,7 @@ const RPT = (function(){
     }).join('');
     const omittedNames=omitted.map(x=>x.name);
     const omittedNote=omittedNames.length
-      ? `<div class="p4-improve-omitted"><b>${de?'Zu wenige Daten für Verbesserung':'Not enough rounds yet'}:</b> ${escHtml(formatPlayerList(omittedNames))}. ${de?'Mindestens zehn normale Runden sind erforderlich.':'Needs 10 rounds.'}</div>`
+      ? `<div class="p4-improve-omitted"><b>${de?'Zu wenige Daten für Verbesserung':'Not enough rounds played yet'}:</b> ${escHtml(formatPlayerList(omittedNames))}. ${de?'Mindestens zehn normale Runden sind erforderlich.':'Needs 10 rounds.'}</div>`
       : '';
     host.innerHTML=cardHtml+omittedNote;
     host.querySelectorAll('.p4-cal-name').forEach(el=>{ el.style.cursor='pointer'; el.onclick=e=>{e.preventDefault();DRAWER.open(el.textContent);}; });
@@ -10067,7 +10067,7 @@ const DRAWER = (function(){
       rec('🧊 Coolest game',bestGame?fmtN(bestGame.avg,2):'—','g avg',bestGame?link(bestGame.g):'No numbered-round game available.'),
       rec('👑 Lowest winning score',lowWin?standing(lowWin):'—','',lowWin?link(lowWin.g):'No resolved win yet.'),
       rec('📏 Largest winning margin',bestMargin?bestMargin.v:'—','',bestMargin?link(bestMargin.g):'No resolved win yet.'),
-      rec('🐎 Most Horses, one game',maxHorse?maxHorse.v:'—','🐎',maxHorse?link(maxHorse.g):'No game yet.'),
+      rec('🐎 Most Horses in one game',maxHorse?maxHorse.v:'—','🐎',maxHorse?link(maxHorse.g):'No game yet.'),
       rec('🔥 Most rounds won in a row',run(x=>x.won)||'—','rounds','Closest sip; tied-closest rounds count as wins.'),
       rec('🛡️ Longest run without losing a round',run(x=>!x.lost)||'—','rounds','Numbered rounds only.'),
       rec('🏆 Most games won in a row',gs.maxWin||'—','games','Consecutive resolved wins, shared wins included.'),
@@ -10078,7 +10078,7 @@ const DRAWER = (function(){
       rec('🥴 Roughest game',worstGame?fmtN(worstGame.avg,2):'—','g avg',worstGame?link(worstGame.g):'No numbered-round game available.'),
       rec('📏 Biggest margin of loss',worstMargin?worstMargin.v:'—','',worstMargin?link(worstMargin.g):'No resolved loss yet.'),
       rec('🧱 Highest Points in a loss',highLoss?standing(highLoss):'—','',highLoss?link(highLoss.g):'No resolved loss yet.'),
-      rec('⚡ Most Lightnings, one game',maxLight?maxLight.v:'—','⚡',maxLight?link(maxLight.g):'No game yet.'),
+      rec('⚡ Most Lightnings in one game',maxLight?maxLight.v:'—','⚡',maxLight?link(maxLight.g):'No game yet.'),
       rec('🧊 Most rounds lost in a row',run(x=>x.lost)||'—','rounds','Attributed round losses, including inherited tie points.'),
       rec('🌵 Longest run without winning a round',run(x=>!x.won)||'—','rounds','Numbered rounds only.'),
       rec('🍺 Most games lost in a row',gs.maxLoss||'—','games','Consecutive resolved last places.'),
@@ -10625,7 +10625,7 @@ const DBTAB = (function(){
       onChange:render,
       hint:()=> isH2H
         ? 'With 2–3 shown, every game is replayed head-to-head between them.'
-        : 'Everything below counts only the players you select.'
+        : 'Everything below counts only the selected players.'
     });
 
     // ---- Groups wiring (stored as a `grp` field on each game, like sessions) ----
@@ -11202,7 +11202,7 @@ const HONOURS = (function(){
       getVisible:()=>VISIBLE, setVisible:v=>{VISIBLE=v;},
       getMinGames:()=>MINGAMES, setMinGames:v=>{MINGAMES=v;},
       onChange:render,
-      hint:()=>getResultMode()==='recalc'?'Records and streaks count only the players you select.':'Hiding players changes the view, not who won or lost.'
+      hint:()=>getResultMode()==='recalc'?'Records and streaks count only the selected players.':'Hiding players changes the view, not who won or lost.'
     });
   }
   function wireScope(){
