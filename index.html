@@ -9070,7 +9070,7 @@ const RPT = (function(){
       svg+=`<text x="${W-8}" y="${y+4}" text-anchor="end" class="glabel">mean ${r.mean.toFixed(1)}g</text>`;
     });
     svg+='</svg>';
-    host.innerHTML=svg+'<p class="cap" style="margin-top:6px">Vertical line = median · ◆ = mean · box = middle 50% · whiskers = full range.</p>';
+    host.innerHTML=svg;
     wireTips(host);
   }
 
