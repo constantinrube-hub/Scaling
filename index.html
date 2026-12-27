@@ -1609,18 +1609,18 @@ button,input,textarea,select{touch-action:manipulation}
   const TEXT={
     en:{
       documentTitle:"Scaling",brand:"Scaling",
-      gateIntro:"Enter your group's passphrase. It opens that group's own database — a new phrase starts a fresh, separate space.",
+      gateIntro:"Enter your group's passphrase. A new one starts a new, empty group.",
       gatePlaceholder:"passphrase",gateEnter:"Enter",gateEmpty:"Enter a passphrase.",
       gateSecureRequired:"Secure connection required — open the site over HTTPS.",
       secureTitle:"Serve over HTTPS",
       navPlay:"Play",navReport:"Pour Report",navHonours:"Honours",navDatabase:"Database",navImport:"Import",navSettings:"Settings",
       modalEdit:"Edit",modalClose:"Close",switchTo:"Switch to German",
       gameCount:n=>`${n} game${n===1?"":"s"}`,
-      backupCurrent:"backup current",backupOutdated:"backup outdated",backupFailed:"backup write failed",backupUnconfirmed:"backup unconfirmed",backupNotLinked:"manual backup not connected",
+      backupCurrent:"backup current",backupOutdated:"backup outdated",backupFailed:"backup write failed",backupUnconfirmed:"backup unconfirmed",backupNotLinked:"no backup file",
       localWriteFailed:"local write failed",cloudNotConfigured:"not configured",syncing:"syncing",sqlMigrationRequired:"SQL migration required",offlineError:"offline/error",pendingCount:n=>`${n} pending`,synced:"synced",idle:"idle",
       cloudSyncing:"☁ syncing…",cloudMigration:"☁ migration needed",cloudPending:n=>`☁ ${n} pending`,cloudOffline:"☁ offline",cloudOnline:"☁ cloud",
-      mainSpace:"🏠 main space",privateSpace:"🔐 private space",details:"Details",localActiveGames:"Local active games",recoverableDeletions:"Recoverable deletions",pendingCloudChanges:"Pending cloud changes",cloud:"Cloud",backup:"Manual backup file",quarantinedImports:"Quarantined imports",
-      failedWritesNote:"Changes made offline stay in this browser and upload when you are back online. If a game was changed on another device in the meantime, the cloud version wins.",
+      mainSpace:"🏠 main space",privateSpace:"🔐 private space",details:"Details",localActiveGames:"Local active games",recoverableDeletions:"Deleted games",pendingCloudChanges:"Pending cloud changes",cloud:"Cloud",backup:"Manual backup file",quarantinedImports:"Imports with errors",
+      failedWritesNote:"Offline changes are uploaded later. If a game was also changed on another device, that version wins.",
       retrySync:n=>`↻ Retry sync${n!=null?` (${n})`:""}`,switchSpace:"🔀 Switch space",loadDatabase:"📂 Load database",save:"Save",saveEllipsis:"Save…",saveFile:"Save file",
       switchConfirm:"You have unsaved changes in this space. They stay cached on this device. Switch space anyway?",
       loadedGames:(added,total)=>added?`Loaded ${added} new game${added===1?"":"s"} from file (now ${total} total).`:`File loaded — no new games (already up to date).`,
@@ -1629,7 +1629,7 @@ button,input,textarea,select{touch-action:manipulation}
       cloudVersionKept:id=>`Cloud version kept for ${id}.`,purgedOtherDevice:id=>`Deleted game purged on another device: ${id}`,realtimeSynced:deleted=>`${deleted?"Deletion":"Game update"} synced from another device.`,
       fileDescription:"BeerScale database",shareTitle:"BeerScale database",
       exportTitle:"Save your database",
-      exportNote:"On iPhone opened from Files, downloads and the share sheet are blocked by the system — <b>copying is the reliable way out</b>. Paste the copied text into your <b>Claude database chat</b> (or a note) to keep it. To restore later, paste it into the <b>Import</b> tab.",
+      exportNote:"Downloads are blocked here. Copy the text and keep it in a note. To restore it, paste it under Import.",
       codesForChat:"Codes (for chat)",fullJson:"Full JSON",copyCodes:"📋 Copy codes",copyJson:"📋 Copy JSON",tryShare:"📤 Try share sheet",
       codesSummary:n=>`${n} game${n===1?"":"s"} as BEERSCALE codes, one per line.`,jsonSummary:name=>`Full database file <code>${name}</code> (use this if you want a .json backup).`,copied:"✓ Copied",
       exportCopied:"Copied. This is an export copy; your backup-file status is unchanged.",longPressCopy:"Long-press the highlighted text and tap Copy.",sharedUnconfirmed:"Shared. Backup-file status remains unconfirmed until a file is loaded or written directly.",sharingBlocked:"Sharing is blocked in this view — use Copy instead."
@@ -1699,7 +1699,7 @@ button,input,textarea,select{touch-action:manipulation}
   <div class="gate-card">
     <div class="gate-emoji">⚖️</div>
     <div class="gate-title" id="gateTitle">Scaling</div>
-    <div class="gate-sub" id="gateSub">Enter your group's passphrase. It opens that group's own database — a new phrase starts a fresh, separate space.</div>
+    <div class="gate-sub" id="gateSub">Enter your group's passphrase. A new one starts a new, empty group.</div>
     <input id="gate-input" type="password" inputmode="text" autocomplete="off"
            autocapitalize="none" spellcheck="false" placeholder="passphrase">
     <button id="gate-go"><span id="gateGo">Enter</span></button>
@@ -3929,11 +3929,11 @@ const STRINGS = {
   pickPlayersHint:{en:"No players yet — tap someone below or add a new player.", de:"Noch keine Spieler — unten antippen oder neuen Spieler hinzufügen."},
   removeFromRoster:{en:"Remove from list", de:"Aus Liste entfernen"},
   ph_newPlayer:   {en:"New player's name", de:"Name des neuen Spielers"},
-  newPlayerHint:  {en:"If this name already exists, you'll be asked whether it's the same person or a new one.", de:"Falls dieser Spielername schon existiert, wirst du gefragt, ob es derselbe Spieler oder ein neuer Spieler ist."},
+  newPlayerHint:  {en:"If the name is taken, we'll ask whether it's the same person.", de:"Falls dieser Spielername schon existiert, wirst du gefragt, ob es derselbe Spieler oder ein neuer Spieler ist."},
   add:            {en:"Add", de:"Hinzufügen"},
   cancel:         {en:"Cancel", de:"Abbrechen"},
   clashTitle:     {en:(b)=>`Two players named "${b}"`, de:(b)=>`Zwei Spieler namens „${b}“`},
-  clashIntro:     {en:(b)=>`There's already a "${b}". Give each a short tag so they can be told apart (e.g. an initial). It only shows when both play.`, de:(b)=>`„${b}“ gibt es schon. Gib beiden ein kurzes Kürzel zur Unterscheidung (z. B. Anfangsbuchstabe). Es erscheint nur, wenn beide spielen.`},
+  clashIntro:     {en:(b)=>`There's already a "${b}". Give both a short tag, such as an initial. It only shows when both play.`, de:(b)=>`„${b}“ gibt es schon. Gib beiden ein kurzes Kürzel zur Unterscheidung (z. B. Anfangsbuchstabe). Es erscheint nur, wenn beide spielen.`},
   existingPlayer: {en:"existing", de:"vorhanden"},
   newPersonLabel: {en:"new person", de:"neuer Spieler"},
   ph_tag:         {en:"tag e.g. B.", de:"Kürzel z. B. B."},
@@ -3942,33 +3942,33 @@ const STRINGS = {
   dupInGame:      {en:"Two players in one game can't have the same displayed name.", de:"Zwei Spieler können nicht denselben Spielernamen tragen."},
   advancedMode:   {en:"Advanced", de:"Erweitert"},
   gameSettingsTitle:{en:"Game settings",de:"Spieleinstellungen"},
-  gameSettingsHelp:{en:"Freeze house rules for this game. These settings are stored with the game and used whenever it is replayed.",de:"Hausregeln für dieses Spiel festlegen."},
+  gameSettingsHelp:{en:"House rules for this game only.",de:"Hausregeln für dieses Spiel festlegen."},
   horsePreset:{en:"Horse rule",de:"🐎-Regel"}, horseStandard:{en:"Standard (same whole number)",de:"Standard"}, horseExactGame:{en:"Exact only",de:"Nur exakt"}, horseDisabled:{en:"Disabled",de:"Aus"},
   horseConversion:{en:"Horses per −1 point",de:"🐎 pro −1 Point"}, lightningConversion:{en:"Lightnings per +1 point",de:"⚡ pro +1 Point"},
   boundsEnabled:{en:"Reduction bounds enabled",de:"Ansagelimits aktiv"}, firstRoundBounds:{en:"Apply bounds in Round 1",de:"Ansagelimits in Runde 1"},
-  finalRoundEnabled:{en:"Final Round enabled",de:"Finalrunde aktiv"}, fixedReduction:{en:"Fixed reduction per round (optional)",de:"Feste Reduktion"}, maxRounds:{en:"Automatic end after N numbered rounds (optional)",de:"Automatisches Ende nach N Runden"}, targetFloor:{en:"Custom target floor (optional)",de:"Mindest-Zielgewicht"},
+  finalRoundEnabled:{en:"Final Round enabled",de:"Finalrunde aktiv"}, fixedReduction:{en:"Fixed reduction per round (optional)",de:"Feste Reduktion"}, maxRounds:{en:"Automatic end after N rounds (optional)",de:"Automatisches Ende nach N Runden"}, targetFloor:{en:"Custom target floor (optional)",de:"Mindest-Zielgewicht"},
   announcerMode:{en:"Announcer mode",de:"Ansagemodus"}, annLoser:{en:"Previous loser (classic)",de:"Vorheriger Verlierer"}, annRandom:{en:"Random",de:"Zufällig"}, annClockwise:{en:"Clockwise rotation",de:"Reihum"}, annManual:{en:"Manual — tap a name in-game",de:"Manuell"}, annAccurate:{en:"Most accurate player",de:"Präzisester Spieler"}, annFixed:{en:"Fixed announcer",de:"Fester Ansager"},
   handicapsTitle:{en:"Handicaps — before starting weights",de:"Handicaps"}, startHorseHandicap:{en:"Starting horses",de:"Start-🐎"}, startPointHandicap:{en:"Starting point handicap",de:"Start-Points"},
   endGame:{en:"End game",de:"Spiel beenden"}, autoEndReached:{en:(n)=>`Round limit reached (${n}).`,de:(n)=>`Rundenlimit erreicht (${n}).`}, manualAnnouncerPick:{en:"Tap the announcer for this round",de:"Ansager auswählen"},
 
   mixedModeTitle: {en:"Mixed drinks (per-player targets)", de:"Gemischte Getränke (eigene Ziele)"},
-  mixedModeHelp:  {en:"Round 1 uses a custom target for every player, so the opening sip can stay tactical. A personal target may sit up to 20g above that player's starting weight to bring different containers closer together. From Round 2 onward everyone drinks the same announced reduction from their own target. Rare — leave off for a normal game.", de:"In Runde 1 bekommt jeder Spieler ein eigenes frei gewähltes Ziel, damit der erste Schluck taktisch bleibt. Ab Runde 2 trinken alle dieselbe angesagte Reduktion von ihrem eigenen Ziel: Der Ansager gibt sein nächstes eigenes Ziel ein und alle anderen Ziele verschieben sich um denselben Betrag. Selten — für ein normales Spiel aus lassen."},
-  mixedModeBadge: {en:"⚖︎ Mixed drinks — each player pours to their own target", de:"⚖︎ Gemischte Getränke — jeder gießt auf sein eigenes Ziel"},
+  mixedModeHelp:  {en:"In Round 1, everyone gets their own target, up to 20g above their starting weight. From Round 2, everyone takes the same size sip from their own target.", de:"In Runde 1 bekommt jeder Spieler ein eigenes frei gewähltes Ziel, damit der erste Schluck taktisch bleibt. Ab Runde 2 trinken alle dieselbe angesagte Reduktion von ihrem eigenen Ziel: Der Ansager gibt sein nächstes eigenes Ziel ein und alle anderen Ziele verschieben sich um denselben Betrag. Selten — für ein normales Spiel aus lassen."},
+  mixedModeBadge: {en:"⚖︎ Mixed drinks — each player drinks to their own target", de:"⚖︎ Gemischte Getränke — jeder gießt auf sein eigenes Ziel"},
   announcerOwnTarget:{en:(name)=>`${name}'s own target (g)`, de:(name)=>`Eigenes Ziel von ${name} (g)`},
   mixedDefaultDrink:{en:"Default drink (optional)", de:"Standardgetränk (optional)"},
   mixedDrinkDetails:{en:"Drink per player", de:"Getränk pro Spieler"},
-  mixedDrinkDetailsHelp:{en:"Record each player's drink type so Accuracy by drink stays correct. The shared drink above is used as the default and can be changed here.", de:"Erfasse das Getränk jedes Spielers, damit Präzision nach Getränk korrekt bleibt. Das gemeinsame Getränk oben dient als Vorgabe und kann hier geändert werden."},
+  mixedDrinkDetailsHelp:{en:"Set a drink for each player. Without one, the shared drink above counts.", de:"Erfasse das Getränk jedes Spielers, damit Präzision nach Getränk korrekt bleibt. Das gemeinsame Getränk oben dient als Vorgabe und kann hier geändert werden."},
   ownTargetShort:{en:"own target", de:"eigenes Ziel"},
   announcerTargetShort:{en:"announcer target", de:"Ansage-Ziel"},
   personalTargetTip:{en:"This player's own target for the round", de:"Eigenes Rundenziel dieses Spielers"},
   firstTargetsTitle:{en:"Round 1 targets — custom per player", de:"Ziele Runde 1 — frei pro Spieler"},
-  firstTargetsHelp:{en:"Set every player's first target before the opening sip. Each target may be at most 20g above that player's starting weight. The heaviest starting drink still determines who announces/starts Round 1. From Round 2 onward, one shared reduction shifts all personal targets.", de:"Lege vor dem ersten Schluck für jeden Spieler das erste Ziel fest. Das höchste Startgewicht bestimmt weiterhin, wer Runde 1 ansagt/startet. Ab Runde 2 verschiebt eine gemeinsame Reduktion alle persönlichen Ziele."},
+  firstTargetsHelp:{en:"Set a first target for everyone, at most 20g above their starting weight. The heaviest drink still announces Round 1.", de:"Lege vor dem ersten Schluck für jeden Spieler das erste Ziel fest. Das höchste Startgewicht bestimmt weiterhin, wer Runde 1 ansagt/startet. Ab Runde 2 verschiebt eine gemeinsame Reduktion alle persönlichen Ziele."},
   ph_firstTarget:{en:"R1 target", de:"Ziel R1"},
   startWeightChip:{en:(w)=>`start ${w}g`, de:(w)=>`Start ${w}g`},
   finalNeedAll:{en:(names,mode)=>mode==="weight"?`Enter empty-cup and final weights for: ${names}.`:`Enter a final deviation for: ${names}.`, de:(names,mode)=>mode==="weight"?`Leergewicht und Ist-Gewicht eingeben für: ${names}.`:`Finalabweichung eingeben für: ${names}.`},
-  finalReadyHint:{en:"All final-round values are valid — ready to record.", de:"Alle Werte der Finalrunde sind gültig — bereit zum Speichern."},
-  finalMissingHint:{en:"Enter every player's final-round values. Record Final Round stays clickable and will tell you what is missing.", de:"Gib für jeden Spieler die Werte der Finalrunde ein. „Finalrunde speichern“ bleibt anklickbar und zeigt an, was noch fehlt."},
-  setupIntro:     {en:"Set up players, weigh in, play rounds. Finished games are saved to your all-time Database automatically and flow straight into the Pour Report.",
+  finalReadyHint:{en:"All set.", de:"Alle Werte der Finalrunde sind gültig — bereit zum Speichern."},
+  finalMissingHint:{en:"Fill in every player to finish.", de:"Gib für jeden Spieler die Werte der Finalrunde ein. „Finalrunde speichern“ bleibt anklickbar und zeigt an, was noch fehlt."},
+  setupIntro:     {en:"Add players, weigh in, play. Finished games are saved automatically.",
                    de:"Spieler festlegen, einwiegen, Runden spielen. Beendete Spiele werden automatisch in der Datenbank gespeichert und fließen direkt in den Spielbericht."},
   drinkOptional:  {en:"Drink (optional, shared)", de:"Getränk (optional)"},
   type:           {en:"Type", de:"Gefäß"},
@@ -3983,24 +3983,24 @@ const STRINGS = {
   ph_content:     {en:"e.g. Heineken, Somersby, Helles 0.5L", de:"z. B. Heineken, Somersby, Helles 0,5L"},
   // — Starting / weigh-in —
   startingTitle:  {en:"Starting weights — before Round 1", de:"Startgewichte — vor Runde 1"},
-  weighIntro:     {en:"Weigh each full beer. The heaviest player announces the first target.",
+  weighIntro:     {en:"Weigh every full drink. The heaviest one announces the first target.",
                    de:"Wiegt jedes Getränk. Der Spieler mit dem höchsten Startgewicht sagt das erste Zielgewicht an."},
   ph_startWeight: {en:"start weight", de:"Startgewicht"},
   startRound1:    {en:"Start Round 1 →", de:"Runde 1 starten →"},
-  weighToContinue:{en:"Enter every player's starting (full) weight to continue.",
+  weighToContinue:{en:"Enter every starting weight to continue.",
                    de:"Vollgewicht jedes Spielers eingeben, um fortzufahren."},
   heaviest:       {en:"Heaviest: ", de:"Höchstes Startgewicht: "},
   backSetup:      {en:"← Back", de:"← Zurück"},
   // DORMANT: the 🌐 language toggle is currently removed (English-only). This
   // entry and every de: string below are deliberately retained for the future.
   langToggle:     {en:"Deutsch", de:"English"},   // button shows the OTHER language
-  ann_announces:  {en:(name,why)=>`📣 <b>${name}</b> announces the target — ${why}.`,
+  ann_announces:  {en:(name,why)=>`📣 <b>${name}</b> announces the target: ${why}.`,
                    de:(name,why)=>`📣 <b>${name}</b> sagt das Ziel an — ${why}.`},
   ann_heaviest:   {en:(w)=>`heaviest start${w!=null?`, ${w}g`:""}`, de:(w)=>`höchstes Startgewicht${w!=null?`, ${w}g`:""}`},
   ann_lostRound:  {en:(n)=>`lost round ${n}`, de:(n)=>`hat Runde ${n} verloren`},
   ann_lostTie:    {en:(k,ri)=>`lost round ${k} (round ${ri} was a tie)`, de:(k,ri)=>`hat Runde ${k} verloren (Runde ${ri} endete mit Gleichstand)`},
   ann_heaviestStart:{en:"heaviest start", de:"höchstes Startgewicht"},
-  startHeavyHint: {en:(name,w,lo,hi,r1lo,r1hi)=>`Heaviest: <b>${name}</b> (${w}g) starts and announces Round 1's target — aim ${lo}–${hi}g below, i.e. <b>${r1hi}–${r1lo}g</b>.`,
+  startHeavyHint: {en:(name,w,lo,hi,r1lo,r1hi)=>`<b>${name}</b> has the heaviest drink (${w}g) and announces Round 1: between <b>${r1hi} and ${r1lo}g</b>.`,
                    de:(name,w,lo,hi,r1lo,r1hi)=>`Höchstes Startgewicht: <b>${name}</b> (${w}g) beginnt und sagt das Zielgewicht für Runde 1 an — ${lo}–${hi}g darunter zielen, also <b>${r1hi}–${r1lo}g</b>.`},
   // — Play —
   announcedTarget:{en:"Announced target (g)", de:"Angesagtes Zielgewicht (g)"},
@@ -4011,9 +4011,9 @@ const STRINGS = {
   roundHistory:   {en:"Round history", de:"Rundenverlauf"},
   standings:      {en:"Standings", de:"Zwischenstand"},
   ptsUnit:        {en:(n)=>`${n} pt${n===1?"":"s"}`, de:(n)=>`${n} ${n===1?"Point":"Points"}`},
-  prevTie:        {en:(max,names)=>`Tie at Δ ${max} — <b style="color:var(--accent)">${names}</b>. No point this round; it carries to whoever is furthest next round.`,
+  prevTie:        {en:(max,names)=>{const more=names.split(" & ").length>2;return `Tie: <b style="color:var(--accent)">${names}</b>, ${more?"all":"both"} ${max}g off. No Point this round. Next round it goes to whichever of them is ${more?"furthest":"further"} off.`;},
                    de:(max,names)=>`Gleichstand bei Δ ${max} — <b style="color:var(--accent)">${names}</b>. Diese Runde gibt es keinen Point; er wird dem Spieler zugeordnet, der in der nächsten Runde am weitesten entfernt ist.`},
-  prevFurthest:   {en:(name,max,plusTie)=>`Furthest off: <b style="color:var(--lose)">${name}</b> (Δ ${max}) takes the point${plusTie?`, plus ${plusTie>1?`the ${plusTie} held tie points`:`the held tie point`}`:""}.`,
+  prevFurthest:   {en:(name,max)=>`<b style="color:var(--lose)">${name}</b> is furthest off (${max}g) and gets the Point.`,
                    de:(name,max,plusTie)=>`Am weitesten entfernt: <b style="color:var(--lose)">${name}</b> (Δ ${max}) bekommt den Point${plusTie?`, zusätzlich ${plusTie>1?`die ${plusTie} übertragenen Points aus Gleichständen`:`den übertragenen Point aus dem Gleichstand`}`:""}.`},
   target:         {en:"Target", de:"Zielgewicht"},
   roundN:         {en:(n)=>`Round ${n}`, de:(n)=>`Runde ${n}`},
@@ -4026,25 +4026,25 @@ const STRINGS = {
   tiePrefix:      {en:(names)=>`tie: ${names}`, de:(names)=>`Gleichstand: ${names}`},
   plusTie:        {en:(name,count)=>count>1?`(+${count} ties: ${name})`:`(+tie: ${name})`,
                    de:(name,count)=>count>1?`(+${count} Gleichstandsstriche: ${name})`:`(+Gleichstandsstrich: ${name})`},
-  loserPays:      {en:"Loser — pays next round", de:"Verlierer zahlt die nächste Runde"},
+  loserPays:      {en:"Loser buys the next round", de:"Verlierer zahlt die nächste Runde"},
   winner:         {en:"Winner", de:"Sieger"},
-  pointsLegend:   {en:"Fewest pts win · 3⚡=+1 · 3🐎=−1.", de:"Geringste Points gewinnen · 3⚡=+1 · 3🐎=−1."},
-  editHint:       {en:"Tap ✎ on any round to reload its weights into the entry form and re-record it; tap ✕ to delete it. Later rounds shift up.",
+  pointsLegend:   {en:"Fewest Points win. Three ⚡ add one, three 🐎 take one off.", de:"Geringste Points gewinnen · 3⚡=+1 · 3🐎=−1."},
+  editHint:       {en:"Tap ✎ to correct a round, ✕ to delete it.",
                    de:"Auf ✎ einer Runde tippen, um ihre Gewichte ins Eingabeformular zu laden und neu zu erfassen; ✕ zum Löschen. Spätere Runden rücken auf."},
   // dynamic play messages
-  msg_noHorse:    {en:(name,target,plw)=>`${name} gets no 🐎: target (${target}) matches their own weight from last round (${plw}) — can't cash a horse on your own number.`,
+  msg_noHorse:    {en:(name,target,plw)=>`No 🐎 for ${name}: the target is their own weight from last round (${plw}g).`,
                    de:(name,target,plw)=>`${name} bekommt kein 🐎: Ziel (${target}) entspricht dem eigenen Gewicht der letzten Runde (${plw}) — auf der eigenen Zahl gibt es kein 🐎.`},
   msg_tieResolved:{en:(name,count)=>(count>1
-                     ? `${count} held points from the tie chain go to ${name} (furthest of the tied players this round).`
-                     : `Held point from last round's tie goes to ${name} (furthest of the tied players this round).`),
+                     ? `The ${count} Points from the tied rounds go to ${name}.`
+                     : `The Point from last round's tie goes to ${name}.`),
                    de:(name,count)=>(count>1
                      ? `${count} übertragene Points aus der Gleichstandsserie gehen an ${name} (von den beteiligten Spielern in dieser Runde am weitesten entfernt).`
                      : `Der übertragene Point aus dem Gleichstand der vorherigen Runde geht an ${name} (von den beteiligten Spielern in dieser Runde am weitesten entfernt).`)},
-  msg_tieOpen:    {en:(names,count)=>`Tie chain continues — ${names}. ${count} pending point${count===1?"":"s"}.`,
+  msg_tieOpen:    {en:(names,count)=>`Still tied: ${names}. Points waiting: ${count}.`,
                    de:(names,count)=>`Gleichstandsserie läuft weiter — ${names}. ${count} offene${count===1?"r":""} Point${count===1?"":"e"}.`},
-  msg_bounds:     {en:(red,lo,hi,arrow)=>`Reduction ${red}g outside [${lo}, ${hi}]${arrow}`,
+  msg_bounds:     {en:(red,lo,hi,arrow)=>`A ${red}g sip is out of bounds. Allowed: ${lo} to ${hi}g${arrow||"."}`,
                    de:(red,lo,hi,arrow)=>`Reduktion ${red}g außerhalb [${lo}, ${hi}]${arrow}`},
-  msg_r1warn:     {en:(red,hw,lo,hi)=>`Round 1 target is ${red}g below the heaviest start (${hw}g) — outside [${lo}, ${hi}].`,
+  msg_r1warn:     {en:(red,hw,lo,hi)=>`The target is ${red}g below the heaviest drink (${hw}g). Allowed: ${lo} to ${hi}g.`,
                    de:(red,hw,lo,hi)=>`Das Zielgewicht für Runde 1 liegt ${red}g unter dem höchsten Startgewicht (${hw}g) — außerhalb [${lo}, ${hi}].`},
   msg_minActive:  {en:"At least two players must be in this round.", de:"Mindestens zwei Spieler müssen an dieser Runde teilnehmen."},
   sitOutBadge:    {en:"sitting out", de:"pausiert"},
@@ -4052,13 +4052,13 @@ const STRINGS = {
   sitOutToggleOut:{en:"Out", de:"Raus"},
   sitOutAnnouncer:{en:"announces — always in", de:"kündigt an — immer dabei"},
   sitOutAnnouncerOut:{en:"announces, not drinking", de:"kündigt an, trinkt nicht"},
-  sitOutHint:     {en:"Tap In/Out to bench a player for this round. They rejoin whenever you set them back In (e.g. for the Final Round). The announcer can be set Out too — they still announce the target but don't drink (and still take any out-of-bounds ⚡).", de:"Tippe „Dabei/Raus“, um einen Spieler in dieser Runde zu pausieren. Er kehrt zurück, sobald du ihn wieder auf „Dabei“ setzt (z. B. für die Finalrunde). Auch die Ansage kann auf „Raus“ gesetzt werden — sie sagt weiterhin das Zielgewicht an, trinkt aber nicht (und erhält weiterhin einen ⚡ bei Über-/Unterschreitung)."},
+  sitOutHint:     {en:"Tap In or Out to let someone skip this round. An announcer who sits out still announces, and still gets the ⚡ for going out of bounds.", de:"Tippe „Dabei/Raus“, um einen Spieler in dieser Runde zu pausieren. Er kehrt zurück, sobald du ihn wieder auf „Dabei“ setzt (z. B. für die Finalrunde). Auch die Ansage kann auf „Raus“ gesetzt werden — sie sagt weiterhin das Zielgewicht an, trinkt aber nicht (und erhält weiterhin einen ⚡ bei Über-/Unterschreitung)."},
   // — Final —
-  finalTitle:     {en:"Final round — empty your cups", de:"Finalrunde — leert eure Drinks"},
-  finalIntro:     {en:"Each player targets their own empty cup. ", de:"Jeder Spieler zielt auf sein Leergewicht. "},
-  horseStd:       {en:`Highest deviation takes the point; a 🐎 follows the <b>standard-round rule</b> — a result within the announced whole number earns it (e.g. empty cup 120 → 120.4 = 🐎, 119.8 = no 🐎).`,
+  finalTitle:     {en:"Final Round: empty your glass", de:"Finalrunde — leert eure Drinks"},
+  finalIntro:     {en:"Everyone aims for the weight of their own empty glass. ", de:"Jeder Spieler zielt auf sein Leergewicht. "},
+  horseStd:       {en:`Furthest off gets the Point. A 🐎 works as in any other round: with an empty glass of 120, 120.4 earns one and 119.8 does not.`,
                    de:`Größte Abweichung bekommt den Point; die <b>🐎-Standardregel</b> gilt — ein Ergebnis im gleichen Gewichtsbereich wie das Leergewicht zählt (z. B. Leergewicht 120 → 120,4 = 🐎, 119,8 = kein 🐎).`},
-  horseExact:     {en:`Highest deviation takes the point; a 🐎 needs a deviation of <b>exactly 0.0</b>.`,
+  horseExact:     {en:`Furthest off gets the Point. Only an <b>exact 0.0</b> earns a 🐎.`,
                    de:`Größte Abweichung bekommt den Point; 🐎 erfordert eine Abweichung von <b>genau 0,0</b>.`},
   enterWeights:   {en:"Enter weights", de:"Gewichte eingeben"},
   enterDeviations:{en:"Enter deviations", de:"Abweichungen eingeben"},
@@ -4074,7 +4074,7 @@ const STRINGS = {
   ownCup:         {en:"own cup", de:"eigenes Getränk"},
   // — Decisive Tiebreaker —
   tbTitle:        {en:"Decisive Tiebreaker", de:"Stechen"},
-  tbIntro:        {en:(names)=>`<b style="color:var(--lose)">${names}</b> are dead level — same points, horses and lightnings. Grab any object in the room and have each of them guess its weight. Furthest from the true weight loses the game.`,
+  tbIntro:        {en:(names)=>`<b style="color:var(--lose)">${names}</b> are level on Points, Horses and Lightnings. Grab any object and have each of them guess its weight. The worst guess loses the game.`,
                    de:(names)=>`<b style="color:var(--lose)">${names}</b> sind völlig gleichauf — gleiche Points sowie derselbe Tiebreaker aus 🐎 und ⚡. Nehmt irgendeinen Gegenstand im Raum und lasst alle Beteiligten sein Gewicht schätzen. Wer am weitesten vom tatsächlichen Gewicht entfernt ist, verliert das Spiel.`},
   tbRoundN:       {en:(n)=>n>1?`Tiebreaker · round ${n}`:`Tiebreaker`, de:(n)=>n>1?`Stechen ${n}`:`Stechen`},
   tbObjectLbl:    {en:"What object?", de:"Welcher Gegenstand?"},
@@ -4083,21 +4083,21 @@ const STRINGS = {
   tbActualPh:     {en:"e.g. 372", de:"z. B. 372"},
   tbGuessPh:      {en:"guess (g)", de:"Schätzung (g)"},
   tbRecord:       {en:"Record tiebreaker", de:"Stechen speichern"},
-  tbAgainNote:    {en:"Still tied — same distance off. Another object, another round.",
+  tbAgainNote:    {en:"Still tied. Another object, another round.",
                    de:"Weiterhin gleichauf — gleicher Abstand. Neuer Gegenstand, neues Stechen."},
   tbNeedAll:      {en:"Enter the object, its true weight and every guess.", de:"Gegenstand, tatsächliches Gewicht und alle Schätzungen eingeben."},
   tbResultLine:   {en:(obj,act)=>`${obj} · true weight ${act}g`, de:(obj,act)=>`${obj} · tatsächliches Gewicht ${act}g`},
-  tbLoserLine:    {en:(name,off)=>`${name} was furthest (off by ${off}g) — loses the game.`,
+  tbLoserLine:    {en:(name,off)=>`${name} was ${off}g off and loses the game.`,
                    de:(name,off)=>`${name} war am weitesten entfernt (${off}g) — verliert das Spiel.`},
   tbBadge:        {en:"decided by tiebreaker", de:"durch Stechen entschieden"},
   // — Results —
   finalStandings: {en:"Final standings", de:"Endstand"},
   saveToKeep:     {en:"✓ Game saved", de:"✓ Spiel gespeichert"},
-  resultsSaved:   {en:"The game was saved locally and appears immediately in the Database and Pour Report. You can create an additional file backup at any time.",
+  resultsSaved:   {en:"Saved. You can find it in the Database and the Pour Report.",
                    de:"Das Spiel wurde lokal gespeichert und erscheint sofort in der Datenbank und im Spielbericht. Ein zusätzliches Backup kannst du jederzeit über „Backup speichern“ erstellen."},
   saveDbFile:     {en:"💾 Save database to file", de:"💾 Backup speichern"},
-  gameCodeLbl:    {en:"💬 Game code (for Claude chat backup)", de:"💬 Spielcode (für Claude-Chat-Backup)"},
-  gameCodeHint:   {en:"Optional: copy and paste into your Claude conversation as an extra off-device record.",
+  gameCodeLbl:    {en:"💬 Game code (extra backup)", de:"💬 Spielcode (für Claude-Chat-Backup)"},
+  gameCodeHint:   {en:"Copy it somewhere safe if you want a second copy.",
                    de:"Optional: Als zusätzliches geräteunabhängiges Backup in deine Claude-Unterhaltung kopieren."},
   copyGameCode:   {en:"📋 Copy game code", de:"📋 Spielcode kopieren"},
   viewReport:     {en:"📊 View Pour Report", de:"📊 Spielbericht öffnen"},
@@ -5685,14 +5685,14 @@ const BASE={render,bind,renderSetup,renderPlay,gameSettingsHtml,setupSettings,ne
   V.menuHtml=()=>{
     const head=`<div class="v12-mode-head"><div><h1>Scaling</h1><p class="tag">${V.menuPage==='more'?'Choose an additional game mode.':'Choose how you want to play.'}</p></div><button class="ghost" id="v12Session">Session · ${sessionGames.length}</button></div>`;
     if(V.menuPage==='more')return `<div>${head}<div class="row" style="margin:4px 0 14px"><button class="ghost" data-v12-more="main">← Main game modes</button></div><div class="v12-menu-grid">
-      <button class="v12-mode-card" data-v12-mode="practice"><span class="ico">🎓</span><h2>Practice</h2><p>Train specific sip sizes, final rounds or precision without following standard rulesets.</p></button>
-      <button class="v12-mode-card" data-v12-mode="team"><span class="ico">🤝</span><h2>Team</h2><p>Compete under standard rules in teams, following average scoring or worst-member scoring.</p></button>
-      <button class="v12-mode-card" data-v12-mode="knockout"><span class="ico">❤️</span><h2>Knockout</h2><p>Survival Mode. Everyone has the same number of lives, every round loss loses one. Can be played with various containers &amp; volumes.</p></button>
+      <button class="v12-mode-card" data-v12-mode="practice"><span class="ico">🎓</span><h2>Practice</h2><p>Practise sip sizes, Final Rounds or precision.</p></button>
+      <button class="v12-mode-card" data-v12-mode="team"><span class="ico">🤝</span><h2>Team</h2><p>Classic rules in teams. The team average counts, or its worst player.</p></button>
+      <button class="v12-mode-card" data-v12-mode="knockout"><span class="ico">❤️</span><h2>Knockout</h2><p>Everyone starts with the same number of lives. Lose a round, lose a life. Any drink, any size.</p></button>
     </div></div>`;
     return `<div>${head}<div class="v12-menu-grid">
-      <button class="v12-mode-card primary" data-v12-mode="standard"><span class="ico">🎯</span><h2>Standard</h2><p>Standard Scaling with the default ruleset.</p></button>
-      <button class="v12-mode-card" data-v12-mode="mixed"><span class="ico">🍻</span><h2>Mixed</h2><p>Standard Scaling allowing for individual drinks and targets with equal drinking volume.</p></button>
-      <button class="v12-mode-card" data-v12-mode="custom"><span class="ico">⚙️</span><h2>Custom Rules</h2><p>Standard Scaling allowing for customization of ruleset, skipping rounds, and more.</p></button>
+      <button class="v12-mode-card primary" data-v12-mode="standard"><span class="ico">🎯</span><h2>Standard</h2><p>The classic rules.</p></button>
+      <button class="v12-mode-card" data-v12-mode="mixed"><span class="ico">🍻</span><h2>Mixed</h2><p>Everyone has their own drink and target. The sips are the same size.</p></button>
+      <button class="v12-mode-card" data-v12-mode="custom"><span class="ico">⚙️</span><h2>Custom Rules</h2><p>Your own rules, skipped rounds and more.</p></button>
       <button class="v12-mode-card" data-v12-more="more"><span class="ico">＋</span><h2>More Game Modes</h2><p>Practice, Team and Knockout.</p></button>
     </div></div>`;
   };
@@ -5856,7 +5856,7 @@ const BASE={render,bind,renderSetup,renderPlay,gameSettingsHtml,setupSettings,ne
     });}
     return [...m.values()]}
   V.renderModes=function(){const root=$('modes-root');if(!root)return;const k=V.analyticsMode,data=V.data[k]||[],agg=playerAgg(data,k);let extra='';if(k==='team'){let cmap;try{cmap=canonicalNameMap()}catch(_){cmap=new Map()}const pairs=new Map();for(const g of data){for(const t of [0,1]){const idx=(g.players||[]).map((_,i)=>i).filter(i=>g.teams&&g.teams[i]===t);const ids=idx.map(i=>String((g.pids&&g.pids[i])||(g.players&&g.players[i])||('idx:'+i))).sort(),key=ids.join('|');const names=idx.map(i=>{const pid=g.pids&&g.pids[i];return (pid&&cmap.get(String(pid)))||(g.players&&g.players[i])||('Player '+(i+1))}).sort();const x=pairs.get(key)||{games:0,wins:0,names};x.names=names;x.games++;if(g.winner===t)x.wins++;pairs.set(key,x)}}const rows=[...pairs.values()].sort((a,b)=>b.games-a.games).slice(0,8);extra=`<section><div class="sec-head"><span class="sec-no">02</span><h2>Pairings</h2></div><div class="v12-analytics-grid">${rows.map(x=>`<div class="v12-analytics-card"><h3>${safe(x.names.join(' + '))}</h3><div class="v12-analytics-row"><span>Games</span><b>${x.games}</b></div><div class="v12-analytics-row"><span>Wins</span><b>${x.wins}</b></div><div class="v12-analytics-row"><span>Win rate</span><b>${Math.round(100*x.wins/x.games)}%</b></div></div>`).join('')}</div></section>`}
-    root.innerHTML=`<div class="v12-modes-root"><div class="eyebrow">SCALING · MODE ANALYTICS</div><h1>Game Modes <span class="sub">Practice · Team · Knockout</span></h1><p class="tagline">These datasets are isolated from Standard, Mixed and Custom career statistics. They use a separate device-local store and their own backup.</p><div class="settings-actions"><button class="settings-btn" id="v12ModeExport">Export mode backup</button><button class="settings-btn" id="v12ModeImport">Import mode backup</button></div><div class="v12-mode-tabs">${['practice','team','knockout'].map(x=>`<button data-mode-analytics="${x}" class="${k===x?'on':''}">${V.icons[x]} ${V.labels[x]}</button>`).join('')}</div>${!data.length?'<div class="v12-empty">No '+safe(V.labels[k])+' data yet.</div>':`<section><div class="sec-head"><span class="sec-no">01</span><h2>Player profiles</h2></div><div class="v12-analytics-grid">${agg.sort((a,b)=>mean(a.devs)-mean(b.devs)).map(x=>`<div class="v12-analytics-card"><h3>${safe(x.name)}</h3><div class="v12-analytics-row"><span>${k==='practice'?'Sessions':'Games'}</span><b>${x.games}</b></div>${k!=='practice'?`<div class="v12-analytics-row"><span>Wins</span><b>${x.wins} · ${x.games?Math.round(100*x.wins/x.games):0}%</b></div>`:''}<div class="v12-analytics-row"><span>${k==='knockout'?'Rounds played':'Attempts / rounds'}</span><b>${x.rounds}</b></div><div class="v12-analytics-row"><span>Average deviation</span><b>${fmt(mean(x.devs))} g</b></div><div class="v12-analytics-row"><span>Within 2 g</span><b>${x.devs.length?Math.round(100*x.devs.filter(d=>d<=2).length/x.devs.length):0}%</b></div>${k==='practice'?`<div class="v12-analytics-row"><span>Within configured goal</span><b>${x.goalObs?Math.round(100*x.goalHits/x.goalObs):0}%</b></div>`:''}${k!=='practice'?`<div class="v12-analytics-row"><span>🐎 / ⚡</span><b>${x.horses} / ${x.lightnings}</b></div>`:''}${k==='knockout'?`<div class="v12-analytics-row"><span>Round losses</span><b>${x.losses}</b></div><div class="v12-analytics-row"><span>Avg survival</span><b>${fmt(x.games?x.survival/x.games:0)} personal rounds</b></div><div class="v12-analytics-row"><span>Horse rate</span><b>${x.rounds?fmt(100*x.horses/x.rounds):'0'}%</b></div><div class="v12-analytics-row"><span>Lightning rate</span><b>${x.rounds?fmt(100*x.lightnings/x.rounds):'0'}%</b></div>`:''}</div>`).join('')}</div></section>${extra}`}</div>`;
+    root.innerHTML=`<div class="v12-modes-root"><h1>Game Modes <span class="sub">Practice · Team · Knockout</span></h1><p class="tagline">Practice, Team and Knockout don't count towards your statistics. They are saved on this device only.</p><div class="settings-actions"><button class="settings-btn" id="v12ModeExport">Export mode backup</button><button class="settings-btn" id="v12ModeImport">Import mode backup</button></div><div class="v12-mode-tabs">${['practice','team','knockout'].map(x=>`<button data-mode-analytics="${x}" class="${k===x?'on':''}">${V.icons[x]} ${V.labels[x]}</button>`).join('')}</div>${!data.length?'<div class="v12-empty">No '+safe(V.labels[k])+' data yet.</div>':`<section><div class="sec-head"><span class="sec-no">01</span><h2>Player profiles</h2></div><div class="v12-analytics-grid">${agg.sort((a,b)=>mean(a.devs)-mean(b.devs)).map(x=>`<div class="v12-analytics-card"><h3>${safe(x.name)}</h3><div class="v12-analytics-row"><span>${k==='practice'?'Sessions':'Games'}</span><b>${x.games}</b></div>${k!=='practice'?`<div class="v12-analytics-row"><span>Wins</span><b>${x.wins} · ${x.games?Math.round(100*x.wins/x.games):0}%</b></div>`:''}<div class="v12-analytics-row"><span>${k==='knockout'?'Rounds played':'Attempts / rounds'}</span><b>${x.rounds}</b></div><div class="v12-analytics-row"><span>Average deviation</span><b>${fmt(mean(x.devs))} g</b></div><div class="v12-analytics-row"><span>Within 2 g</span><b>${x.devs.length?Math.round(100*x.devs.filter(d=>d<=2).length/x.devs.length):0}%</b></div>${k==='practice'?`<div class="v12-analytics-row"><span>Within configured goal</span><b>${x.goalObs?Math.round(100*x.goalHits/x.goalObs):0}%</b></div>`:''}${k!=='practice'?`<div class="v12-analytics-row"><span>🐎 / ⚡</span><b>${x.horses} / ${x.lightnings}</b></div>`:''}${k==='knockout'?`<div class="v12-analytics-row"><span>Round losses</span><b>${x.losses}</b></div><div class="v12-analytics-row"><span>Avg survival</span><b>${fmt(x.games?x.survival/x.games:0)} personal rounds</b></div><div class="v12-analytics-row"><span>Horse rate</span><b>${x.rounds?fmt(100*x.horses/x.rounds):'0'}%</b></div><div class="v12-analytics-row"><span>Lightning rate</span><b>${x.rounds?fmt(100*x.lightnings/x.rounds):'0'}%</b></div>`:''}</div>`).join('')}</div></section>${extra}`}</div>`;
     qa('[data-mode-analytics]',root).forEach(b=>b.onclick=()=>{V.analyticsMode=b.dataset.modeAnalytics;V.renderModes()});const ex=$('v12ModeExport');if(ex)ex.onclick=()=>{const payload={version:'V12.5.4',exportedAt:new Date().toISOString(),practice:V.data.practice,team:V.data.team,knockout:V.data.knockout},blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='beerscale-mode-backup_'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};const im=$('v12ModeImport');if(im)im.onclick=()=>{const inp=document.createElement('input');inp.type='file';inp.accept='.json,application/json';inp.onchange=()=>{const f=inp.files&&inp.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{try{const x=JSON.parse(rd.result);for(const k of ['practice','team','knockout'])if(Array.isArray(x[k])){const by=new Map(V.data[k].map(r=>[String(r.id),r]));x[k].forEach(r=>by.set(String(r.id||('import-'+Math.random())),r));const next=[...by.values()];if(write(k,next))V.data[k]=next}toast('Mode backup imported.');V.renderModes()}catch(e){toast('Invalid mode backup.')}};rd.readAsText(f)};inp.click()};
   };
 
@@ -6748,7 +6748,7 @@ const A = (function(){
       best.length&&mk('best_game_avg','🧊 Coolest game',best,best[0].v.toFixed(2),'g avg',`${names(best)} averaged ${best[0].v.toFixed(2)}g`,T_best),
       lowWin.length&&mk('lowest_winning_score','👑 Lowest winning score',lowWin,lowWin[0].standingDisplay,'',`${names(lowWin)} won on ${lowWin[0].standingDisplay}`,T_lowWin),
       margin.length&&mk('largest_winning_margin','📏 Largest winning margin',margin,margin[0].gapDisplay,'',`${names(margin)} won by ${margin[0].gapDisplay}`,T_margin),
-      mh.length&&mk('most_horses_game','🐎 Most horses, one game',mh,mh[0].v,'🐎',names(mh),T_mh),
+      mh.length&&mk('most_horses_game','🐎 Most Horses, one game',mh,mh[0].v,'🐎',names(mh),T_mh),
       wonRow.length&&mk('rounds_won_row','🔥 Most rounds won in a row',wonRow,wonRow[0].v,'rounds',`${names(wonRow)} · ${wonRow[0].v} rounds won straight`,T_wonRow),
       notLostRow.length&&mk('rounds_not_lost_row','🛡️ Longest run without losing a round',notLostRow,notLostRow[0].v,'rounds',`${names(notLostRow)} · ${notLostRow[0].v} rounds without a loss`,T_notLostRow),
       gWon.length&&mk('games_won_row','🏆 Most games won in a row',gWon,gWon[0].v,'games',`${names(gWon)} · ${gWon[0].v} games won straight`,T_gWon),
@@ -6757,8 +6757,8 @@ const A = (function(){
       blow.length&&mk('biggest_blowout','💥 Biggest Deviation',blow,T_blow[0].display,'g off',`${names(blow)} · ${T_blow[0].display}g off`,T_blow),
       worst.length&&mk('worst_game_avg','🥴 Roughest game',worst,worst[0].v.toFixed(2),'g avg',`${names(worst)} averaged ${worst[0].v.toFixed(2)}g`,T_worst),
       lm.length&&mk('loss_margin','📏 Biggest margin of loss',lm,lm[0].gapDisplay,'',`${names(lm)} lost by ${lm[0].gapDisplay}`,T_lm),
-      pl.length&&mk('pts_in_loss','🧱 Highest points in a loss',pl,pl[0].standingDisplay,'',`${names(pl)} lost on ${pl[0].standingDisplay}`,T_pl),
-      ml.length&&mk('most_light_game','⚡ Most lightning, one game',ml,ml[0].v,'⚡',names(ml),T_ml),
+      pl.length&&mk('pts_in_loss','🧱 Highest Points in a loss',pl,pl[0].standingDisplay,'',`${names(pl)} lost on ${pl[0].standingDisplay}`,T_pl),
+      ml.length&&mk('most_light_game','⚡ Most Lightnings, one game',ml,ml[0].v,'⚡',names(ml),T_ml),
       lostRow.length&&mk('rounds_lost_row','🧊 Most rounds lost in a row',lostRow,lostRow[0].v,'rounds',`${names(lostRow)} · ${lostRow[0].v} rounds lost straight`,T_lostRow),
       notWonRow.length&&mk('rounds_not_won_row','🌵 Longest run without winning a round',notWonRow,notWonRow[0].v,'rounds',`${names(notWonRow)} · ${notWonRow[0].v} rounds without a win`,T_notWonRow),
       gLost.length&&mk('games_lost_row','🍺 Most games lost in a row',gLost,gLost[0].v,'games',`${names(gLost)} · ${gLost[0].v} games lost straight`,T_gLost),
@@ -7627,7 +7627,7 @@ function attachOfficialOutcome(original,projected){
   const st=(o.st||[]).filter(x=>keep.has(x.name)).map(x=>({...x}));
   return {...projected,_officialOutcome:{st,winners:(o.winners||[]).filter(n=>keep.has(n)),loser:o.loser&&keep.has(o.loser)?o.loser:null,tieUnresolved:o.tieUnresolved,decided:o.decided,originalPlayers:(original.p||[]).slice()}};
 }
-function resultModeControlHtml(){const m=getResultMode();return `<div class="result-mode-shell"><span class="result-mode-label">Result mode</span><span class="result-mode-toggle"><button data-result-mode="recalc" class="${m==='recalc'?'on':''}">Recalculate selected field</button><button data-result-mode="official" class="${m==='official'?'on':''}">Official recorded field</button></span><span class="result-mode-note">${m==='recalc'?'Winners, losers and result-dependent statistics are recalculated using the players shown.':'Player visibility changes what is displayed, while recorded winners, losers and positions remain historical.'}</span></div>`;}
+function resultModeControlHtml(){const m=getResultMode();return `<div class="result-mode-shell"><span class="result-mode-label">Result mode</span><span class="result-mode-toggle"><button data-result-mode="recalc" class="${m==='recalc'?'on':''}">Only selected players</button><button data-result-mode="official" class="${m==='official'?'on':''}">Original results</button></span><span class="result-mode-note">${m==='recalc'?'Winners and losers are worked out again for the players shown.':'Hiding players changes the view, not who won or lost.'}</span></div>`;}
 function wireResultModeControl(host,onChange){if(!host)return;host.querySelectorAll('[data-result-mode]').forEach(b=>b.onclick=()=>{setResultMode(b.dataset.resultMode);onChange&&onChange();});}
 
 /* One shared selected-field contract for Report, Honours and Database.
@@ -7789,8 +7789,8 @@ const RPT = (function(){
   let oneGameErr=null;      // last paste error, shown under the input
   let DATA=null, ACTIVE=new Set(), ORDER=[], RADAR_MODE='pergame', LINE_MODE='both', PRESSURE_MODE='high', DIST_MODE='pct', FINAL_WEIGHT_TYPE=null, FWS_WEIGHT=true, FWS_TARGET=true, LOSS_ACTIVE=null, DESC_ACTIVE=null, LOSS_EXPANDED=false, DESC_EXPANDED=false, FWS_EXPANDED=false, PICKER_EXPANDED={}, LOCAL_SELECTED={ann:null,final:null,drink:null,v107:null}, LOCAL_EXPANDED={ann:false,final:false,drink:false,v107:false};
   const RADAR_DESC={
-    pergame:'Each player as a six-sided shape — the bigger the shape, the better all-round. The six points are Accuracy, Sharp (≤2g rounds), Avoids fiascos (>7.5g), Tight losses, Sip-size stability and Horse rate. In this mode the outer rim is the best single game anyone actually played and the centre the worst, so shapes are judged against real performances. Pick players to compare their shapes.',
-    absolute:'Each player as a six-sided shape — bigger is better. Here the rim represents theoretical perfection across accuracy, sharpness, fiasco avoidance, tight losses, sip-size stability and horse rate; the centre is the fixed worst bound. Pick players to compare.'
+    pergame:'The bigger the shape, the better the player. The outer edge is the best game anyone has played, the centre the worst.',
+    absolute:'The bigger the shape, the better the player. The outer edge is perfection.'
   };
   function radarBounds(){ const b=(RADAR_MODE==='pergame' && DATA && DATA.radarBoundsPerGame) ? DATA.radarBoundsPerGame : A.RADAR_BOUNDS; A.setActiveRadarBounds(b); return b; }
   let VISIBLE=null;          // Set of player names to show (hide-from-view filter); null = all
@@ -8022,7 +8022,7 @@ const RPT = (function(){
     const consRows=d.rows.slice().sort((a,b)=>b.cons.total-a.cons.total).map(r=>`<div class="session-cons-row"><b>${escHtml(r.name)}</b><span>${r.cons.total.toFixed(1)}g total</span><span>${r.cons.perGame==null?'—':r.cons.perGame.toFixed(1)+'g/measured game'}</span></div>`).join('');
     const streakRows=d.rows.map(r=>{const s=r.streak;if(!s)return'';const label=s.curWin?`🔥 ${s.curWin}-game win streak`:s.curLoss?`🧊 ${s.curLoss}-game loss streak`:s.winDrought?`🌵 ${s.winDrought} games since a win`:'No active streak';return `<div class="session-streak-row"><b>${escHtml(r.name)}</b><span>${label}</span><span>${s.games} comparable games</span></div>`;}).join('');
     const recap=sessionRecapText(d).replace(/\n/g,'<br>');
-    host.innerHTML=`<div class="session-hero"><div><div class="eyebrow" style="margin-bottom:8px">Session Dashboard</div><div class="session-hero-title">${escHtml(title)}</div><div class="session-hero-meta">${prettyDate(sessionDate)} · ${DATA.games.length} games · ${d.rows.length} players · ${getResultMode()==='recalc'?'recalculated selected field':'official recorded results'}</div>${ended}</div><div class="session-hero-actions"><button class="session-action" id="session-name">Name session</button><button class="session-action" id="session-share">Share card</button><button class="session-action primary" id="session-end">${meta.endedAt?'Update recap':'End session'}</button></div></div>
+    host.innerHTML=`<div class="session-hero"><div><div class="eyebrow" style="margin-bottom:8px">Session Dashboard</div><div class="session-hero-title">${escHtml(title)}</div><div class="session-hero-meta">${prettyDate(sessionDate)} · ${DATA.games.length} games · ${d.rows.length} players · ${getResultMode()==='recalc'?'only selected players':'official recorded results'}</div>${ended}</div><div class="session-hero-actions"><button class="session-action" id="session-name">Name session</button><button class="session-action" id="session-share">Share card</button><button class="session-action primary" id="session-end">${meta.endedAt?'Update recap':'End session'}</button></div></div>
       <div class="session-score-wrap"><h3>Session scoreboard</h3><div class="session-score"><table><thead><tr><th>Player</th><th>W</th><th>L</th><th>Win %</th><th>Avg accuracy</th><th>🐎</th><th>⚡</th><th>Consumed</th></tr></thead><tbody>${scoreRows}</tbody></table></div></div>
       <div class="session-highlight-grid"><div class="session-highlight"><div class="ico">🏆</div><div class="lab">Night Champion</div><div class="big">${d.night?escHtml((d.nights&&d.nights.length?d.nights:[d.night]).map(x=>x.name).join(' & ')):'—'}</div><div class="sub">${d.night?`${d.night.wins} wins · ${d.night.losses} losses`:'No result'}</div></div><div class="session-highlight"><div class="ico">⭐</div><div class="lab">Session MVP</div><div class="big">${d.mvp?escHtml((d.mvps&&d.mvps.length?d.mvps:[d.mvp]).map(x=>x.name).join(' & ')):'—'}</div><div class="sub">${d.mvp?`${d.mvp.mvp.toFixed(0)}/100 · selected-field relative · Results ${d.mvp.mvpParts.results.toFixed(0)}/40 · Accuracy ${d.mvp.mvpParts.accuracy.toFixed(0)}/40 · Improvement ${d.mvp.mvpParts.improvement.toFixed(0)}/20`:'No result'}</div></div><div class="session-highlight"><div class="ico">📈</div><div class="lab">Most improved</div><div class="big">${improved}</div></div><div class="session-highlight"><div class="ico">🐎</div><div class="lab">Horse leader</div><div class="big">${d.horse&&d.horse.horses?escHtml((d.horses&&d.horses.length?d.horses:[d.horse]).map(x=>x.name).join(' & ')):'—'}</div><div class="sub">${d.horse?d.horse.horses:0} horses</div></div><div class="session-highlight"><div class="ico">⚡</div><div class="lab">Lightning leader</div><div class="big">${d.lightning&&d.lightning.lightnings?escHtml((d.lightnings&&d.lightnings.length?d.lightnings:[d.lightning]).map(x=>x.name).join(' & ')):'—'}</div><div class="sub">${d.lightning?d.lightning.lightnings:0} lightnings</div></div></div>
       <div class="session-grid"><div class="session-panel"><h3>Session podium</h3><div class="session-podium">${podium}</div><p class="hint" style="margin-top:10px">Ordered by wins, then fewer losses, then session accuracy.</p></div><div class="session-panel"><h3>Consumption per player</h3>${consRows||'<p class="hint">No weight transitions available.</p>'}<p class="hint" style="margin-top:8px">Large weight increases are excluded; small scale increases up to 1g are treated as zero consumption.</p></div>${alcoholPanelHtml(d)}${abvPerformanceHtml(d)}<div class="session-panel"><h3>Current streaks</h3>${streakRows||'<p class="hint">No streak data.</p>'}</div><div class="session-panel"><h3>End-of-session recap</h3><div class="session-recap">${recap||'No recap available.'}</div></div></div>`;
@@ -8049,7 +8049,7 @@ const RPT = (function(){
     const groupPicker=scope==="group"?`<div class="session-pick"><select id="rpt-group"${groups.length?'':' disabled'}>${groups.length?groupOpts:'<option>No groups yet</option>'}</select></div>`:'';
     const scopeBtns=`<div class="scope-toggle"><button data-scope="session" class="${scope==='session'?'on':''}">Session</button><button data-scope="lastgame" class="${scope==='lastgame'?'on':''}">Last game</button><button data-scope="group" class="${scope==='group'?'on':''}">Group</button><button data-scope="all" class="${scope==='all'?'on':''}">All-time</button><button data-scope="onegame" class="${scope==='onegame'?'on':''}">One game</button></div>${sessionPicker}${groupPicker}${og}`;
     let sessionBanner='';if(scope==="session"&&sessionDate){const ss=sessions.find(x=>x.date===sessionDate);if(ss&&ss.tier){const cls=ss.tier.key==='legendary'?'sess-banner legendary':ss.tier.key==='worldcup'?'sess-banner worldcup':'sess-banner olympic';sessionBanner=`<div class="${cls}">${ss.tier.emoji} <b>${ss.tier.label}</b> · ${ss.n} games on ${prettyDate(sessionDate)}</div>`;}}
-    const header=`<div class="eyebrow">Scaling · Player Analytics</div><h1>The Pour<br>Report<span class="sub">weighed to the gram · ranked without mercy</span></h1><p class="tagline">Every round a target weight is called and everyone drinks toward it. Land furthest off and you take the loss. This reads your games and tells you who controls the cup — and where the results differ from the model.</p><div style="margin:22px 0 4px">${scopeBtns}<div class="hint" id="rpt-meta" style="margin-top:8px"></div></div>${sessionBanner}<div id="rpt-filter"></div>`;
+    const header=`<h1>The Pour<br>Report<span class="sub">weighed to the gram, ranked without mercy</span></h1><p class="tagline">Everyone drinks towards the same weight, and the furthest off loses the round. Here you can see who is good at it.</p><div style="margin:22px 0 4px">${scopeBtns}<div class="hint" id="rpt-meta" style="margin-top:8px"></div></div>${sessionBanner}<div id="rpt-filter"></div>`;
     if(!games.length){const filtered=!!effNames();root.innerHTML=header+`<div class="empty" style="margin-top:30px"><h3>${filtered?'No games match this filter':(scope==='onegame'?'No game selected':(scope==='session'?'No games in this session':(scope==='lastgame'?'No last game to show':'Your database is empty')))}</h3><p>${filtered?'No game keeps 2+ shown players — lower the minimum, un-hide players, or widen the scope.':(scope==='onegame'?'Paste a Game ID above — you can copy it from any card in the Database tab.':(scope==='session'?'Pick another date, or play/import a game so it appears here.':(scope==='lastgame'?'Try widening the scope to All-time.':'Play a game or import BEERSCALE codes to populate the report.')))}</p>${(!filtered&&scope==='all')?'<button class="btn" id="rpt-go-import" style="margin-top:16px">Import games</button>':''}</div>`;const gi=document.getElementById('rpt-go-import');if(gi)gi.onclick=()=>window.__beerscale_setTab('import');wireScope();renderFilterBar();return;}
     // V11 first paint: navigation controls appear before any analytical pass.
     root.innerHTML=header+`<div class="v107-note" id="v11-report-loading" style="margin-top:24px">Loading core report…</div>`;
@@ -8114,7 +8114,7 @@ const RPT = (function(){
       getVisible:()=>VISIBLE, setVisible:v=>{VISIBLE=v;},
       getMinGames:()=>MINGAMES, setMinGames:v=>{MINGAMES=v;},
       onChange:render,
-      hint:()=>getResultMode()==='recalc'?'Player selection and minimum games define the selected field used throughout this view. Winners, losers and result-dependent statistics are recalculated.':'Player selection and minimum games control what is displayed. Historical winners, losers and positions remain official.'
+      hint:()=>getResultMode()==='recalc'?'Everything below counts only the players you select, including who won and lost.':'Hiding players changes the view, not who won or lost.'
 
     });
   }
@@ -8166,29 +8166,29 @@ const RPT = (function(){
     <section class="insight-section" data-section="recap" aria-label="Automatic scope recap"><div id="rpt-recap"></div></section>
 
     <section data-section="standings"><div class="sec-head"><span class="sec-no">01</span><h2>The standings</h2></div>
-      <p class="sec-desc">Ranked by <b>game-weighted average deviation</b>: each game counts once, whether it lasted five rounds or fifteen. Tap a player for player profile & further detail.</p>
+      <p class="sec-desc">Ranked by average deviation. Every game counts the same, short or long. Tap a player for their profile.</p>
       <div id="rank-sort-host"></div><div class="rank" id="rank"></div></section>
 
     <section id="improvement-section"><div class="sec-head"><span class="sec-no">02</span><h2 id="improvement-title">Improvement</h2></div>
-      <p class="sec-desc" id="improvement-desc">For multi-game scopes, this compares each player with the player base across game phases, target sip sizes and overall consistency.</p>
+      <p class="sec-desc" id="improvement-desc">Where each player beats the others: early or late, small or large sips, steady or erratic.</p>
       <div id="improvement" class="p4-improve-grid"></div></section>
 
     <section id="form-section" data-lazy-heavy="1"><div class="sec-head"><span class="sec-no">04</span><h2>Form across games</h2></div>
-      <p class="sec-desc">With one selected player, the x-axis is that player's appearance number. With several selected players, the axis becomes the ordered games where at least one selected player participated, so overlapping points refer to the same real game. Gaps show games a player missed. Solid lines are raw game averages; dashed lines are three-appearance rolling averages.</p><div class="radar-mode" id="line-mode" style="display:flex;gap:6px;margin:2px 0 12px;flex-wrap:wrap"><button class="pick" data-lmode="both">Both</button><button class="pick" data-lmode="actual">Actual only</button><button class="pick" data-lmode="trend">Trendline only</button></div><div class="picker" id="line-pick"></div><div class="grid"><div class="card full"><div id="line"></div><div id="form-trends" class="p4-trend-list"></div></div></div></section>
+      <p class="sec-desc">Average deviation per game, oldest on the left. The dashed line averages three games. Gaps are games a player missed.</p><div class="radar-mode" id="line-mode" style="display:flex;gap:6px;margin:2px 0 12px;flex-wrap:wrap"><button class="pick" data-lmode="both">Both</button><button class="pick" data-lmode="actual">Actual only</button><button class="pick" data-lmode="trend">Trendline only</button></div><div class="picker" id="line-pick"></div><div class="grid"><div class="card full"><div id="line"></div><div id="form-trends" class="p4-trend-list"></div></div></div></section>
 
     <section id="sip-section" data-lazy-heavy="1"><div class="sec-head"><span class="sec-no">05</span><h2>Sip size vs accuracy</h2></div>
-      <p class="sec-desc" id="sip-desc">Does needing a larger pour make accuracy harder? Each dot uses <b>target sip size</b>: that player’s weight entering the round minus that player’s target weight, versus how far off they landed. This means two players in the same round can belong to different sip buckets. Buckets are fixed — Small &lt;30g, Medium 30–&lt;40g, Large ≥40g.</p><div class="picker" id="sip-pick"></div><div class="grid"><div class="card full"><div id="scatter"></div><div id="sip-summary" class="p4-sip-summary"></div></div></div>
-      <div class="grid" style="margin-top:16px"><div class="card full"><h3>Accuracy by sip size</h3><div class="cap">Average deviation by target sip-size bucket. 🏆 marks the sharpest player in that bucket (minimum 10 rounds to qualify).</div><div class="tbl-scroll"><table id="sip-bucket-tbl"></table></div></div></div></section>
+      <p class="sec-desc" id="sip-desc">Are big sips harder? Each dot is one sip: how much a player had to drink, and how far off they were. Small is under 30g, medium 30 to 40g, large 40g or more.</p><div class="picker" id="sip-pick"></div><div class="grid"><div class="card full"><div id="scatter"></div><div id="sip-summary" class="p4-sip-summary"></div></div></div>
+      <div class="grid" style="margin-top:16px"><div class="card full"><h3>Accuracy by sip size</h3><div class="cap">Average deviation by sip size. 🏆 marks the best player with 10 or more rounds.</div><div class="tbl-scroll"><table id="sip-bucket-tbl"></table></div></div></div></section>
 
     <section id="phase-section" data-lazy-heavy="1"><div class="sec-head"><span class="sec-no">06</span><h2>Performance throughout the game</h2></div>
-      <p class="sec-desc">Do players start sharp and drift, or warm up as a game goes on? This tracks average miss by how far into the game each round is — opening rounds on the left, late rounds on the right. A line that rises means accuracy falls off as the game wears on.</p><div class="picker" id="phase-pick"></div><div class="grid"><div class="card full"><div id="phase-graph"></div></div></div><details class="more-analytics" id="phase-table-wrap" style="margin-top:14px"><summary><span>Early / Mid / Late table</span><span class="hint">collapsed by default · same phase values as chart</span></summary><section style="margin-top:4px"><div class="tbl-scroll"><table id="target-tbl"></table></div></section></details></section>
+      <p class="sec-desc">Who warms up, who fades? First rounds on the left, last rounds on the right. A rising line means getting worse.</p><div class="picker" id="phase-pick"></div><div class="grid"><div class="card full"><div id="phase-graph"></div></div></div><details class="more-analytics" id="phase-table-wrap" style="margin-top:14px"><summary><span>Early / Mid / Late table</span><span class="hint">collapsed by default · same phase values as chart</span></summary><section style="margin-top:4px"><div class="tbl-scroll"><table id="target-tbl"></table></div></section></details></section>
 
-    <details class="more-analytics" id="descriptive-metrics"><summary><span>All Descriptive Metrics</span><span class="hint">master table · context · sequences · target-setting · endurance · outcomes · form</span></summary>
+    <details class="more-analytics" id="descriptive-metrics"><summary><span>All numbers</span><span class="hint">master table · context · sequences · target-setting · endurance · outcomes · form</span></summary>
       <section style="margin-top:8px">
-        <p class="sec-desc"><b>Question:</b> What does the recorded data say about each player's accuracy, tendencies and context, without turning those descriptions into model probabilities?</p>
+        <p class="sec-desc">Every number we have on each player.</p>
         <div class="picker" id="desc-pick"></div>
         <details class="more-analytics" id="metric-table-wrap"><summary><span>Every Metric</span><span class="hint">collapsed by default · best green, worst red</span></summary>
-          <section style="margin-top:4px"><p class="sec-desc">The master descriptive table. Average deviation follows the game-weighted standings; percentages use the observation unit named in each column.</p><div class="tbl-scroll"><table id="table"></table></div></section>
+          <section style="margin-top:4px"><p class="sec-desc">All players, all numbers. Green is best, red is worst.</p><div class="tbl-scroll"><table id="table"></table></div></section>
         </details>
         <div class="v106-staging" id="v106-staging" hidden></div>
         <details class="more-analytics v106-family-detail" data-v106-family="context"><summary><span>Accuracy by Context</span><span class="hint">opponents · target · reduction · direction</span></summary><section><div data-v106-family-host="context"></div></section></details>
@@ -8204,18 +8204,18 @@ const RPT = (function(){
     <section data-adv="skill-fingerprints"><div class="sec-head"><span class="sec-no">SF</span><h2>Skill fingerprints</h2></div>
       <p class="sec-desc" id="radar-desc"></p><div class="radar-mode" id="radar-mode" style="display:flex;gap:6px;margin:2px 0 12px;flex-wrap:wrap"><button class="pick" data-mode="pergame">Per-game extremes</button><button class="pick" data-mode="absolute">Absolute floor</button></div><div class="picker" id="radar-pick"></div><div class="grid"><div class="card full"><div id="radar"></div></div></div></section>
       <section data-adv="mario-kart" id="mario-kart-section"><div class="sec-head"><span class="sec-no">MK</span><h2>Mario Kart Scoring</h2></div><p class="sec-desc" id="mario-kart-desc"></p><div id="mario-kart-score"></div></section>
-      <section data-adv="ratings"><div class="sec-head"><span class="sec-no">08</span><h2>Game &amp; round ratings</h2></div><p class="sec-desc">Two chess-style skill ratings that rise when you beat the field and fall when you don't. <b>Game rating</b> is based on where you finish overall; <b>round rating</b> on how often you out-pour opponents round by round. The ± is how sure we are — it shrinks as you play more. Higher is better; a player's rating holds steady when they do not play.</p><div id="ratings" class="p4-rating-grid"></div></section>
-      <section data-adv="distribution"><div class="sec-head"><span class="sec-no">09</span><h2>Where the misses land</h2></div><p class="sec-desc"><b>Question:</b> What does each player's miss distribution look like: tightly clustered near target, or prone to a long tail of big misses? How are each player's misses distributed — mostly tight, or all over the place? Switch between each player's share of rounds and the raw number of rounds in every miss band. Players with under ${A.MIN_DIST_ROUNDS} rounds are hidden.</p><div class="picker" id="dist-pick"></div><div class="dist-mode" id="dist-mode" style="display:none"><button data-dist-mode="pct" class="on">Share %</button></div><div class="grid"><div class="card full"><div id="dist"></div></div></div></section>
-      <section data-adv="loss-depth"><div class="sec-head"><span class="sec-no">10</span><h2>Loss depth &amp; actual vs expected losses</h2></div><p class="sec-desc"><b>Question:</b> When a player loses, how deep is the miss, and do they lose more or less often than their observed performance would suggest? <b>Field precision when you lost</b> shows the nearest player who avoided the direct loss: lower means the field was accurate, higher means a wider miss could still survive. <b>Average distance to the second-worst pour</b> subtracts that value from the losing deviation, showing whether the loss was narrow or a clear outlier. The distribution marks the median with a line and the mean with a diamond.</p><div class="picker" id="loss-pick"></div><div class="grid"><div class="card full"><h3>Field precision when you lost</h3><div id="lossdev"></div><div class="cap" style="margin-top:16px">Distribution · box = middle 50% · line = median · ◆ = mean · whiskers = full range</div><div id="lossdev-dist"></div></div></div><div class="grid" style="margin-top:16px"><div class="card full"><h3>Average distance to the second-worst pour</h3><div id="margindef"></div></div></div><div class="grid" data-adv-part="luck" style="margin-top:16px"><div class="card full"><h3>Actual vs expected losses <span style="font-size:.7em;font-style:italic;color:var(--c-muted)">“Luck”</span></h3><div class="luck-model-toggle" id="luck-model-toggle"><button data-luck-model="basic">Basic</button><button data-luck-model="rigorous">Advanced</button></div><div class="cap" id="luck-model-cap"></div><div id="luck"></div></div></div></section>
-      <section data-adv="announcer"><div class="sec-head"><span class="sec-no">11</span><h2>Announcer effect</h2></div><p class="sec-desc"><b>Question:</b> Does calling the target change the announcer’s own accuracy? Does calling the target hurt your own pour? We compare each player's accuracy on rounds they announced against rounds they didn't. Because a big miss is usually followed by a smaller one anyway, we correct for that rebound so the gap reflects announcing itself, not chance. Left of centre = sharper when announcing; right = the "curse" is real and they pour worse. A <b>*</b> means too few paired rounds to correct, so the raw gap is shown.</p><div class="picker" id="announcer-pick"></div><div class="qa-eligibility" id="announcer-qual-note"></div><div class="grid"><div class="card full"><div id="announcer"></div></div></div></section>
-      <section data-adv="pressure"><div class="sec-head"><span class="sec-no">12</span><h2>Accuracy in pressure states</h2></div><p class="sec-desc"><b>Question:</b> Who becomes sharper or wider when the current score puts them under pressure? High Pressure = currently last or tied for last on effective points (plus carried-tie participants). Medium Pressure also includes players within one effective point of last. Horses and lightnings are included in the score state. Compare either pressure definition with all other numbered rounds; at least 10 pressure and 10 comparison rounds are required.</p><div class="rank-sort" id="pressure-mode" style="margin-bottom:12px"><button data-pressure="high">High Pressure</button><button data-pressure="medium">Medium Pressure</button></div><div class="grid"><div class="card full"><div id="clutch"></div></div></div></section>
-      <section data-adv="final-round"><div class="sec-head"><span class="sec-no">13</span><h2>Final Round accuracy</h2></div><p class="sec-desc"><b>Question:</b> Who controls their own cup most accurately in the Final Round? How accurate is each player in the final "empty your own cup" round, where you aim for zero left in the glass? Lower is better — it's the one round that's purely about your own control, with no announcer and no opponents' targets to react to.</p><div class="picker" id="final-pick"></div><div id="last-round"></div>
+      <section data-adv="ratings"><div class="sec-head"><span class="sec-no">08</span><h2>Game &amp; round ratings</h2></div><p class="sec-desc">Ratings like in chess: beat the others and yours goes up. One counts whole games, the other single rounds. The ± shrinks the more you play.</p><div id="ratings" class="p4-rating-grid"></div></section>
+      <section data-adv="distribution"><div class="sec-head"><span class="sec-no">09</span><h2>Where the misses land</h2></div><p class="sec-desc">Who is reliably close, and who is all over the place? The bars show how many rounds landed how far off. Needs ${A.MIN_DIST_ROUNDS} rounds.</p><div class="picker" id="dist-pick"></div><div class="dist-mode" id="dist-mode" style="display:none"><button data-dist-mode="pct" class="on">Share %</button></div><div class="grid"><div class="card full"><div id="dist"></div></div></div></section>
+      <section data-adv="loss-depth"><div class="sec-head"><span class="sec-no">10</span><h2>Loss depth &amp; actual vs expected losses</h2></div><p class="sec-desc">How narrowly do players lose, and is it bad luck? The first chart shows how far off the second-worst player was. The second shows how much closer the loser needed to be.</p><div class="picker" id="loss-pick"></div><div class="grid"><div class="card full"><h3>How far off the second-worst was</h3><div id="lossdev"></div><div class="cap" style="margin-top:16px">The box holds the middle half of all rounds, the line is the median, ◆ the average.</div><div id="lossdev-dist"></div></div></div><div class="grid" style="margin-top:16px"><div class="card full"><h3>How much closer the loser needed to be</h3><div id="margindef"></div></div></div><div class="grid" data-adv-part="luck" style="margin-top:16px"><div class="card full"><h3>Lucky or unlucky</h3><div class="luck-model-toggle" id="luck-model-toggle"><button data-luck-model="basic">Basic</button><button data-luck-model="rigorous">Advanced</button></div><div class="cap" id="luck-model-cap"></div><div id="luck"></div></div></div></section>
+      <section data-adv="announcer"><div class="sec-head"><span class="sec-no">11</span><h2>Announcer effect</h2></div><p class="sec-desc">Does announcing the target throw you off? Bars to the left: more accurate when announcing. Bars to the right: the curse is real. A bad round is often followed by a better one anyway, so we allow for that, except where there is a * (too few rounds).</p><div class="picker" id="announcer-pick"></div><div class="qa-eligibility" id="announcer-qual-note"></div><div class="grid"><div class="card full"><div id="announcer"></div></div></div></section>
+      <section data-adv="pressure"><div class="sec-head"><span class="sec-no">12</span><h2>Accuracy under pressure</h2></div><p class="sec-desc">Who holds their nerve? High Pressure means being last, tied for last, or in an open tie. Medium also counts anyone within one Point of last. Needs 10 rounds with pressure and 10 without.</p><div class="rank-sort" id="pressure-mode" style="margin-bottom:12px"><button data-pressure="high">High Pressure</button><button data-pressure="medium">Medium Pressure</button></div><div class="grid"><div class="card full"><div id="clutch"></div></div></div></section>
+      <section data-adv="final-round"><div class="sec-head"><span class="sec-no">13</span><h2>Final Round accuracy</h2></div><p class="sec-desc">Who empties their glass most precisely? Lower is better.</p><div class="picker" id="final-pick"></div><div id="last-round"></div>
         <details class="more-analytics" id="final-weight-detail" style="margin-top:16px"><summary><span>Final weight vs announced target</span><span class="hint">open to compare within this scope</span></summary><section style="margin-top:4px"><div class="grid"><div class="card full"><div class="cap" id="leftover-cap"></div><div class="rank-sort" id="fws-pick" style="margin-bottom:12px"></div><div class="radar-mode" id="fws-series" style="display:flex;gap:6px;margin:2px 0 12px;flex-wrap:wrap"><button class="pick on" data-fwseries="weight">Final weight</button><button class="pick on" data-fwseries="target">Announced target</button></div><div id="leftover"></div></div></div></section></details></section>
-      <section data-adv="drink"><div class="sec-head"><span class="sec-no">14</span><h2>Accuracy by drink</h2></div><p class="sec-desc"><b>Question:</b> Is a player sharper with a can than a bottle or glass? Is a player sharper with a can than a bottle or glass? This section breaks each player's accuracy down by what they were drinking.</p><div class="picker" id="drink-pick"></div><div class="rank-sort" id="drink-metric-host" style="margin-bottom:10px"></div><div class="tbl-scroll"><table id="drink-tbl"></table></div></section>
+      <section data-adv="drink"><div class="sec-head"><span class="sec-no">14</span><h2>Accuracy by drink</h2></div><p class="sec-desc">Who is better with a can, a bottle or a glass?</p><div class="picker" id="drink-pick"></div><div class="rank-sort" id="drink-metric-host" style="margin-bottom:10px"></div><div class="tbl-scroll"><table id="drink-tbl"></table></div></section>
     </details>
 
-    <details class="more-analytics" id="v107-analytics"><summary><span>V10.7 · Advanced estimates</span><span class="hint">hierarchical skill · probabilities · uncertainty · prediction</span></summary>
-      <section style="margin-top:12px"><p class="sec-desc">These are multi-game model estimates, not recorded results. Open “How these estimates are calculated” for the observation unit, pooling and uncertainty. Comparison probabilities forecast game-average accuracy in the next generic shared game; they are not official BeerScale win probabilities.</p><div id="v107-host"></div></section>
+    <details class="more-analytics" id="v107-analytics"><summary><span>Predictions</span><span class="hint">who is likely to be more accurate next time</span></summary>
+      <section style="margin-top:12px"><p class="sec-desc">Estimates, not results: who is likely to be more accurate in the next game. This is about accuracy, not about winning.</p><div id="v107-host"></div></section>
     </details>`;
   }
 
@@ -8393,7 +8393,7 @@ const RPT = (function(){
     if(V106_FAMILY==='context'){
       const r=v106Context(games);
       const biasCards=r.map(x=>`<div class="v106-card"><h3>${escHtml(x.name)} · direction bias</h3><div class="v106-cap">Signed deviation: negative = drank too much / finished below target; positive = drank too little.</div><div class="v106-row"><span>By game phase</span><b>Early ${v106Fmt(x.phase.early)} · Mid ${v106Fmt(x.phase.mid)} · Late ${v106Fmt(x.phase.late)}</b></div><div class="v106-row"><span>By sip size</span><b>Small ${v106Fmt(x.sip.small)} · Medium ${v106Fmt(x.sip.medium)} · Large ${v106Fmt(x.sip.large)}</b></div><div class="v106-row"><span>By drink</span><b>${['Can','Bottle','Glass'].filter(d=>x.drink[d]!=null).map(d=>`${d} ${v106Fmt(x.drink[d])}`).join(' · ')||'—'}</b></div></div>`).join('');
-      body=`${scopeNote}<div class="v106-card"><h3>Accuracy by Context</h3><div class="v106-cap"><b>Vs opponents</b> compares each pour with the opponents in that same round, automatically controlling for that round's target and shared conditions. Reduction and target splits remain raw descriptive comparisons.</div>${v106RowsHtml(r,[{h:'Round-context adjusted',f:x=>v106Fmt(x.opponentAdj),cls:x=>v106MetricClass(x.opponentAdj)},{h:'Strength-of-field adjusted',f:x=>v106Fmt(x.strengthAdj),cls:x=>v106MetricClass(x.strengthAdj)},{h:'Target-difficulty adjusted',f:x=>v106Fmt(x.targetAdj),cls:x=>v106MetricClass(x.targetAdj)},{h:'Large − small reduction',f:x=>v106Fmt(x.reductionDelta),cls:x=>v106MetricClass(x.reductionDelta)},{h:'High − low target',f:x=>v106Fmt(x.targetDelta),cls:x=>v106MetricClass(x.targetDelta)}])}</div><div class="v106-family-grid" style="margin-top:14px">${biasCards}</div>`;
+      body=`${scopeNote}<div class="v106-card"><h3>Accuracy by Context</h3><div class="v106-cap"><b>Vs opponents</b> compares each sip with the opponents in that same round, automatically controlling for that round's target and shared conditions. Reduction and target splits remain raw descriptive comparisons.</div>${v106RowsHtml(r,[{h:'Round-context adjusted',f:x=>v106Fmt(x.opponentAdj),cls:x=>v106MetricClass(x.opponentAdj)},{h:'Strength-of-field adjusted',f:x=>v106Fmt(x.strengthAdj),cls:x=>v106MetricClass(x.strengthAdj)},{h:'Target-difficulty adjusted',f:x=>v106Fmt(x.targetAdj),cls:x=>v106MetricClass(x.targetAdj)},{h:'Large − small reduction',f:x=>v106Fmt(x.reductionDelta),cls:x=>v106MetricClass(x.reductionDelta)},{h:'High − low target',f:x=>v106Fmt(x.targetDelta),cls:x=>v106MetricClass(x.targetDelta)}])}</div><div class="v106-family-grid" style="margin-top:14px">${biasCards}</div>`;
     }else if(V106_FAMILY==='sequence'){
       const r=v106Sequential(games);
       body=`${scopeNote}<div class="v106-card"><h3>What happens next?</h3><div class="v106-cap">After >7.5g and Bad-game rebound are changes versus the preceding bad observation; negative means a rebound toward better accuracy. Other columns are the next-round average deviation.</div>${v106RowsHtml(r,[{h:'After >7.5g',f:x=>`${v106Fmt(x.bad)} <span class="v106-sub">n=${x.badN}</span>`,cls:x=>v106MetricClass(x.bad)},{h:'After exact',f:x=>`${v106Fmt(x.afterExact).replace('+','')} <span class="v106-sub">n=${x.exactN}</span>`},{h:'After Horse',f:x=>`${v106Fmt(x.afterHorse).replace('+','')} <span class="v106-sub">n=${x.horseN}</span>`},{h:'After ⚡',f:x=>`${v106Fmt(x.afterLightning).replace('+','')} <span class="v106-sub">n=${x.lightN}</span>`},{h:'After loss',f:x=>`${v106Fmt(x.afterLoss).replace('+','')} <span class="v106-sub">n=${x.lossN}</span>`},{h:'After win',f:x=>`${v106Fmt(x.afterWin).replace('+','')} <span class="v106-sub">n=${x.winN}</span>`},{h:'After tie',f:x=>`${v106Fmt(x.afterTie).replace('+','')} <span class="v106-sub">n=${x.tieN}</span>`},{h:'Bad-game rebound',f:x=>`${v106Fmt(x.badGameRebound)} <span class="v106-sub">n=${x.badGameN}</span>`,cls:x=>v106MetricClass(x.badGameRebound)},{h:'Immediate rematch Δ',f:x=>`${v106Fmt(x.rematchDelta)} <span class="v106-sub">${x.rematchN} rematches</span>`,cls:x=>v106MetricClass(x.rematchDelta)}])}</div>`;
@@ -8419,7 +8419,7 @@ const RPT = (function(){
     return `<details class="more-analytics" style="margin:0 0 14px"><summary><span>How these estimates are calculated</span><span class="hint">formula · data · interpretation</span></summary>
       <section style="margin-top:6px">
         <div class="v107-card"><h3>Estimated underlying accuracy</h3><div class="v107-sub"><b>Data:</b> one average absolute deviation per player-game. <b>Calculation:</b> each player’s raw mean is partially pooled toward the player-balanced field mean. The pooling weight is τ²/(τ² + SE²), where τ² is estimated between-player variance and SE² is that player’s game-to-game variance divided by games played. <b>Meaning:</b> estimated long-run game-average deviation in this selected multi-game field, not a prediction of one specific next game.</div></div>
-        <div class="v107-card"><h3>Best accuracy next game</h3><div class="v107-sub"><b>Calculation:</b> 5,000 Monte Carlo draws from each selected player’s next-game predictive distribution. Each distribution combines the player’s predicted game-average deviation with game-to-game volatility and skill-estimate uncertainty. <b>Meaning:</b> probability of recording the lowest game-average deviation in a generic next shared game against the selected field. It is an accuracy forecast, not official BeerScale win probability.</div></div>
+        <div class="v107-card"><h3>Best accuracy next game</h3><div class="v107-sub"><b>Calculation:</b> 5,000 Monte Carlo draws from each selected player’s next-game predictive distribution. Each distribution combines the player’s predicted game-average deviation with game-to-game volatility and skill-estimate uncertainty. <b>Meaning:</b> probability of recording the lowest game-average deviation in a generic next shared game against the others. It is an accuracy forecast, not official BeerScale win probability.</div></div>
         <div class="v107-card"><h3>Next-game pairwise accuracy</h3><div class="v107-sub"><b>Calculation:</b> for players A and B, the difference between their next-game predictive means is divided by their combined predictive uncertainty. <b>Meaning:</b> probability that A records a lower game-average deviation than B in a generic next shared game. It is an accuracy matchup probability, not official BeerScale win probability.</div></div>
         <div class="v107-card"><h3>Opponent-adjusted performance rating</h3><div class="v107-sub"><b>Data:</b> pairwise game finishes and opponents’ pre-game Game Ratings. <b>Calculation:</b> observed pairwise score is converted to an Elo-style performance rating around the average opponent rating. <b>Meaning:</b> strength of results against the opponents actually faced, complementary to accuracy.</div></div>
         <div class="v107-card"><h3>Effect uncertainty</h3><div class="v107-sub"><b>Data:</b> observed announcer, pressure and sip associations. <b>Calculation:</b> whole games are resampled with replacement, preserving within-game clustering; the 2.5th and 97.5th percentiles form the displayed interval. <b>Meaning:</b> uncertainty around descriptive associations, not causal effects.</div></div>
@@ -8441,11 +8441,11 @@ const RPT = (function(){
       body=`<div class="v107-grid">${est.skill.map(x=>`<div class="v107-card"><h3><span class="player-link" data-player="${escHtml(x.name)}">${escHtml(x.name)}</span></h3><div class="v107-sub">Partially pooled long-run game-average deviation · lower is better</div><div class="v107-kpi">${x.mean.toFixed(2)}g</div><div class="v107-sub">95% estimate ${x.lo.toFixed(2)}–${x.hi.toFixed(2)}g · ${x.n} games</div><div class="v107-sub" style="margin-top:6px">Observed ${x.raw.toFixed(2)}g · pooling ${(100*(1-x.weight)).toFixed(0)}% toward model prior</div></div>`).join('')}</div>`;
     }else if(V107_FAMILY==='prob'){
       const best=window.BeerScaleFinalQA?BeerScaleFinalQA.nextGameBestFromAdvanced(est,5000):[],pairs=window.BeerScaleFinalQA?BeerScaleFinalQA.nextGamePairwiseFromAdvanced(est):[];
-      body=`<div class="v107-grid"><div class="v107-card"><h3>Probability of best accuracy next game</h3><div class="v107-sub">Chance of recording the lowest game-average deviation in a generic next shared game against the selected field. This is not official BeerScale win probability.</div>${best.length?best.map(x=>`<div class="v107-prob"><span>${escHtml(x.name)}</span><b>${(100*x.p).toFixed(0)}%</b></div>`).join(''):'<div class="v107-sub" style="margin-top:8px">Select players with enough game history.</div>'}</div><div class="v107-card"><h3>Next-game pairwise accuracy</h3><div class="v107-sub">Chance the first player records a lower game-average deviation than the second in their next generic shared game. This forecasts accuracy, not the official game winner.</div>${pairs.length?pairs.map(x=>`<div class="v107-prob"><span>${escHtml(x.a)} over ${escHtml(x.b)}</span><b>${(100*x.p).toFixed(0)}%</b></div>`).join(''):'<div class="v107-sub" style="margin-top:8px">Select at least two players with enough game history.</div>'}</div></div>`;
+      body=`<div class="v107-grid"><div class="v107-card"><h3>Probability of best accuracy next game</h3><div class="v107-sub">Chance of recording the lowest game-average deviation in a generic next shared game against the others. This is not official BeerScale win probability.</div>${best.length?best.map(x=>`<div class="v107-prob"><span>${escHtml(x.name)}</span><b>${(100*x.p).toFixed(0)}%</b></div>`).join(''):'<div class="v107-sub" style="margin-top:8px">Select players with enough game history.</div>'}</div><div class="v107-card"><h3>Next-game pairwise accuracy</h3><div class="v107-sub">Chance the first player records a lower game-average deviation than the second in their next generic shared game. This forecasts accuracy, not the official game winner.</div>${pairs.length?pairs.map(x=>`<div class="v107-prob"><span>${escHtml(x.a)} over ${escHtml(x.b)}</span><b>${(100*x.p).toFixed(0)}%</b></div>`).join(''):'<div class="v107-sub" style="margin-top:8px">Select at least two players with enough game history.</div>'}</div></div>`;
     }else if(V107_FAMILY==='rating'){
       body=`<div class="v107-card"><h3>Opponent-adjusted result performance</h3><div class="v107-sub">Performance rating is derived from pairwise game results against opponents' pre-game ratings; it complements, rather than replaces, the within-scope Game Rating.</div>${v106RowsHtml(est.ratings,[{h:'Within-scope Game Rating',f:x=>Math.round(x.current)},{h:'Opponent-adjusted performance',f:x=>x.performance==null?'—':Math.round(x.performance)},{h:'Avg opponent rating',f:x=>x.oppAvg==null?'—':Math.round(x.oppAvg)},{h:'Pairwise score',f:x=>x.score==null?'—':`${(100*x.score).toFixed(0)}%`}])}</div>`;
     }else if(V107_FAMILY==='effects'){
-      body=`<div class="v107-card"><h3>Game-clustered uncertainty</h3><div class="v107-sub">Games, not individual rounds, are resampled so repeated pours from the same game stay together. Intervals are shown for the main observational effects.</div>${v106RowsHtml(est.effects,[{h:'Announcer Δ (game-bootstrap 95%)',f:x=>x.ann?`${v106Fmt(x.ann.v)} <span class="v106-sub">${x.ann.lo==null?'insufficient independent games':v106Fmt(x.ann.lo)+' to '+v106Fmt(x.ann.hi)}</span>`:'—'},{h:'High Pressure Δ (95%)',f:x=>x.high?`${v106Fmt(x.high.v)} <span class="v106-sub">${x.high.lo==null?'insufficient independent games':v106Fmt(x.high.lo)+' to '+v106Fmt(x.high.hi)}</span>`:'—'},{h:'Medium Pressure Δ (95%)',f:x=>x.medium?`${v106Fmt(x.medium.v)} <span class="v106-sub">${x.medium.lo==null?'insufficient independent games':v106Fmt(x.medium.lo)+' to '+v106Fmt(x.medium.hi)}</span>`:'—'},{h:'Sip slope (95%)',f:x=>x.sip?`${x.sip.v.toFixed(3)} <span class="v106-sub">${x.sip.lo==null?'insufficient independent games':x.sip.lo.toFixed(3)+' to '+x.sip.hi.toFixed(3)+' g/g'}</span>`:'—'}])}</div>`;
+      body=`<div class="v107-card"><h3>Game-clustered uncertainty</h3><div class="v107-sub">Games, not individual rounds, are resampled so repeated sips from the same game stay together. Intervals are shown for the main observational effects.</div>${v106RowsHtml(est.effects,[{h:'Announcer Δ (game-bootstrap 95%)',f:x=>x.ann?`${v106Fmt(x.ann.v)} <span class="v106-sub">${x.ann.lo==null?'insufficient independent games':v106Fmt(x.ann.lo)+' to '+v106Fmt(x.ann.hi)}</span>`:'—'},{h:'High Pressure Δ (95%)',f:x=>x.high?`${v106Fmt(x.high.v)} <span class="v106-sub">${x.high.lo==null?'insufficient independent games':v106Fmt(x.high.lo)+' to '+v106Fmt(x.high.hi)}</span>`:'—'},{h:'Medium Pressure Δ (95%)',f:x=>x.medium?`${v106Fmt(x.medium.v)} <span class="v106-sub">${x.medium.lo==null?'insufficient independent games':v106Fmt(x.medium.lo)+' to '+v106Fmt(x.medium.hi)}</span>`:'—'},{h:'Sip slope (95%)',f:x=>x.sip?`${x.sip.v.toFixed(3)} <span class="v106-sub">${x.sip.lo==null?'insufficient independent games':x.sip.lo.toFixed(3)+' to '+x.sip.hi.toFixed(3)+' g/g'}</span>`:'—'}])}</div>`;
     }else{
       body=`<div class="v107-grid">${est.prediction.map(x=>`<div class="v107-card"><h3><span class="player-link" data-player="${escHtml(x.name)}">${escHtml(x.name)}</span></h3><div class="v107-sub">Long-run skill</div><div class="v107-kpi">${x.skill.toFixed(2)}g</div><div class="v107-prob"><span>Current form</span><b>${x.form.toFixed(2)}g</b></div><div class="v107-prob"><span>Form vs skill</span><b>${x.formDelta>0?'+':''}${x.formDelta.toFixed(2)}g</b></div><div class="v107-prob"><span>Game-to-game volatility</span><b>σ ${x.volatility.toFixed(2)}g</b></div><div class="v107-prob"><span>Expected Final Round loss</span><b>${x.finalLoss==null?'—':(100*x.finalLoss).toFixed(0)+'%'}</b></div><div class="v107-sub" style="margin-top:8px">Next-game prediction: ${x.pred.toFixed(2)}g · 80% range ${x.predLo.toFixed(2)}–${x.predHi.toFixed(2)}g</div></div>`).join('')}</div>`;
     }
@@ -8461,7 +8461,7 @@ const RPT = (function(){
     const de=document.documentElement.lang==='de',games=selectedReportGames(sourceGames()),single=games.length===1;
     const show=single||scope==='session'||scope==='group';sec.style.display=show?'':'none';if(!show)return;
     if(single){
-      if(desc)desc.textContent=de?'Alternative Platzierungswertung für dieses Spiel. Das offizielle BeerScale Ergebnis, Points, Achievements und alle anderen Analysen bleiben unverändert.':'Alternative placement scoring for this game. It does not change the official BeerScale result, Points, achievements or any other analytics.';
+      if(desc)desc.textContent=de?'Alternative Platzierungswertung für dieses Spiel. Das offizielle BeerScale Ergebnis, Points, Achievements und alle anderen Analysen bleiben unverändert.':'This game scored like Mario Kart. Just for fun: the real result stays the same.';
       let data;try{data=BeerScale.MarioKart.scoreGame(games[0]);}catch(e){console.warn('[V12.6.1] Mario Kart scoring failed',e);host.innerHTML=`<div class="empty">${de?'Mario Kart Scoring ist für dieses Spiel nicht verfügbar.':'Mario Kart scoring unavailable for this game.'}</div>`;return;}
       const rows=data.standings.map(x=>`<tr><td class="mk-rank">${x.rank}</td><td class="mk-name">${escHtml(x.name)}</td><td class="mk-points">${x.points}</td><td>${x.horses} 🐎</td><td>${x.lightnings} ⚡</td></tr>`).join('');
       const roundHtml=data.rounds.map(r=>{const chips=r.entries.map(x=>`<span class="mk-round-chip"><b>${escHtml(x.name)}</b> ${x.dev.toFixed(r.precision)}g · P${x.rank} · +${x.points}</span>`).join('')+r.skipped.map(x=>`<span class="mk-round-chip mk-skip"><b>${escHtml(x.name)}</b> · ${de?'0 Punkte / ausgesetzt':'0 points / skipped'}</span>`).join('');return `<div class="mk-round"><div class="mk-round-title">${de?(r.final?'Finalrunde':r.label.replace('Round','Runde')):r.label}</div><div class="mk-round-line">${chips}</div></div>`;}).join('');
@@ -8490,28 +8490,28 @@ const RPT = (function(){
     if(impTitle)impTitle.textContent=single?'How the game unfolded':'Improvement';
     if(impDesc)impDesc.innerHTML=single
       ? 'A chronological reconstruction of the selected game. The round-by-round standings are directly to the right of every round-card; on mobile, swipe the card sideways to reveal them.'
-      : 'For multi-game scopes, this compares each player with the player base across game phases, target sip sizes and overall consistency.';
+      : 'Where each player beats the others: early or late, small or large sips, steady or erratic.';
     if(recapSection){recapSection.setAttribute('aria-label',single?'Game highlights and lowlights':'Automatic scope recap');
       const lbl=recapSection.querySelector('.insight-label'),copy=recapSection.querySelector('#insight-copy');
       if(lbl)lbl.textContent=single?'Highlights & Lowlights':'Automatic report';if(copy)copy.textContent=single?'Copy highlights':'Copy recap';}
     const rankDesc=rankSection?.querySelector('.sec-desc');
     if(rankDesc) rankDesc.innerHTML=single
       ? 'Switch between <b>Game result</b>, which follows effective points and the unconverted horse/lightning remainders, and <b>Accuracy</b>, ranked at the displayed 0.01g precision. Equal results share a rank; a recorded <b>⚔️ Decisive Tiebreaker</b> separates only the player it actually decided.'
-      : 'Ranked by <b>game-weighted average deviation</b>: each game counts once, whether it lasted five rounds or fifteen. Tap a player for player profile & further detail.';
+      : 'Ranked by average deviation. Every game counts the same, short or long. Tap a player for their profile.';
     if(!adv)return;
     const allowed=new Set(['mario-kart','distribution','loss-depth']);
     adv.querySelectorAll(':scope > section[data-adv]').forEach(sec=>{if(sec.dataset.adv==='mario-kart'){sec.style.display=(single||scope==='session'||scope==='group')?'':'none';}else sec.style.display=single&&!allowed.has(sec.dataset.adv)?'none':'';});
     const luck=adv.querySelector('[data-adv-part="luck"]');if(luck)luck.style.display='';
-    const luckTitle=luck&&luck.querySelector('h3');if(luckTitle)luckTitle.innerHTML=single?'Actual vs expected losses':'Actual vs expected losses <span style="font-size:.7em;font-style:italic;color:var(--c-muted)">“Luck”</span>';
+    const luckTitle=luck&&luck.querySelector('h3');if(luckTitle)luckTitle.textContent='Lucky or unlucky';
     const hint=adv.querySelector(':scope > summary .hint');if(hint)hint.textContent=single?'Mario Kart scoring · distributions · loss depth · expected losses':((scope==='session'||scope==='group')?'Mario Kart standings · ratings · distributions · loss depth · expected losses · phase · drink':'ratings · distributions · loss depth · expected losses · phase · drink');
     const distSec=adv.querySelector('[data-adv="distribution"]'),distDesc=distSec&&distSec.querySelector('.sec-desc');
-    if(distDesc)distDesc.innerHTML=single?'Every numbered-round miss from this game is shown, without a minimum-round threshold. Bars are each player’s raw share of pours in the displayed deviation bands.':`How are each player's misses distributed — mostly tight, or all over the place? Each bar shows the share of their rounds that landed in a given miss band. A player weighted toward the left is reliably close; a long right tail means occasional big blowouts. Players with under ${A.MIN_DIST_ROUNDS} rounds are hidden.`;
+    if(distDesc)distDesc.innerHTML=single?'Every miss from this game is shown, without a minimum-round threshold. Bars are each player’s raw share of sips in the displayed deviation bands.':`Who is reliably close, and who is all over the place? The bars show how many rounds landed how far off. Needs ${A.MIN_DIST_ROUNDS} rounds.`;
     const sipDesc=document.getElementById('sip-desc');
     if(sipDesc)sipDesc.innerHTML=single
-      ? 'Does drinking more in one go make you less accurate? Each dot is a numbered round: sip size versus absolute deviation. The line shows the raw slope for this game. Buckets are fixed — Small &lt;30g, Medium 30–&lt;40g, Large ≥40g — and the table reports the unadjusted bucket averages.'
-      : 'Does needing a larger pour make accuracy harder? Each dot uses <b>target sip size</b>: that player’s weight entering the round minus that player’s target weight, versus how far off they landed. This means two players in the same round can belong to different sip buckets. Buckets are fixed — Small &lt;30g, Medium 30–&lt;40g, Large ≥40g.';
+      ? 'Does drinking more in one go make you less accurate? Each dot is a round: sip size versus absolute deviation. The line shows the raw slope for this game. Buckets are fixed — Small &lt;30g, Medium 30–&lt;40g, Large ≥40g — and the table reports the unadjusted bucket averages.'
+      : 'Are big sips harder? Each dot is one sip: how much a player had to drink, and how far off they were. Small is under 30g, medium 30 to 40g, large 40g or more.';
     const sipCap=document.querySelector('#sip-bucket-tbl')?.closest('.card')?.querySelector('.cap');
-    if(sipCap)sipCap.textContent=single?'Average deviation in each sip-size bucket for this game. The number in brackets is the number of rounds; 🏆 marks the lowest bucket average.':'Average deviation by target sip-size bucket. 🏆 marks the sharpest player in that bucket (minimum 10 rounds to qualify).';
+    if(sipCap)sipCap.textContent=single?'Average deviation in each sip-size bucket for this game. The number in brackets is the number of rounds; 🏆 marks the lowest bucket average.':'Average deviation by sip size. 🏆 marks the best player with 10 or more rounds.';
     for(const id of ['radar','line']){const el=document.getElementById(id),sec=el&&el.closest('section');if(sec)sec.style.display=single?'none':'';}
   }
 
@@ -8526,8 +8526,8 @@ const RPT = (function(){
       rankDesc.innerHTML=RANK_SORT==='gameslost'
         ? 'Ranked by <b>games-lost percentage</b>: the share of games in which each player finished as the recorded loser. Tap a player for player profile & further detail.'
         : RANK_SORT==='roundslost'
-        ? 'Ranked by <b>rounds-lost percentage</b>: the share of scored numbered rounds in which each player took the loss. Tap a player for player profile & further detail.'
-        : 'Ranked by <b>game-weighted average deviation</b>: each game counts once, whether it lasted five rounds or fifteen. Tap a player for player profile & further detail.';
+        ? 'Ranked by <b>rounds-lost percentage</b>: the share of scored rounds in which each player took the loss. Tap a player for player profile & further detail.'
+        : 'Ranked by average deviation. Every game counts the same, short or long. Tap a player for their profile.';
     }
     const sortHost=$('#rank-sort-host');if(sortHost){sortHost.innerHTML=single
       ?`<div class="rank-sort"><span class="rank-sort-lbl">Standings</span><button data-rsort="result" class="${RANK_SORT==='result'?'on':''}">Game result</button><button data-rsort="dev" class="${RANK_SORT==='dev'?'on':''}">Accuracy</button></div>`
@@ -8651,7 +8651,7 @@ const RPT = (function(){
         const dots=entries.map((x,i)=>{const tip=`${x.name} · target ${g(x.target,digits)} · actual ${g(x.actual,digits)} · ${direction(x.signed,digits)}`;return `<span class="rit-weight-dot" style="left:${pct(x.signed).toFixed(2)}%;background:${colorOf(x.name)};top:${3+(i%lanes)*8}px" data-t="${escHtml(tip)}" title="${escHtml(tip)}"></span>`;}).join('');
         const values=entries.map(x=>`<span class="rit-weight-value"><i class="rit-key-dot" style="background:${colorOf(x.name)}"></i>${escHtml(x.name)} ${g(x.actual,digits)} <small>${commonTarget==null?`target ${g(x.target,digits)} · `:''}${direction(x.signed,digits)}</small></span>`).join('');
         const leftScale=commonTarget!=null?g(commonTarget-pourAxis,digits):`−${g(pourAxis,digits)}`,midScale=commonTarget!=null?`Target ${g(commonTarget,digits)}`:'Own target',rightScale=commonTarget!=null?g(commonTarget+pourAxis,digits):`+${g(pourAxis,digits)}`;
-        return `<div class="rit-weight-rail"><div class="rit-weight-head"><span>${label}</span><b>pour spread ${g(offsetSpan,digits)}</b></div><div class="rit-weight-direction"><span>← drank too much</span><span>target</span><span>too little →</span></div><div class="rit-weight-track" style="height:${trackH}px"><span class="rit-weight-span" style="left:${left.toFixed(2)}%;width:${width.toFixed(2)}%;top:${(midY-2.5).toFixed(1)}px"></span><span class="rit-target-line"></span>${dots}</div><div class="rit-weight-scale"><span>${leftScale}</span><span>${midScale}</span><span>${rightScale}</span></div><div class="rit-weight-values">${values}</div></div>`;
+        return `<div class="rit-weight-rail"><div class="rit-weight-head"><span>${label}</span><b>sip spread ${g(offsetSpan,digits)}</b></div><div class="rit-weight-direction"><span>← drank too much</span><span>target</span><span>too little →</span></div><div class="rit-weight-track" style="height:${trackH}px"><span class="rit-weight-span" style="left:${left.toFixed(2)}%;width:${width.toFixed(2)}%;top:${(midY-2.5).toFixed(1)}px"></span><span class="rit-target-line"></span>${dots}</div><div class="rit-weight-scale"><span>${leftScale}</span><span>${midScale}</span><span>${rightScale}</span></div><div class="rit-weight-values">${values}</div></div>`;
       };
       const shifted=(before,after)=>{const a=rankedRows(before),b=rankedRows(after),ma=new Map(a.map(x=>[x.name,x.displayRank])),mb=new Map(b.map(x=>[x.name,x.displayRank]));return players.some(n=>(ma.get(n)||0)!==(mb.get(n)||0));};
       const manualSpecials=counts=>(counts||[]).map((v,i)=>Number(v)>0?`${escHtml(players[i])}${Number(v)>1?` ×${Number(v)}`:''}`:null).filter(Boolean);
@@ -8672,7 +8672,7 @@ const RPT = (function(){
         if(r.l!=null&&players[r.l])facts.push(factRow('🍺','Round loss',`${escHtml(players[r.l])} · ${g((r.dv||[])[r.l],digits)}`));
         else if(Array.isArray(r.td)&&r.td.length>1){const debt=Math.max(1,visibleTieDebt);facts.push(factRow('🤝','Round loss',`${joinNames(names(r.td).map(escHtml))} tied at ${g(worst.v,digits)} · carried`));facts.push(factRow('🔗','Tie debt',`${debt} pending point${debt===1?'':'s'} · ${joinNames(names(r.td).map(escHtml))}`));}
         else facts.push(factRow('—','Round loss','No direct loss'));
-        facts.push(factRow('🎯','Best pour',`${joinNames(best.names.map(escHtml))} · ${g(best.v,digits)}`));
+        facts.push(factRow('🎯','Best sip',`${joinNames(best.names.map(escHtml))} · ${g(best.v,digits)}`));
         if(r.rt!=null&&players[r.rt]){const count=Math.max(1,Number(r.rtn)||1),direct=r.l===r.rt?1:0,total=count+direct;facts.push(factRow('🔗','Tie chain resolved',`${escHtml(players[r.rt])} · ${count} inherited point${count===1?'':'s'}${direct?` + 1 direct = ${total} total`:''}`));}
         const specials=specialsForRound(r,ri);
         const ownTargets=Array.isArray(r.tgs)&&r.tgs.length===players.length?r.tgs:null;
@@ -8686,7 +8686,7 @@ const RPT = (function(){
         if(f.l!=null&&players[f.l])facts.push(factRow('🍺','Final loss',`${escHtml(players[f.l])} · ${g(f.dv[f.l],digits)}`));
         else if(atMax.length>1)facts.push(factRow('🤝','Final loss',`${joinNames(names(atMax).map(escHtml))} tied at ${g(worst.v,digits)} · no point`));
         else facts.push(factRow('—','Final loss','No direct loss'));
-        facts.push(factRow('🎯','Best pour',`${joinNames(best.names.map(escHtml))} · ${g(best.v,digits)}`));
+        facts.push(factRow('🎯','Best sip',`${joinNames(best.names.map(escHtml))} · ${g(best.v,digits)}`));
         const horse=players.filter((_,i)=>f.dv[i]!=null&&finalHorseFor(f.dv[i],Array.isArray(f.sv)?f.sv[i]:null,f.fhr||'exact',Array.isArray(f.fe)?f.fe[i]:null,Array.isArray(f.fw)?f.fw[i]:null));
         const finalManual=manualSpecials(manualSchedule.final),finalSpecials=[];
         if(horse.length)finalSpecials.push(`<span class="rit-special">🐎 ${joinNames(horse.map(escHtml))}</span>`);
@@ -8732,8 +8732,8 @@ const RPT = (function(){
         :(de?'gleichauf':'on par');
       const gapTxt=cell.gap==null?'':`${cell.gap<0?'−':'+'}${n1(Math.abs(cell.gap))}g`;
       return `<div class="imp-line"><span class="imp-line-lbl">${label}</span>`
-        +`<span class="imp-line-val">${g1(cell.v)} <span class="imp-vs">${de?'gegen':'vs selected field'} ${g1(cell.field)}</span></span>`
-        +`<span class="imp-pill ${cls}" title="${gapTxt} ${de?'gegenüber dem Feld':'vs selected field'}">${tag}</span></div>`;
+        +`<span class="imp-line-val">${g1(cell.v)} <span class="imp-vs">${de?'gegen':'vs others'} ${g1(cell.field)}</span></span>`
+        +`<span class="imp-pill ${cls}" title="${gapTxt} ${de?'gegenüber dem Feld':'vs others'}">${tag}</span></div>`;
     };
     const qualified=items.filter(item=>item.row),omitted=items.filter(item=>!item.row);
     const metricPaths=[['Early game',r=>r.phase.early],['Mid game',r=>r.phase.mid],['Late game',r=>r.phase.late],['Small sips',r=>r.sip.small],['Medium sips',r=>r.sip.medium],['Large sips',r=>r.sip.large],['Consistency',r=>r.consistency],['Opening Round',r=>r.edges.first],['Final Round',r=>r.edges.final]];
@@ -8758,9 +8758,9 @@ const RPT = (function(){
       };
       const metricLabel=x=>de?(deMetric[x.k]||x.k):x.k.toLowerCase();
       const headline = (best&&best.c.verdict==='better')
-        ? (de?`Größte Stärke: ${metricLabel(best)} — ${n1(Math.abs(best.c.gap))} g präziser als das Feld`:`Strongest ${metricLabel(best)} — ${Math.abs(best.c.gap).toFixed(1)}g sharper than the selected field`)
+        ? (de?`Größte Stärke: ${metricLabel(best)} — ${n1(Math.abs(best.c.gap))} g präziser als das Feld`:`Strongest ${metricLabel(best)} — ${Math.abs(best.c.gap).toFixed(1)}g sharper than the others`)
         : (worst&&worst.c.verdict==='worse')
-          ? (de?`Größtes Verbesserungspotenzial: ${metricLabel(worst)} — ${n1(Math.abs(worst.c.gap))} g schlechter als das Feld`:`Most room in ${metricLabel(worst)} — ${Math.abs(worst.c.gap).toFixed(1)}g behind the selected field`)
+          ? (de?`Größtes Verbesserungspotenzial: ${metricLabel(worst)} — ${n1(Math.abs(worst.c.gap))} g schlechter als das Feld`:`Most room in ${metricLabel(worst)} — ${Math.abs(worst.c.gap).toFixed(1)}g behind the others`)
           : (de?'Entspricht in allen Bereichen dem Feld':'Tracks the field across the board');
       return `<details class="p4-improve-card"${narrow?'':' open'}><summary>
         <div class="imp-head"><div class="p4-cal-name">${escHtml(r.name)}</div><span class="imp-n">${r.nRounds} ${de?'Runden':'rounds'}</span></div>
@@ -8773,7 +8773,7 @@ const RPT = (function(){
     }).join('');
     const omittedNames=omitted.map(x=>x.name);
     const omittedNote=omittedNames.length
-      ? `<div class="p4-improve-omitted"><b>${de?'Zu wenige Daten für Verbesserung':'Players with too little data for Improvement'}:</b> ${escHtml(formatPlayerList(omittedNames))}. ${de?'Mindestens zehn normale Runden sind erforderlich.':'At least ten numbered rounds are required.'}</div>`
+      ? `<div class="p4-improve-omitted"><b>${de?'Zu wenige Daten für Verbesserung':'Not enough rounds yet'}:</b> ${escHtml(formatPlayerList(omittedNames))}. ${de?'Mindestens zehn normale Runden sind erforderlich.':'Needs 10 rounds.'}</div>`
       : '';
     host.innerHTML=cardHtml+omittedNote;
     host.querySelectorAll('.p4-cal-name').forEach(el=>{ el.style.cursor='pointer'; el.onclick=e=>{e.preventDefault();DRAWER.open(el.textContent);}; });
@@ -8990,8 +8990,8 @@ const RPT = (function(){
     const X=v=>cx+v/maxAbs*half;
     let s=`<svg viewBox="0 0 ${W} ${H}">`;
     s+=`<line x1="${cx}" y1="${m.t}" x2="${cx}" y2="${H-m.b}" class="axis"/>`;
-    s+=`<text x="${m.l}" y="${H-8}" text-anchor="start" class="glabel">◀ sharper under pressure</text>`;
-    s+=`<text x="${W-m.r}" y="${H-8}" text-anchor="end" class="glabel">wider under pressure ▶</text>`;
+    s+=`<text x="${m.l}" y="${H-8}" text-anchor="start" class="glabel">◀ better under pressure</text>`;
+    s+=`<text x="${W-m.r}" y="${H-8}" text-anchor="end" class="glabel">worse under pressure ▶</text>`;
     rows.forEach((row,i)=>{
       const p=row.p,q=row.s,y=m.t+i*rowH+rowH/2, v=q.delta, col=v<0?'var(--c-good)':'var(--c-bad)';
       const x0=cx,x1=X(v);
@@ -9544,7 +9544,7 @@ const RPT = (function(){
     ['lasergame','🔬','Laser Game','Finish a game of at least 8 numbered rounds with ≤2.0g average deviation.','Precision & Accuracy'],
     ['cleancard','🧼','Clean Card','Complete at least 10 numbered rounds without a >7.5g fiasco.','Precision & Accuracy'],
     ['onesided','↗️','One-Sided Genius','Complete 8+ rounds all on the same side of target while averaging ≤3.0g absolute deviation.','Precision & Accuracy'],
-    ['centergravity','🧲','Center of Gravity','Record three consecutive pours within 0.5g.','Precision & Accuracy'],
+    ['centergravity','🧲','Centre of Gravity','Record three consecutive pours within 0.5g.','Precision & Accuracy'],
     ['photoneg','🎯','Photo Negative','Be one of two players with equal absolute deviation on opposite sides of target in the same round.','Precision & Accuracy'],
     ['biggulp','🐘','Big Gulp','In one game with at least 5 large-sip rounds (≥40g), average at most 3.0g deviation on those large sips.','Precision & Accuracy'],
     ['smallgulp','🐜','Small Gulp','In one game with at least 5 small-sip rounds (<30g), average at most 2.0g deviation on those small sips.','Precision & Accuracy'],
@@ -10067,8 +10067,8 @@ const DRAWER = (function(){
       rec('🧊 Coolest game',bestGame?fmtN(bestGame.avg,2):'—','g avg',bestGame?link(bestGame.g):'No numbered-round game available.'),
       rec('👑 Lowest winning score',lowWin?standing(lowWin):'—','',lowWin?link(lowWin.g):'No resolved win yet.'),
       rec('📏 Largest winning margin',bestMargin?bestMargin.v:'—','',bestMargin?link(bestMargin.g):'No resolved win yet.'),
-      rec('🐎 Most horses, one game',maxHorse?maxHorse.v:'—','🐎',maxHorse?link(maxHorse.g):'No game yet.'),
-      rec('🔥 Most rounds won in a row',run(x=>x.won)||'—','rounds','Closest pour; tied-closest rounds count as wins.'),
+      rec('🐎 Most Horses, one game',maxHorse?maxHorse.v:'—','🐎',maxHorse?link(maxHorse.g):'No game yet.'),
+      rec('🔥 Most rounds won in a row',run(x=>x.won)||'—','rounds','Closest sip; tied-closest rounds count as wins.'),
       rec('🛡️ Longest run without losing a round',run(x=>!x.lost)||'—','rounds','Numbered rounds only.'),
       rec('🏆 Most games won in a row',gs.maxWin||'—','games','Consecutive resolved wins, shared wins included.'),
       rec('🧱 Most games without a loss in a row',gs.maxNotLoss||'—','games','Participated games only.')
@@ -10077,8 +10077,8 @@ const DRAWER = (function(){
       rec('💥 Biggest Deviation',worstRound?fmtN(worstRound.d,1):'—','g off',worstRound?link(worstRound.g):'No numbered-round game available.'),
       rec('🥴 Roughest game',worstGame?fmtN(worstGame.avg,2):'—','g avg',worstGame?link(worstGame.g):'No numbered-round game available.'),
       rec('📏 Biggest margin of loss',worstMargin?worstMargin.v:'—','',worstMargin?link(worstMargin.g):'No resolved loss yet.'),
-      rec('🧱 Highest points in a loss',highLoss?standing(highLoss):'—','',highLoss?link(highLoss.g):'No resolved loss yet.'),
-      rec('⚡ Most lightning, one game',maxLight?maxLight.v:'—','⚡',maxLight?link(maxLight.g):'No game yet.'),
+      rec('🧱 Highest Points in a loss',highLoss?standing(highLoss):'—','',highLoss?link(highLoss.g):'No resolved loss yet.'),
+      rec('⚡ Most Lightnings, one game',maxLight?maxLight.v:'—','⚡',maxLight?link(maxLight.g):'No game yet.'),
       rec('🧊 Most rounds lost in a row',run(x=>x.lost)||'—','rounds','Attributed round losses, including inherited tie points.'),
       rec('🌵 Longest run without winning a round',run(x=>!x.won)||'—','rounds','Numbered rounds only.'),
       rec('🍺 Most games lost in a row',gs.maxLoss||'—','games','Consecutive resolved last places.'),
@@ -10104,7 +10104,7 @@ const DRAWER = (function(){
   function drawerFinalMetrics(name,games){let vals=[],h=0,hn=0;for(const g of games){const i=(g.p||[]).indexOf(name),f=g&&g.f;if(i<0||!f)continue;const d=Array.isArray(f.dv)?Number(f.dv[i]):NaN;if(Number.isFinite(d))vals.push(Math.abs(d));let ok=null;if(Number.isFinite(d)){const rule=f.fhr||'exact';if(rule==='exact')ok=Math.abs(d)<1e-9;else if(Array.isArray(f.fe)&&Array.isArray(f.fw)&&Number.isFinite(Number(f.fe[i]))&&Number.isFinite(Number(f.fw[i])))ok=Math.floor(Number(f.fe[i]))===Math.floor(Number(f.fw[i]));}if(ok!=null){hn++;if(ok)h++;}}return{avg:vals.length?vals.reduce((a,b)=>a+b,0)/vals.length:null,horseRate:hn?h/hn:null};}
   function performancePane(p,rec,res,games){
     const cal=v11DrawerTimed('profile.calibration',()=>A.calibrationAnalysis(games)).find(x=>x.name===p.label),ratings=v11DrawerTimed('profile.ratings',()=>A.glickoRatings(games)),gr=ratings.game.find(x=>x.name===p.label),rr=ratings.round.find(x=>x.name===p.label),final=drawerFinalMetrics(p.label,games);
-    const total=p.nUnder+p.nOver,biasTxt=total?`${p.nUnder} under · ${p.nOver} over — ${p.avgSignedDev==null?'—':(p.avgSignedDev<0?'tends to under-pour':'tends to over-pour')} (${fmt(p.avgSignedDev)}g mean)${p.signP!=null&&p.signP<0.1?` · directional (p=${p.signP.toFixed(2)})`:''}`:'not enough data';
+    const total=p.nUnder+p.nOver,biasTxt=total?`${p.nUnder} under · ${p.nOver} over — ${p.avgSignedDev==null?'—':(p.avgSignedDev<0?'tends to stay under':'tends to go over')} (${fmt(p.avgSignedDev)}g mean)${p.signP!=null&&p.signP<0.1?` · directional (p=${p.signP.toFixed(2)})`:''}`:'not enough data';
     const clutchTxt=p.clutch1Delta==null?'No clutch situations yet.':(p.clutch1Delta<0?`Sharper under pressure: ${fmt(p.clutch1Delta)}g vs calm (${p.nClutch} clutch / ${p.nNonClutch} calm rounds).`:`Drifts under pressure: +${fmt(p.clutch1Delta)}g vs calm (${p.nClutch} clutch / ${p.nNonClutch} calm rounds).`),ann=A.announcerEffect(games).find(x=>x.name===p.label),announcerTxt=ann?(ann.delta<0?`Sharper when announcing: ${fmt(ann.delta)}g ${ann.residualised?'after adjusting for normal rebound':'raw difference'} (${ann.nAnn} announcing / ${ann.nNot} non-announcing rounds).`:`Wider when announcing: +${fmt(ann.delta)}g ${ann.residualised?'after adjusting for normal rebound':'raw difference'} (${ann.nAnn} announcing / ${ann.nNot} non-announcing rounds).`):`Need at least ${A.MIN_SPLIT_N} announcing and ${A.MIN_SPLIT_N} non-announcing rounds.`;
     const top=`<div class="stat-grid">${stat(cal?((cal.correction>0?'+':'')+fmt(cal.correction)+'g'):'—',cal?(cal.status+' correction'):'calibration')}${stat(gr?Math.round(gr.rating)+' ±'+Math.round(gr.rd):'—','game rating')}${stat(rr?Math.round(rr.rating)+' ±'+Math.round(rr.rd):'—','round rating')}${stat(final.avg==null?'—':fmt(final.avg)+'g','Final Round deviation')}${stat(final.horseRate==null?'—':pct(final.horseRate),'Final Round Horse Rate')}</div>`;
     const core=`<div class="grid" style="margin-top:20px"><div class="card"><h3>Direction bias</h3><p style="font-size:14px;color:var(--c-stout2)">${biasTxt}</p></div><div class="card"><h3>Consistency & extremes</h3><p style="font-size:14px;color:var(--c-stout2)">Std deviation ${fmt(p.stdDev)}g · best round ${fmt(p.minAbsDev)}g · worst ${fmt(p.maxAbsDev)}g · ${pct(p.pctOver10)} of rounds a fiasco (&gt;7.5g) · sip→dev slope ${fmt(p.sipSlope,3)}.</p></div><div class="card"><h3>Clutch factor</h3><p style="font-size:14px;color:var(--c-stout2)">${clutchTxt}</p></div><div class="card"><h3>Announcer bias</h3><p style="font-size:14px;color:var(--c-stout2)">${announcerTxt}</p></div></div>`;
@@ -10393,7 +10393,7 @@ const DBTAB = (function(){
   loadAchievementEvidenceIndex();
 
   function listMatches(g){const f=DB_SEARCH,q=String(f.q||'').trim().toLocaleLowerCase();if(q){const hay=[g.id,g.sid,g.d,g.tm,...(g.p||[]),...(g.grp||[])].join(' ').toLocaleLowerCase();if(!hay.includes(q))return false;}if(f.player&&!(g.p||[]).includes(f.player))return false;if(f.achievement){const base=f.player?achievementEvidenceIds(f.player,f.achievement):achievementEvidenceIdsAny(f.achievement);if(!base.has(achGameKey(g)))return false;if(f.tier&&qualityTierAchievement(f.achievement)&&!achievementTierEvidenceIds(f.player,f.achievement,f.tier).has(achGameKey(g)))return false;}if(f.drink&&String(slimDrinkLabel(g)||'').toLocaleLowerCase()!==f.drink.toLocaleLowerCase())return false;if(f.group&&!gameGroups(g).includes(f.group))return false;if(f.date&&String(g.d||'')!==f.date)return false;if(f.warning==='yes'&&!gameHasWarnings(g))return false;if(f.warning==='no'&&gameHasWarnings(g))return false;const edited=revisionsForGame(gameKey(g)).some(r=>!['delete','restore','purge'].includes(r.type));if(f.edited==='yes'&&!edited)return false;if(f.edited==='no'&&edited)return false;return true;}
-  function renderSearchBar(rosterAll,total,shown){const groups=dbGroupList(),defs=(window.V105&&V105.DEF||[]).slice(),cat=[];for(const d of defs){const c=d[4]||'Other';let x=cat.find(z=>z.name===c);if(!x){x={name:c,defs:[]};cat.push(x)}x.defs.push(d)}const achOpts=cat.map(c=>`<optgroup label="${escHtml(c.name)}">${c.defs.map(d=>`<option value="${escHtml(d[0])}" ${DB_SEARCH.achievement===d[0]?'selected':''}>${escHtml(d[2])}</option>`).join('')}</optgroup>`).join(''),tierOn=DB_SEARCH.achievement&&qualityTierAchievement(DB_SEARCH.achievement);return `<div class="db-search"><input class="search-wide" id="db-search-q" placeholder="Search game ID, player, group, session…" value="${escHtml(DB_SEARCH.q)}"><select id="db-search-player"><option value="">All players</option>${rosterAll.map(n=>`<option ${DB_SEARCH.player===n?'selected':''}>${escHtml(n)}</option>`).join('')}</select><select id="db-search-achievement" title="Search achievement evidence for one player or the whole database"><option value="">All achievements</option>${achOpts}</select>${tierOn?`<select id="db-search-tier"><option value="">Tier: any</option>${['Bronze','Silver','Gold'].map(t=>`<option ${DB_SEARCH.tier===t?'selected':''}>${t}</option>`).join('')}</select>`:''}<select id="db-search-drink"><option value="">All drinks</option>${['Can','Bottle','Glass','Cup','Unknown'].map(n=>`<option ${DB_SEARCH.drink===n?'selected':''}>${n}</option>`).join('')}</select><select id="db-search-group"><option value="">All groups</option>${groups.map(g=>`<option ${DB_SEARCH.group===g.name?'selected':''}>${escHtml(g.name)}</option>`).join('')}</select><input id="db-search-date" type="date" value="${escHtml(DB_SEARCH.date)}"><select id="db-search-warning"><option value="">Warnings: any</option><option value="yes" ${DB_SEARCH.warning==='yes'?'selected':''}>Has warning</option><option value="no" ${DB_SEARCH.warning==='no'?'selected':''}>No warning</option></select><select id="db-search-edited"><option value="">Edited: any</option><option value="yes" ${DB_SEARCH.edited==='yes'?'selected':''}>Edited games</option><option value="no" ${DB_SEARCH.edited==='no'?'selected':''}>Never edited</option></select><select id="db-search-status"><option value="active" ${DB_SEARCH.status==='active'?'selected':''}>Active games</option><option value="deleted" ${DB_SEARCH.status==='deleted'?'selected':''}>Deleted games</option><option value="all" ${DB_SEARCH.status==='all'?'selected':''}>Active + deleted</option></select><button class="db-mini-btn" id="db-search-clear">Clear filters</button><div class="db-search-summary">${shown} of ${total} matching the current Database list filters.${DB_SEARCH.achievement?` Achievement evidence is lazy and cached for ${escHtml(DB_SEARCH.player||'all players')}${DB_SEARCH.tier?` · ${escHtml(DB_SEARCH.tier)} only`:''}.`:' These filters do not change the analytical field above.'}</div></div>`;}
+  function renderSearchBar(rosterAll,total,shown){const groups=dbGroupList(),defs=(window.V105&&V105.DEF||[]).slice(),cat=[];for(const d of defs){const c=d[4]||'Other';let x=cat.find(z=>z.name===c);if(!x){x={name:c,defs:[]};cat.push(x)}x.defs.push(d)}const achOpts=cat.map(c=>`<optgroup label="${escHtml(c.name)}">${c.defs.map(d=>`<option value="${escHtml(d[0])}" ${DB_SEARCH.achievement===d[0]?'selected':''}>${escHtml(d[2])}</option>`).join('')}</optgroup>`).join(''),tierOn=DB_SEARCH.achievement&&qualityTierAchievement(DB_SEARCH.achievement);return `<div class="db-search"><input class="search-wide" id="db-search-q" placeholder="Search game ID, player, group, session…" value="${escHtml(DB_SEARCH.q)}"><select id="db-search-player"><option value="">All players</option>${rosterAll.map(n=>`<option ${DB_SEARCH.player===n?'selected':''}>${escHtml(n)}</option>`).join('')}</select><select id="db-search-achievement" title="Search achievement evidence for one player or the whole database"><option value="">All achievements</option>${achOpts}</select>${tierOn?`<select id="db-search-tier"><option value="">Tier: any</option>${['Bronze','Silver','Gold'].map(t=>`<option ${DB_SEARCH.tier===t?'selected':''}>${t}</option>`).join('')}</select>`:''}<select id="db-search-drink"><option value="">All drinks</option>${['Can','Bottle','Glass','Cup','Unknown'].map(n=>`<option ${DB_SEARCH.drink===n?'selected':''}>${n}</option>`).join('')}</select><select id="db-search-group"><option value="">All groups</option>${groups.map(g=>`<option ${DB_SEARCH.group===g.name?'selected':''}>${escHtml(g.name)}</option>`).join('')}</select><input id="db-search-date" type="date" value="${escHtml(DB_SEARCH.date)}"><select id="db-search-warning"><option value="">Warnings: any</option><option value="yes" ${DB_SEARCH.warning==='yes'?'selected':''}>Has warning</option><option value="no" ${DB_SEARCH.warning==='no'?'selected':''}>No warning</option></select><select id="db-search-edited"><option value="">Edited: any</option><option value="yes" ${DB_SEARCH.edited==='yes'?'selected':''}>Edited games</option><option value="no" ${DB_SEARCH.edited==='no'?'selected':''}>Never edited</option></select><select id="db-search-status"><option value="active" ${DB_SEARCH.status==='active'?'selected':''}>Active games</option><option value="deleted" ${DB_SEARCH.status==='deleted'?'selected':''}>Deleted games</option><option value="all" ${DB_SEARCH.status==='all'?'selected':''}>Active + deleted</option></select><button class="db-mini-btn" id="db-search-clear">Clear filters</button><div class="db-search-summary">${shown} of ${total} matching the current Database list filters.${DB_SEARCH.achievement?` Achievement evidence is lazy and cached for ${escHtml(DB_SEARCH.player||'all players')}${DB_SEARCH.tier?` · ${escHtml(DB_SEARCH.tier)} only`:''}.`:' These filters only change the list below.'}</div></div>`;}
   function wireSearch(){
     const q=document.getElementById('db-search-q');
     if(q){
@@ -10420,11 +10420,10 @@ const DBTAB = (function(){
     const root=document.getElementById("db-root");
     const savedState=fileStatus==="current"
       ? `<span style="color:var(--c-good);font-weight:700">backup current</span>`
-      : `<span style="color:var(--c-bad);font-weight:700">${fileStatus==="outdated"?'backup outdated':fileStatus==="error"?'backup write failed':fileStatus==="unknown"?'backup unconfirmed':'manual backup not connected'}</span>`;
+      : `<span style="color:var(--c-bad);font-weight:700">${fileStatus==="outdated"?'backup outdated':fileStatus==="error"?'backup write failed':fileStatus==="unknown"?'backup unconfirmed':'no backup file'}</span>`;
     const header=`
-      <div class="eyebrow">Scaling · Long-Term Database</div>
       <h1>The Record<span class="sub">${DB.length} active · ${TRASH.length} recoverable deletion${TRASH.length===1?"":"s"}</span></h1>
-      <p class="tagline">Games save locally first. Changes made offline upload when you are back online; <b>Retry sync</b> sends them right away. Realtime applies additions, edits, deletions and restores from other devices. Cloud wins conflicts.</p>
+      <p class="tagline">Games are saved on this device and synced to all others. Offline changes follow once you are back online.</p>
       <div class="card" style="margin-top:20px;background:#FFFDF7;border-color:var(--c-amber)">
         <div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:space-between">
           <div><b style="font-size:15px">Database file</b><div class="cap" style="margin:4px 0 0">Status: ${savedState} · local ${localStatus} · cloud ${cloudStatus} · ${OUTBOX.length} pending · ${TRASH.length} deleted · ${QUARANTINE.length} quarantined</div></div>
@@ -10505,7 +10504,7 @@ const DBTAB = (function(){
                    <button class="db-mini-btn" id="db-select-all">Select all shown</button>
                    <button class="db-mini-btn" id="db-select-done">Done</button>`)
             : `<button class="db-mini-btn" id="db-select-start">＋ Select games…</button>
-               ${dbGroupList().length?`<span class="hint">${dbGroupList().length} group${dbGroupList().length===1?'':'s'} · pick "Group" above to view one · groups sync with your games</span>`:'<span class="hint">Select games, then save them as a named group (syncs across devices)</span>'}`}
+               ${dbGroupList().length?`<span class="hint">${dbGroupList().length} group${dbGroupList().length===1?'':'s'} · pick "Group" above to view one · groups sync with your games</span>`:'<span class="hint">Select games and save them as a group.</span>'}`}
         </div>
       </div>
       <div id="db-filter"></div>`;
@@ -10535,11 +10534,11 @@ const DBTAB = (function(){
     const scopeLabel = scope==='session'?(sessionDate?('session '+sessionDate):'this session'):(scope==='lastgame'?'the last game':(scope==='group'?(activeGroupName||'group'):'all stored games'));
     const playersBlock = `
       <section data-section="players"${window.matchMedia('(max-width:700px)').matches?' data-lazy-heavy="1"':''}><div class="sec-head"><span class="sec-no">01</span><h2>Players</h2><span class="hint">${res.pooled.length} ranked</span></div>
-        <p class="sec-desc">Ranked across ${scopeLabel} using ${getResultMode()==='recalc'?'the recalculated selected field':'official recorded results for the displayed players'}. Tap for the full breakdown.</p>
+        <p class="sec-desc">Ranked across ${scopeLabel} using ${getResultMode()==='recalc'?'only the selected players':'official recorded results for the displayed players'}. Tap for the full breakdown.</p>
         <div class="rank" id="db-rank"></div>
         <details class="more-analytics" id="db-metric-wrap" style="margin-top:20px">
           <summary><span>Every metric</span><span class="hint">full table · best green, worst red · identical to Pour Report</span></summary>
-          <section style="margin-top:4px"><p class="sec-desc">Average deviation matches the game-weighted standings. Rates and distributions use the natural unit named by each column.</p><div class="tbl-scroll"><table id="db-table"></table></div></section>
+          <section style="margin-top:4px"><p class="sec-desc">The same numbers as in the Pour Report.</p><div class="tbl-scroll"><table id="db-table"></table></div></section>
         </details></section>`;
 
     // games list, newest first — optionally grouped under session headers
@@ -10597,13 +10596,13 @@ const DBTAB = (function(){
     const searchBar=renderSearchBar(rosterAll,orderedAll.length+TRASH.length,ordered.length+(DB_SEARCH.status!=='active'?TRASH.filter(listMatches).length:0));
     const gamesBlock = `${searchBar}
       <section><div class="sec-head"><span class="sec-no">02</span><h2>Games</h2><span class="hint" style="margin-left:auto">${ordered.length} shown${groupBySession?` · ${new Set(ordered.map(g=>((typeof window!=='undefined'&&window.__beerscale_sessionKeyFor)?window.__beerscale_sessionKeyFor(g):(typeof sessionDateFor==='function'?sessionDateFor(g):g.d))||g.d)).size} sessions`:''}</span></div>
-        <p class="sec-desc">${groupBySession?'Grouped by session (9am-anchored), newest first.':'Newest first.'} Tap a game to expand its round-by-round detail and standings.${isH2H?' Showing head-to-head recomputes.':''}</p>
+        <p class="sec-desc">${groupBySession?'Grouped by session, newest first. A new session starts at 9 am.':'Newest first.'} Tap a game for its rounds and standings.${isH2H?' Showing head-to-head recomputes.':''}</p>
         ${groupBanner}
         <div id="db-games">${gamesInner}</div></section>`;
 
     const trashBlock = TRASH.length?`
       <section><div class="sec-head"><span class="sec-no">03</span><h2>Recently deleted</h2><span class="hint" style="margin-left:auto">recoverable for ${TOMBSTONE_DAYS} days</span></div>
-        <p class="sec-desc">Deletion is synchronized as a tombstone. Any user in this passphrase space can restore an unexpired game.</p>
+        <p class="sec-desc">Deleted games can be restored here by anyone in your group until they expire.</p>
         <div id="db-trash">${(DB_SEARCH.status==='active'?[]:[...TRASH].filter(listMatches)).sort((a,b)=>Date.parse(b.da)-Date.parse(a.da)).map(g=>{const days=Math.max(0,Math.ceil((TOMBSTONE_DAYS*86400000-(Date.now()-Date.parse(g.da)))/86400000));return `<div class="trash-card"><div><b>${escHtml(g.sid||g.id)}</b> · ${escHtml((g.p||[]).join(', '))}<div class="trash-meta">Deleted ${new Date(g.da).toLocaleString()} · ${days} day${days===1?'':'s'} remaining</div></div><div style="display:flex;gap:7px"><button class="db-mini-btn" data-restore-game="${escHtml(gameKey(g))}">Restore</button><button class="db-mini-btn danger" data-purge-game="${escHtml(gameKey(g))}">Delete permanently</button></div></div>`;}).join('')}</div>
       </section>`:'';
     root.innerHTML=header+controls+playersBlock+gamesBlock+trashBlock;
@@ -10626,7 +10625,7 @@ const DBTAB = (function(){
       onChange:render,
       hint:()=> isH2H
         ? 'With 2–3 shown, every game is replayed head-to-head between them.'
-        : 'Player selection and minimum games define the field used throughout the Database view.'
+        : 'Everything below counts only the players you select.'
     });
 
     // ---- Groups wiring (stored as a `grp` field on each game, like sessions) ----
@@ -10834,14 +10833,14 @@ const DBTAB = (function(){
   function openRevisionHistory(key){const g=getAnyGame(key),rows=revisionsForGame(key);openP2Modal(`Revision history · ${(g&&(g.sid||g.id))||key}`,`<p class="cap">Local audit trail for corrections made on this device/space. Cloud-authoritative conflicts are never silently reapplied.</p><div class="rev-list">${rows.map((r,i)=>`<div class="rev-entry"><div class="rev-entry-head"><span>Revision ${rows.length-i} · ${escHtml(r.type)}</span><span>${escHtml(new Date(r.at).toLocaleString())}</span></div><div class="rev-entry-meta">${escHtml(r.source||'edit')} · ${r.changes.length} changed field${r.changes.length===1?'':'s'}</div>${diffHtml(r.changes)}</div>`).join('')||'<p>No revisions recorded yet.</p>'}</div>`,`<button class="p2-btn" id="rev-close">Close</button>`);document.getElementById('rev-close').onclick=closeP2Modal;}
   function openGameEditor(key){
     const g=getAnyGame(key);if(!g||g.da)return;
-    openP2Modal(`Edit ${g.sid||g.id}`,`<p class="cap">The identifier and cloud revision are preserved. Changes are validated, reviewed as a diff, and written to the local revision history before sync.</p><textarea id="p2GameJson">${escHtml(JSON.stringify(g,null,2))}</textarea><div class="p2-error" id="p2EditError"></div>`,`<button class="p2-btn" id="p2Cancel">Cancel</button><button class="p2-btn primary" id="p2ReviewGame">Review changes</button>`);
+    openP2Modal(`Edit ${g.sid||g.id}`,`<p class="cap">You will see all changes before they are saved.</p><textarea id="p2GameJson">${escHtml(JSON.stringify(g,null,2))}</textarea><div class="p2-error" id="p2EditError"></div>`,`<button class="p2-btn" id="p2Cancel">Cancel</button><button class="p2-btn primary" id="p2ReviewGame">Review changes</button>`);
     document.getElementById('p2Cancel').onclick=closeP2Modal;document.getElementById('p2ReviewGame').onclick=()=>{const err=document.getElementById('p2EditError');let obj;try{obj=JSON.parse(document.getElementById('p2GameJson').value);}catch(e){err.textContent='Invalid JSON: '+e.message;return;}const candidate=cloneJson(obj);candidate.id=g.id;candidate.sid=g.sid;candidate.rv=Number(g.rv)||0;candidate.ua=g.ua;const vr=validateAndNormalizeGame(candidate);if(!vr.valid){err.textContent=vr.errors.join('\n');return;}const changes=diffObjects(g,vr.game);openP2Modal(`Review changes · ${g.sid||g.id}`,`<p class="cap"><b>${changes.length}</b> material field change${changes.length===1?'':'s'}. Derived fields may be normalized by validation.</p>${diffHtml(changes)}<div class="p2-error" id="p2EditError2"></div>`,`<button class="p2-btn" id="p2BackEdit">Back</button><button class="p2-btn primary" id="p2SaveGame">Save correction</button>`);document.getElementById('p2BackEdit').onclick=()=>openGameEditor(key);document.getElementById('p2SaveGame').onclick=()=>{const r=dbUpdateGame(key,obj,'Raw JSON editor');if(!r.ok){document.getElementById('p2EditError2').textContent=r.error;return;}closeP2Modal();toast(`Saved ${r.game.sid||r.game.id}${OUTBOX.length?' · cloud change pending/processing':''}.`);render();};};
   }
   function openPlayerManager(){
     const rows=playerDirectory();
     const opts=id=>rows.filter(o=>o.id!==id).map(o=>`<option value="${escHtml(o.id)}">${escHtml(o.name)}</option>`).join('');
     openP2Modal('Manage players',
-      `<p class="cap">Renaming keeps the stable player ID and updates every active and recoverable game. <b>Merge</b> folds one person into another (use it to undo an accidental duplicate — e.g. a mistakenly-split "Julia"). All users in this space have the same permission.</p>
+      `<p class="cap">Rename changes the name in every game. Merge turns two entries into one person. Everyone in your group can do this.</p>
        <div id="p2PlayerRows">${rows.map(p=>{const m=(window.__beerscale_playerMetaFor&&window.__beerscale_playerMetaFor(p.id))||{};return `<div class="p2-player-row" style="grid-template-columns:1fr"><div><b>${escHtml(p.name)}</b><div style="font-size:11px;opacity:.62">${escHtml(p.id)} · ${p.games} active game${p.games===1?'':'s'}</div></div><div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(110px,1fr));gap:6px"><input value="${escHtml(p.name)}" data-player-name="${escHtml(p.id)}" placeholder="Name"><input type="number" min="0" max="130" step="1" value="${escHtml(m.age??'')}" data-player-age="${escHtml(p.id)}" placeholder="Age"><input value="${escHtml(m.sex||'')}" data-player-sex="${escHtml(p.id)}" placeholder="Sex"><input type="number" min="50" max="250" step="0.1" value="${escHtml(m.height??'')}" data-player-height="${escHtml(p.id)}" placeholder="Height (cm)"><input type="number" min="10" max="400" step="0.1" value="${escHtml(m.weight??'')}" data-player-weight="${escHtml(p.id)}" placeholder="Weight (kg)"><input value="${escHtml(m.nationality||'')}" data-player-nationality="${escHtml(p.id)}" placeholder="Nationality"></div><div style="display:flex;gap:6px;flex-wrap:wrap"><button class="p2-btn" data-save-profile="${escHtml(p.id)}">Save profile</button><button class="p2-btn" data-rename-player="${escHtml(p.id)}">Rename</button>${rows.length>1?`<span style="display:inline-flex;gap:4px;align-items:center"><span style="font-size:11px;opacity:.6">→</span><select data-merge-target="${escHtml(p.id)}" style="max-width:130px"><option value="">merge into…</option>${opts(p.id)}</select><button class="p2-btn" data-merge-player="${escHtml(p.id)}">Merge</button></span>`:''}</div></div>`;}).join('')||'<p>No players.</p>'}</div><div class="p2-error" id="p2PlayerError"></div>`,
       `<button class="p2-btn" id="p2Done">Done</button>`);
     document.getElementById('p2Done').onclick=closeP2Modal;
@@ -11109,7 +11108,7 @@ function renderRankLadderInto(host){
   const plcHtml=plc.length?`<div class="lad-plc">${plc.map(e=>`<span class="pchip" data-lad="${escHtml(e.name)}" title="Provisional rating ${Math.round(e.rating)}">${escHtml(e.name)} · ${e.games}/${RANK_CFG.placementGames}</span>`).join('')}</div>`:'';
   const floorTxt=Number.isFinite(L.floor)?Math.round(L.floor):'—';
   host.innerHTML=`<div class="lad-wrap">${rows}</div>${plcHtml}
-    <div class="lad-legend">All-time ladder on the game Glicko rating (merge-aware). Top 3 seeds receive King / Prince / Knight roles, except the highest-rated established female player is shown as Queen of the Scale without changing her position. Challenger = within the #3 seed's confidence band (floor ${floorTxt}, max 4). Fixed bands: Diamond ≥1650 · Gold ≥1500 · Silver ≥1350 · Bronze &lt;1350. Placements need ${RANK_CFG.placementGames} games.</div>`;
+    <div class="lad-legend">The top three are King, Prince and Knight, and the best woman is Queen of the Scale. Challengers are close behind third place. Then Diamond from 1650, Gold from 1500, Silver from 1350, and Bronze. You need ${RANK_CFG.placementGames} games to be ranked.</div>`;
   host.querySelectorAll('[data-lad]').forEach(el=>{ el.style.cursor='pointer'; el.onclick=()=>openDrawer(el.dataset.lad); });
 }
 window.__beerscale_rankForPid=rankForPid;
@@ -11150,9 +11149,8 @@ const HONOURS = (function(){
     const root=document.getElementById("honours-root");
     const games=sourceGames();
     const header=`
-      <div class="eyebrow">Scaling · Honours</div>
       <h1>Hall of Fame<br>&amp; Shame<span class="sub">records · streaks · rivalries</span></h1>
-      <p class="tagline">The extremes and the sequences — who set the sharpest sip, who's on a heater, who owns whom. Records shrug off small sample sizes: an extreme is one moment, not an average.</p>
+      <p class="tagline">Who took the sharpest sip, who's on a heater, who owns whom.</p>
       <div style="margin:22px 0 4px"><div id="hon-scope"></div><div class="hint" id="hon-meta" style="margin-top:8px"></div></div>
       <div id="hon-filter"></div>`;
     if(!games.length){
@@ -11175,20 +11173,20 @@ const HONOURS = (function(){
   function bodyHtml(){
     return `
     <section><div class="sec-head"><span class="sec-no">00</span><h2>The Ladder</h2></div>
-      <p class="sec-desc">The all-time ranked ladder on the game Glicko rating — merge-aware, so one person is one rank however they were entered. Independent of the scope and player filters below. Tap a player to open their breakdown.</p>
+      <p class="sec-desc">Everyone ranked by game rating, across all games. The filters below don't change it.</p>
       <div id="hon-ladder"></div></section>
 
     <section><div class="sec-head"><span class="sec-no">01</span><h2>The record book</h2></div>
-      <p class="sec-desc">Single-game and single-moment extremes are separated from sustained performance records below. Tap a holder to open their breakdown.</p>
+      <p class="sec-desc">The best and worst single moments. Tap a name for their profile.</p>
       <div class="hon-cols" id="hon-records"></div>
       <div class="lb-grid" id="hon-leaderboards" style="margin-top:20px"></div></section>
 
     <section><div class="sec-head"><span class="sec-no">02</span><h2>Streaks &amp; droughts</h2></div>
-      <p class="sec-desc">Live stories in play order — heaters, cold spells, and dry spells since a last win.</p>
+      <p class="sec-desc">Who is hot, who is not, and who is still waiting for a win.</p>
       <div id="hon-streaks"></div></section>
 
     <section><div class="sec-head"><span class="sec-no">03</span><h2>Head-to-head</h2></div>
-      <p class="sec-desc">Every game replayed as if only two players had been at the table. <b>Games</b> = who wins the head-to-head game more often; <b>Rounds</b> = who lands closer to target on more individual rounds. A third number (e.g. 133–178–<b>7</b>) counts tied rounds where both were equidistant, so wins + losses + ties = shared rounds. Grey means no shared game. Use the filter to narrow the grid.</p>
+      <p class="sec-desc">Every game replayed as if only two players had been there. Switch between games and rounds. A third number counts ties. Grey means no shared game.</p>
       <div class="h2h-mode" id="hon-h2h-mode">
         <button data-h2hmode="games" class="on">🎮 Games</button>
         <button data-h2hmode="rounds">🎯 Rounds</button></div>
@@ -11204,7 +11202,7 @@ const HONOURS = (function(){
       getVisible:()=>VISIBLE, setVisible:v=>{VISIBLE=v;},
       getMinGames:()=>MINGAMES, setMinGames:v=>{MINGAMES=v;},
       onChange:render,
-      hint:()=>getResultMode()==='recalc'?'Player selection and minimum games define the recalculated field used by records and streaks. Head-to-head remains an explicit pairwise replay.':'Player selection and minimum games control which players are displayed; recorded outcomes remain official. Head-to-head remains an explicit pairwise replay.'
+      hint:()=>getResultMode()==='recalc'?'Records and streaks count only the players you select.':'Hiding players changes the view, not who won or lost.'
     });
   }
   function wireScope(){
@@ -11253,7 +11251,7 @@ const HONOURS = (function(){
     const rows=[...by.values()].sort((a,b)=>b.count-a.count||a.name.localeCompare(b.name));if(!rows.length)return '';
     const row=(x,pos)=>{const games=[...x.games],links=games.slice(0,10).map(([gid,label])=>`<span class="game-link" data-game="${esc(gid)}" title="Open this game in the Database">${esc(label)}</span>`).join(' · '),extra=Math.max(0,games.length-10);return `<div class="sharp-rank-row"><div class="sharp-rank-pos">${pos}</div><div class="sharp-rank-main"><span class="player-link sharp-rank-name" data-player="${esc(x.name)}">${esc(x.name)}</span>${games.length?`<details class="sharp-rank-games"><summary>Games · ${games.length}</summary>${links}${extra?` · +${extra} more`:''}</details>`:''}</div><div class="sharp-rank-count"><b>${x.count}</b><small>${x.count===1?'sip':'sips'}</small></div></div>`;};
     const shown=rows.slice(0,3).map((x,i)=>row(x,i+1)).join(''),moreRows=rows.slice(3,10),more=moreRows.length?`<details class="sharp-rank-more"><summary>Show Top 10${rows.length>10?` · +${rows.length-10} outside top 10`:''}</summary>${moreRows.map((x,i)=>row(x,i+4)).join('')}</details>`:'';
-    return `<div class="sharp-rank-card"><div class="sharp-rank-head"><div><b>🎯 Sharpest Sip</b><span>${esc(String(sharp.value))}${sharp.unit?` ${esc(sharp.unit)}`:''}</span></div><small>Players ranked by number of record-matching dead-centre sips</small></div>${shown}${more}</div>`;
+    return `<div class="sharp-rank-card"><div class="sharp-rank-head"><div><b>🎯 Sharpest Sip</b><span>${esc(String(sharp.value))}${sharp.unit?` ${esc(sharp.unit)}`:''}</span></div><small>Players by number of exact hits</small></div>${shown}${more}</div>`;
   }
 
   function renderRecords(games){
@@ -11264,7 +11262,7 @@ const HONOURS = (function(){
       <div class="hon-panel hon-fame"><h3>🏆 Hall of Fame</h3>${sharpHtml}${fameOther.map(recCard).join('')||(!sharpHtml?'<div class="rec-card"><div class="rec-detail">No records yet.</div></div>':'')}</div>
       <div class="hon-panel hon-shame"><h3>🍺 Hall of Shame</h3>${rec.shame.map(recCard).join('')||'<div class="rec-card"><div class="rec-detail">No records yet.</div></div>'}</div>`;
     const lb=(title,arr,unit)=>`<div class="lb"><h4>${title}</h4>${arr.slice(0,5).map(x=>`<div class="lb-row"><span class="player-link" data-player="${esc(x.name)}">${esc(x.name)}</span><b>${x.count}${unit||''}</b></div>`).join('')||'<div class="lb-row"><span>—</span></div>'}</div>`;
-    $('#hon-leaderboards').innerHTML=lb('🥇 Most wins',rec.leaderboards.wins)+lb('🍺 Most last places',rec.leaderboards.lastPlaces)+lb('🐎 Most horses',rec.leaderboards.horses||[])+lb('🎯 Dead-centre pours',rec.leaderboards.deadCentre);
+    $('#hon-leaderboards').innerHTML=lb('🥇 Most wins',rec.leaderboards.wins)+lb('🍺 Most last places',rec.leaderboards.lastPlaces)+lb('🐎 Most horses',rec.leaderboards.horses||[])+lb('🎯 Dead Centres',rec.leaderboards.deadCentre);
     $('#honours-root').querySelectorAll('#hon-records .player-link, #hon-leaderboards .player-link').forEach(el=>el.onclick=()=>DRAWER.open(el.dataset.player));
     // "show more…" reveals the hidden overflow holders in place, then removes itself.
     $('#honours-root').querySelectorAll('#hon-records .rec-more-toggle').forEach(el=>el.onclick=()=>{
@@ -11713,7 +11711,7 @@ const SETTINGS=(function(){
   }
   function render(){
     const root=document.getElementById('settings-root');
-    root.innerHTML=`<div class="eyebrow">Scaling · Settings</div><h1>Settings<span class="sub">preferences · storage · backups</span></h1><p class="tagline">Everyday configuration stays here. Engineering checks, data quality and regression tools live separately under Diagnostics.</p><section><div class="sec-head"><span class="sec-no">01</span><h2>Application</h2></div><div class="card"><h3>Beer Scale · V12.7.0 Achievement Integrity & Navigation · 14 August 2026</h3><div class="cap">V12 adds the Game Menu, explicit Standard/Mixed/Custom labels, Custom-only Skip Rounds, and isolated Practice, Team and Knockout engines with dedicated analytics. V12.5 completes compatibility and regression hardening. V12.5.2 fixes historical mode classification, Practice goal tolerance, active-mode recovery, Team Lightning attribution with undo, Team Final tie continuation, canonical PID pairing analytics, atomic persistence and validation. V12.5.3 closes Knockout terminal integrity gaps by resolving mutual elimination and guaranteeing exactly-once persistence on the ≤1-alive render path. V12.5.4 fixes Mixed Custom skip-target persistence and freezes skipped players’ targets until they participate. V12.6 fixes tier-value decimal artefacts, requires at least five games for session achievements, and expands game-result milestones with tier upgrades and personal Top 3 additions. V12.6.1 merges report-only Mario Kart scoring into Advanced Analytics. V12.7.0 adds safe exit-to-menu controls, achievement integrity fixes, standardized tier presentation, requested tier expansions, corrected contextual achievement rules, and mobile Honours cleanup.</div><div class="settings-actions"><button class="settings-btn" id="settings-backup">Export readable backup</button><button class="settings-btn" id="settings-import">Open Import</button></div></div></section><details class="more-analytics" id="diagnostics-dashboard"><summary><span>Diagnostics</span><span class="hint">quality · regression · technical details</span></summary><div id="diagnostics-content"><div class="hint" style="padding:14px 22px 18px">Open Diagnostics to run engineering checks and data-quality analysis.</div></div></details>`;
+    root.innerHTML=`<h1>Settings<span class="sub">preferences · storage · backups</span></h1><p class="tagline">Your preferences and backups. Technical checks are under Diagnostics.</p><section><div class="sec-head"><span class="sec-no">01</span><h2>Application</h2></div><div class="card"><h3>Beer Scale · V12.7.0 Achievement Integrity & Navigation · 14 August 2026</h3><div class="cap">V12 adds the Game Menu, explicit Standard/Mixed/Custom labels, Custom-only Skip Rounds, and isolated Practice, Team and Knockout engines with dedicated analytics. V12.5 completes compatibility and regression hardening. V12.5.2 fixes historical mode classification, Practice goal tolerance, active-mode recovery, Team Lightning attribution with undo, Team Final tie continuation, canonical PID pairing analytics, atomic persistence and validation. V12.5.3 closes Knockout terminal integrity gaps by resolving mutual elimination and guaranteeing exactly-once persistence on the ≤1-alive render path. V12.5.4 fixes Mixed Custom skip-target persistence and freezes skipped players’ targets until they participate. V12.6 fixes tier-value decimal artefacts, requires at least five games for session achievements, and expands game-result milestones with tier upgrades and personal Top 3 additions. V12.6.1 merges report-only Mario Kart scoring into Advanced Analytics. V12.7.0 adds safe exit-to-menu controls, achievement integrity fixes, standardized tier presentation, requested tier expansions, corrected contextual achievement rules, and mobile Honours cleanup.</div><div class="settings-actions"><button class="settings-btn" id="settings-backup">Export readable backup</button><button class="settings-btn" id="settings-import">Open Import</button></div></div></section><details class="more-analytics" id="diagnostics-dashboard"><summary><span>Diagnostics</span><span class="hint">quality · regression · technical details</span></summary><div id="diagnostics-content"><div class="hint" style="padding:14px 22px 18px">Open Diagnostics to run engineering checks and data-quality analysis.</div></div></details>`;
     document.getElementById('settings-backup').onclick=()=>window.__beerscale_saveDatabase();
     document.getElementById('settings-import').onclick=()=>window.__beerscale_setTab('import');
     const diag=document.getElementById('diagnostics-dashboard'),host=document.getElementById('diagnostics-content');
@@ -11765,12 +11763,11 @@ const IMPORT = (function(){
   function render(){
     const root=document.getElementById("import-root");
     root.innerHTML=`
-      <div class="eyebrow">Scaling · Import</div>
       <h1>Add games<span class="sub">paste codes from any device, anytime</span></h1>
-      <p class="tagline">Retroactively add games by pasting one or more <code>BEERSCALE::</code> codes — or a readable database <code>.json</code> backup, a BeerScale correction JSON, or a <code>.txt</code> of codes. Everything merges into your all-time database; duplicates are skipped automatically.</p>
+      <p class="tagline">Paste game codes or a backup. Duplicates are skipped.</p>
       <div class="card">
         <h3>Paste codes or JSON</h3>
-        <div class="cap">One code per line, several at once, raw <code>eyJ…</code> payloads, a correction JSON, or a backup file's contents.</div>
+        <div class="cap">One code per line, or the contents of a backup file.</div>
         <textarea id="imp-box" placeholder="BEERSCALE::eyJ… &#10;BEERSCALE::eyJ… &#10;…or paste a database .json backup"></textarea>
         <div style="display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-top:12px">
           <button class="btn" id="imp-load">Add to database</button>
@@ -11782,11 +11779,11 @@ const IMPORT = (function(){
       </div>
       <div class="card" style="border-color:var(--accent)">
         <h3 style="color:var(--accent)">☁ Synced to this space</h3>
-        <div class="cap">Imported games are saved locally first and attempted once in the current space's cloud database. Failed writes stay queued and upload when you are back online. A file backup remains optional.</div>
+        <div class="cap">Imported games sync like any other game.</div>
       </div>
       <div class="card">
         <h3>Your founding games</h3>
-        <div class="cap">Paste your <code>BEERSCALE::</code> codes above once; they merge into this space and sync to the cloud. Importing while in a private space keeps them separate from the shared <b>main</b> database.</div>
+        <div class="cap">Games are added to the space you are in now.</div>
       </div>
       ${QUARANTINE.length?`<div class="card" style="border-color:var(--lose)">
         <h3 style="color:var(--lose)">Validation quarantine · ${QUARANTINE.length}</h3>
@@ -11905,7 +11902,7 @@ BeerScale.Insights=(function(A){
       else if(w.length>1&&l)h=`${joinNames(w)} shared the win; ${l} lost`;
       else if(w.length)h=`${joinNames(w)} ${w.length===1?'won':'shared the win'}`;
       else h='The game ended without a resolved winner';
-      const decision=gameDecision(g,o),parts=[plural((g.r||[]).length,'numbered round','numbered rounds')];
+      const decision=gameDecision(g,o),parts=[plural((g.r||[]).length,'round','rounds')];
       if(decision.key!=='fully tied'&&decision.key!=='game result')parts.push(`decided by ${decision.label}`);
       else if(decision.key==='fully tied')parts.push('fully tied');
       if(g._subset)parts.push('result recalculated for selected players');
@@ -11933,7 +11930,7 @@ BeerScale.Insights=(function(A){
     const eligible=rows.filter(r=>r.nGames>=threshold);if(eligible.length>=2)rows=eligible;
     const best=rows[0],leaders=rows.filter(r=>sameShown(r.value,best.value,2)),next=rows.find(r=>!sameShown(r.value,best.value,2));
     const h=leaders.length===1?`${best.name} led accuracy at ${best.value.toFixed(2)}g`:`${joinNames(leaders.map(r=>r.name))} tied at ${best.value.toFixed(2)}g`;
-    let detail=single?`${best.nRounds} scored pour${best.nRounds===1?'':'s'} in this game`:`Game-weighted across ${plural(best.nGames,'game','games')}`;
+    let detail=single?`${best.nRounds} scored sip${best.nRounds===1?'':'s'} in this game`:`Game-weighted across ${plural(best.nGames,'game','games')}`;
     if(leaders.length===1&&next){const gap=next.value-best.value;detail+=` · ${gap.toFixed(2)}g ahead of ${next.name}`;}
     return fact('accuracy','⚖️','Accuracy',h,detail,single?'One-game value':best.nGames<threshold?'Small sample':'Game-weighted',leaders.length===1?[best.name]:[],{importance:84,evidence:single?1:clamp(best.nGames/5)});
   }
@@ -11978,7 +11975,7 @@ BeerScale.Insights=(function(A){
     const lr=Object.entries(losses).sort((a,b)=>b[1]-a[1]);
     if(lr[0]&&lr[0][1]>=2)return fact('texture','🍺','How it unfolded',`${lr[0][0]} absorbed ${plural(lr[0][1],'loss point','loss points')}`,ties?`${plural(ties,'tied round','tied rounds')} also carried pressure forward`:'The loss points were concentrated rather than evenly spread','Direct round tally',[lr[0][0]],{importance:70,evidence:1});
     if(ties)return fact('texture','🤝','How it unfolded',`${plural(ties,'round ended','rounds ended')} tied`,`No direct loser was assigned until a later round separated the tied players`,'Direct round tally',[],{importance:66,evidence:1});
-    if(wild)return fact('texture','💥','Wildest pour',`${wild.name} missed by ${Number(wild.v).toFixed(wild.precision||1)}g`,`Round ${wild.round} was the widest miss in the game`,'Directly observed',[wild.name],{importance:48,evidence:1});
+    if(wild)return fact('texture','💥','Wildest sip',`${wild.name} missed by ${Number(wild.v).toFixed(wild.precision||1)}g`,`Round ${wild.round} was the widest miss in the game`,'Directly observed',[wild.name],{importance:48,evidence:1});
     return null;
   }
 
@@ -12001,7 +11998,7 @@ BeerScale.Insights=(function(A){
   function multiTextureFacts(analysis,phase4){
     const out=[];
     const form=Object.values(phase4.form||{}).filter(f=>f.nGames>=6&&Number.isFinite(f.adjustedSlope)&&Math.abs(f.adjustedSlope)>=.15).sort((a,b)=>Math.abs(b.adjustedSlope)-Math.abs(a.adjustedSlope));
-    if(form.length){const f=form[0],improving=f.adjustedSlope<0,ev=clamp((f.nGames-4)/8),importance=60+Math.min(10,Math.abs(f.adjustedSlope)*12);out.push(fact('form',improving?'📈':'📉','Form',`${f.name} is ${improving?'improving':'drifting wider'} across appearances`,`${Math.abs(f.adjustedSlope).toFixed(2)}g per appearance after the field adjustment`,'Meaningful six-plus-game trend',[f.name],{importance,evidence:ev}));}
+    if(form.length){const f=form[0],improving=f.adjustedSlope<0,ev=clamp((f.nGames-4)/8),importance=60+Math.min(10,Math.abs(f.adjustedSlope)*12);out.push(fact('form',improving?'📈':'📉','Form',`${f.name} is getting ${improving?'more':'less'} accurate`,`${Math.abs(f.adjustedSlope).toFixed(2)}g per game, compared with the others`,'Over at least six games',[f.name],{importance,evidence:ev}));}
     const rows=(analysis.pooled||[]).filter(p=>Number.isFinite(p.pctWithin2)).sort((a,b)=>b.pctWithin2-a.pctWithin2);
     if(rows.length){const p=rows[0];out.push(fact('control','🎯','Control',`${p.label} lands within 2g most often`,`${Math.round(p.pctWithin2*100)}% of ${plural(p.nRounds,'round','rounds')}`,'Round-level rate',[p.label],{importance:64,evidence:clamp(p.nRounds/30)}));}
     return out;
@@ -12017,9 +12014,9 @@ BeerScale.Insights=(function(A){
       if(g.f&&Array.isArray(g.f.dv))g.f.dv.forEach((d,pi)=>{if(d!=null&&finalHorseFor(d,Array.isArray(g.f.sv)?g.f.sv[pi]:null,g.f.fhr||'exact',Array.isArray(g.f.fe)?g.f.fe[pi]:null,Array.isArray(g.f.fw)?g.f.fw[pi]:null))horses[g.p[pi]]=(horses[g.p[pi]]||0)+1;});
     });
     const out=[];
-    if(exact)out.push(fact('exact','🎯','Exact pours',`${plural(exact,'pour','pours')} landed at 0.0g`,`Exact at the recorded resolution`,'Direct round count',[],{importance:58,evidence:1}));
+    if(exact)out.push(fact('exact','🎯','Exact sips',`${plural(exact,'sip','sips')} landed at 0.0g`,`Exactly on target`,'Direct round count',[],{importance:58,evidence:1}));
     if(wild)out.push(fact('wild','💥','Largest miss',`${wild.name}: ${Number(wild.v).toFixed(wild.precision||1)}g off`,single?`Round ${wild.round}`:`${wild.game} · round ${wild.round}`,'Directly observed',[wild.name],{importance:48,evidence:1}));
-    const hr=Object.entries(horses).sort((a,b)=>b[1]-a[1]);if(hr.length&&hr[0][1])out.push(fact('horses','🐎','Horses',`${hr[0][0]} collected ${hr[0][1]}`,`Most in this scope, including Final Round horses`,'Direct round count',[hr[0][0]],{importance:55,evidence:1}));
+    const hr=Object.entries(horses).sort((a,b)=>b[1]-a[1]);if(hr.length&&hr[0][1])out.push(fact('horses','🐎','Horses',`${hr[0][0]} collected ${hr[0][1]}`,`The most here, Final Round included`,'Direct round count',[hr[0][0]],{importance:55,evidence:1}));
     return out;
   }
   function build(scopedGames,opts){
@@ -12041,7 +12038,7 @@ BeerScale.Insights=(function(A){
     return{empty:false,title:scopeTitle(opts.scopeKind),scopeLabel:opts.scopeLabel,primary,secondary,meta:{nGames:games.length,nPlayers,nRounds,evidence:sampleLabel(games.length,nRounds,single)}};
   }
   function factHtml(f,secondary){const attrs=f.subjects&&f.subjects.length===1?` data-insight-player="${esc(f.subjects[0])}"`:'';const lt=s=>window.BeerScaleLocale?window.BeerScaleLocale.translate(s):s;return `<article class="insight-item${secondary?' secondary':''}"${attrs}><div class="insight-icon">${esc(f.icon)}</div><div><div class="insight-kicker">${esc(lt(f.kicker))}</div><div class="insight-headline">${esc(lt(f.headline))}</div><div class="insight-detail">${esc(lt(f.detail))}</div><span class="insight-confidence">${esc(lt(f.confidence))}</span></div></article>`;}
-  function render(r){if(!r||r.empty)return'<div class="insight-shell"><div class="insight-top"><div><div class="insight-label">Automatic report</div><h2>No recap available</h2></div></div></div>';const meta=`${plural(r.meta.nGames,'game','games')} · ${plural(r.meta.nPlayers,'player','players')} · ${plural(r.meta.nRounds,'scored round','scored rounds')}`;const more=r.secondary.length?`<details class="insight-more"><summary>More noteworthy signals <span>${r.secondary.length}</span></summary><div class="insight-secondary">${r.secondary.map(f=>factHtml(f,true)).join('')}</div></details>`:'';return `<div class="insight-shell"><div class="insight-top"><div><div class="insight-label">Automatic report</div><h2>${esc(r.title)}</h2><p>${esc(meta)} · ${esc(r.scopeLabel)}</p></div><span class="insight-sample">${esc(r.meta.evidence)}</span></div><div class="insight-grid">${r.primary.map(f=>factHtml(f,false)).join('')}</div>${more}<div class="insight-actions"><button class="insight-copy-btn" id="insight-copy">Copy recap</button><span class="hint" id="insight-copy-status" aria-live="polite"></span></div></div>`;}
+  function render(r){if(!r||r.empty)return'<div class="insight-shell"><div class="insight-top"><div><div class="insight-label">Automatic report</div><h2>No recap available</h2></div></div></div>';const meta=`${plural(r.meta.nGames,'game','games')} · ${plural(r.meta.nPlayers,'player','players')} · ${plural(r.meta.nRounds,'scored round','scored rounds')}`;const more=r.secondary.length?`<details class="insight-more"><summary>More highlights <span>${r.secondary.length}</span></summary><div class="insight-secondary">${r.secondary.map(f=>factHtml(f,true)).join('')}</div></details>`:'';return `<div class="insight-shell"><div class="insight-top"><div><div class="insight-label">Automatic report</div><h2>${esc(r.title)}</h2><p>${esc(meta)} · ${esc(r.scopeLabel)}</p></div><span class="insight-sample">${esc(r.meta.evidence)}</span></div><div class="insight-grid">${r.primary.map(f=>factHtml(f,false)).join('')}</div>${more}<div class="insight-actions"><button class="insight-copy-btn" id="insight-copy">Copy recap</button><span class="hint" id="insight-copy-status" aria-live="polite"></span></div></div>`;}
   function shareText(r){if(!r||r.empty)return'';const lines=[`${r.title} — ${r.scopeLabel}`,`${plural(r.meta.nGames,'game','games')}, ${plural(r.meta.nPlayers,'player','players')}, ${plural(r.meta.nRounds,'scored round','scored rounds')}`];r.primary.forEach(f=>lines.push(`${f.icon} ${f.headline}${f.detail?` — ${f.detail}`:''}`));if(r.secondary.length){lines.push('Also notable:');r.secondary.forEach(f=>lines.push(`• ${f.headline}${f.detail?` — ${f.detail}`:''}`));}const out=lines.join('\n');return window.BeerScaleLocale?window.BeerScaleLocale.translateBlock(out):out;}
   return{build,render,shareText};
 })(BeerScale.Analytics);
@@ -12464,9 +12461,9 @@ else { __boot(); }
     const defs=window.V105&&Array.isArray(V105.DEF)?V105.DEF:[],ids=defs.map(d=>d[0]),titles=defs.map(d=>d[2]),cats=new Set(defs.map(d=>d[4]));
     add('Achievement catalogue contains exactly 100 unique achievements',defs.length===100&&new Set(ids).size===100);add('Below Zero replaced Static Charge',titles.includes('Below Zero')&&!titles.includes('Static Charge'));
     add('Achievement catalogue contains ten topic clusters',cats.size===10);
-    add('Final replacement achievements are present',['Surgical Session','Center of Gravity','No Drama','Defibrillator','Backseat Driver','Dealer’s Choice','Empty Threat','Long Haul','Photo Negative','Murphy’s Law'].every(x=>titles.includes(x)));
+    add('Final replacement achievements are present',['Surgical Session','Centre of Gravity','No Drama','Defibrillator','Backseat Driver','Dealer’s Choice','Empty Threat','Long Haul','Photo Negative','Murphy’s Law'].every(x=>titles.includes(x)));
     add('Removed achievement proposals stay absent',['Bullseye Master','Five-Gram Fence','Dead Level','Five Alive','Final Disaster','Dictator','Democracy','Double Act','Data Purist','Thousand Rounds','Seven Heaven','Dynamic Duo'].every(x=>!titles.includes(x)));
-    add('Defibrillator uses five consecutive numbered rounds',defs.some(d=>d[0]==='defib'&&/five consecutive/i.test(d[3])));
+    add('Defibrillator uses five consecutive numbered rounds',defs.some(d=>d[0]==='defib'&&/five (?:consecutive|rounds in a row)/i.test(d[3])));
     add('Grouped achievement renderer is available',typeof V105.achievementsHtml==='function'&&typeof V105.achievementHonoursHtml==='function');
   }catch(e){add('V10.8.3 achievement checks execute',false)}return{pass:checks.every(x=>x.pass),checks};};
 })();
@@ -12533,9 +12530,9 @@ window.BeerScaleChangelog["V10.8.5"]={date:"2026-08-09",title:"Diversified 100-A
     const checks=[],add=(name,pass)=>checks.push({name,pass:!!pass});
     try{
       const defs=window.V105&&Array.isArray(V105.DEF)?V105.DEF:[],by=Object.fromEntries(defs.map(d=>[d[0],d]));
-      add('Bottle Specialist description updated',/best qualified all-time/.test(by.bottle?.[3]||'')&&/leave-one-out qualified Bottle field/.test(by.bottle?.[3]||''));
-      add('Glass Specialist description updated',/best qualified all-time/.test(by.glass?.[3]||'')&&/leave-one-out qualified Glass field/.test(by.glass?.[3]||''));
-      add('Can Specialist description updated',/best qualified all-time/.test(by.can?.[3]||'')&&/leave-one-out qualified Can field/.test(by.can?.[3]||''));
+      add('Bottle Specialist description updated',/most accurate/.test(by.bottle?.[3]||'')&&/0\.5g better than the others/.test(by.bottle?.[3]||''));
+      add('Glass Specialist description updated',/most accurate/.test(by.glass?.[3]||'')&&/0\.5g better than the others/.test(by.glass?.[3]||''));
+      add('Can Specialist description updated',/most accurate/.test(by.can?.[3]||'')&&/0\.5g better than the others/.test(by.can?.[3]||''));
       const fn=String(V105.achievementState);
       add('Specialists require 10 drink games',fn.includes("x.n>=10"));
       add('Best qualified all-time unlocks',fn.includes("const best=Math.min(...board.map(x=>x.avg))")&&fn.includes("Math.abs(mine.avg-best)<1e-9"));
@@ -12720,7 +12717,9 @@ window.BeerScaleChangelog["V10.8.9"]={
   function logicalDefs(){let used=false,out=[];for(const d of V.DEF||[]){if(EXPERIENCE.members.includes(d[0])){if(!used){out.push(['experience','🏅','Experience','Bronze · Expert at 100 games · Silver · Veteran at 250 games · Gold · Alcoholic at 500 games.',d[4]]);used=true}}else out.push(d)}return out}
   function expState(st){let hi=null;for(const t of EXPERIENCE.tiers)if(st.unlocked.has(t.id))hi=t;const games=st.progress&&st.progress.expert?Number(st.progress.expert[0])||0:0;return{hi,games,next:EXPERIENCE.tiers.find(t=>games<t.threshold)||null}}
   function logicalCount(st){const n=EXPERIENCE.members.filter(x=>st.unlocked.has(x)).length;return st.unlocked.size-(n? n-1:0)}
-  function suppressCount(d,st){const id=d[0],txt=String(d[3]||'').toLowerCase();if(id==='experience'||EXPERIENCE.members.includes(id))return true;if(st.progress&&st.progress[id])return true;return /(career|consecutive|separate (?:completed )?sessions?|\d+\+|at least \d|over at least \d|play \d+ games|earn \d+|record \d+|make \d+|win \d+|beat .* three games|five occasions|qualified)/i.test(txt)}
+  /* Achievements whose card shows no "obtained N×". Kept as ids so that descriptions can be reworded freely. */
+  const NO_COUNT=new Set(['sniper','lasergame','onesided','centergravity','biggulp','smallgulp','magnet','roller','horsewhisper','shockproof','grounded','nodrama','statdisaster','giantslayer','dominator','survivor','defib','pressurespecialist','icepressure','brick','fire','redemption','phoenix','personalbest','backtobackpb','metronome','cold','onegram','sab','backseat','nem','knot','revenge','everyone','bottle','glass','can','mixedmaster','heavylifter','finemotor','sessionsweep','kingnight','surgicalsession','mostimproved3','modelcitizen','winstreak','horserace','stormshelter','stairway','highwayhell','dejavu','lightningtwice','highnoon','hivemind','statanomaly','hp10horses','hpdead','punchingbag','boomerang','royalflush','overcorrection','copycat','nemesisprotocol','onepercent','escapevelocity','ettubrute','skillissue','serverlag','controller','wrongneighbourhood','independent','alreadydead','mercyrule','seasonfinale','lastman','whoinvited']);
+  function suppressCount(d,st){const id=d[0];if(id==='experience'||EXPERIENCE.members.includes(id))return true;if(st.progress&&st.progress[id])return true;return NO_COUNT.has(id)}
   const countCache=new Map();
   function countsKey(name,games){return name+'|'+games.map(g=>gid(g)+':'+(g.rv||0)).join(',')}
   function occurrenceCounts(name,games,st){const key=countsKey(name,games);if(countCache.has(key))return countCache.get(key);const counts={};
@@ -12735,7 +12734,7 @@ window.BeerScaleChangelog["V10.8.9"]={
   function achievementsHtml(name,games){games=ordered(games||[]);const st=V.achievementState(name,games),defs=logicalDefs(),cats=[...new Set(defs.map(d=>d[4]))];return '<div class="achievement-category-list">'+cats.map(cat=>{const ds=defs.filter(d=>d[4]===cat),n=ds.filter(d=>d[0]==='experience'?!!expState(st).hi:st.unlocked.has(d[0])).length;return `<details class="more-analytics achievement-category"><summary class="achievement-summary"><b>${ds[0]&&ds[0][1]||'🏅'} ${esc(cat)}</b><span>${n}/${ds.length} unlocked</span></summary><section>${cards(ds,st,name,games)}</section></details>`}).join('')+'</div>'}
   V.achievementsHtml=achievementsHtml;
   V.profileExtras=function(name,games){const base=originalProfileExtras?originalProfileExtras(name,games):{final:{avg:null,n:0,horseRate:null,horseN:0},achievements:''};const st=V.achievementState(name,games||[]);return Object.assign({},base,{achievements:achievementsHtml(name,games||[]),unlocked:logicalCount(st),total:logicalDefs().length})}
-  function honoursHtml(games){games=ordered(games||[]);const defs=logicalDefs(),names=[...new Set(games.flatMap(g=>g.p||[]))].sort(),states=Object.fromEntries(names.map(n=>[n,V.achievementState(n,games)])),cats=[...new Set(defs.map(d=>d[4]))];const catHtml=cats.map(cat=>{const ds=defs.filter(d=>d[4]===cat);return `<details class="more-analytics achievement-category"><summary class="achievement-summary"><b>${ds[0]&&ds[0][1]||'🏅'} ${esc(cat)}</b><span>${ds.length} achievements</span></summary><section><div class="achievement-grid">${ds.map(d=>{if(d[0]==='experience'){const holders=names.map(n=>({n,x:expState(states[n])})).filter(z=>z.x.hi);return `<div class="achievement-card ${holders.length?'unlocked':'locked'} tiered-achievement"><div class="achievement-top"><span class="achievement-emoji">🏅</span><div><div class="achievement-name">Experience</div><div class="achievement-desc">🥉 Expert · 100 · 🥈 Veteran · 250 · 🥇 Alcoholic · 500</div></div></div><div class="achievement-meta">${holders.length?holders.map(z=>`${esc(z.n)} ${z.x.hi.medal} ${esc(z.x.hi.name)}`).join(' · '):'Not yet unlocked'}</div></div>`}const hs=names.filter(n=>states[n].unlocked.has(d[0]));return `<div class="achievement-card ${hs.length?'unlocked':'locked'}"><div class="achievement-top"><span class="achievement-emoji">${d[1]}</span><div><div class="achievement-name">${esc(d[2])}</div><div class="achievement-desc">${esc(d[3])}</div></div></div><div class="achievement-meta">${hs.length?`${hs.length} unlocked · ${hs.slice(0,4).map(esc).join(', ')}${hs.length>4?' …':''}`:'Not yet unlocked'}</div></div>`}).join('')}</div></section></details>`}).join('');const rows=names.map(n=>({n,c:logicalCount(states[n])})).sort((a,b)=>b.c-a.c||a.n.localeCompare(b.n));return `<section id="hon-achievements"><div class="sec-head"><span class="sec-no">04</span><h2>Achievements</h2></div><p class="sec-desc">${defs.length} logical achievements. Ordered milestone chains are shown as one Bronze / Silver / Gold progression.</p><div class="achievement-category-list">${catHtml}</div><h3 style="margin-top:18px">Player progress</h3><div class="lb-grid">${rows.map(x=>`<div class="lb"><div class="lb-row"><span class="player-link" data-player="${esc(x.n)}">${esc(x.n)}</span><b>${x.c}/${defs.length}</b></div></div>`).join('')}</div></section>`}
+  function honoursHtml(games){games=ordered(games||[]);const defs=logicalDefs(),names=[...new Set(games.flatMap(g=>g.p||[]))].sort(),states=Object.fromEntries(names.map(n=>[n,V.achievementState(n,games)])),cats=[...new Set(defs.map(d=>d[4]))];const catHtml=cats.map(cat=>{const ds=defs.filter(d=>d[4]===cat);return `<details class="more-analytics achievement-category"><summary class="achievement-summary"><b>${ds[0]&&ds[0][1]||'🏅'} ${esc(cat)}</b><span>${ds.length} achievements</span></summary><section><div class="achievement-grid">${ds.map(d=>{if(d[0]==='experience'){const holders=names.map(n=>({n,x:expState(states[n])})).filter(z=>z.x.hi);return `<div class="achievement-card ${holders.length?'unlocked':'locked'} tiered-achievement"><div class="achievement-top"><span class="achievement-emoji">🏅</span><div><div class="achievement-name">Experience</div><div class="achievement-desc">🥉 Expert · 100 · 🥈 Veteran · 250 · 🥇 Alcoholic · 500</div></div></div><div class="achievement-meta">${holders.length?holders.map(z=>`${esc(z.n)} ${z.x.hi.medal} ${esc(z.x.hi.name)}`).join(' · '):'Not yet unlocked'}</div></div>`}const hs=names.filter(n=>states[n].unlocked.has(d[0]));return `<div class="achievement-card ${hs.length?'unlocked':'locked'}"><div class="achievement-top"><span class="achievement-emoji">${d[1]}</span><div><div class="achievement-name">${esc(d[2])}</div><div class="achievement-desc">${esc(d[3])}</div></div></div><div class="achievement-meta">${hs.length?`${hs.length} unlocked · ${hs.slice(0,4).map(esc).join(', ')}${hs.length>4?' …':''}`:'Not yet unlocked'}</div></div>`}).join('')}</div></section></details>`}).join('');const rows=names.map(n=>({n,c:logicalCount(states[n])})).sort((a,b)=>b.c-a.c||a.n.localeCompare(b.n));return `<section id="hon-achievements"><div class="sec-head"><span class="sec-no">04</span><h2>Achievements</h2></div><p class="sec-desc">${defs.length} achievements, some with Bronze, Silver and Gold.</p><div class="achievement-category-list">${catHtml}</div><h3 style="margin-top:18px">Player progress</h3><div class="lb-grid">${rows.map(x=>`<div class="lb"><div class="lb-row"><span class="player-link" data-player="${esc(x.n)}">${esc(x.n)}</span><b>${x.c}/${defs.length}</b></div></div>`).join('')}</div></section>`}
   V.achievementHonoursHtml=honoursHtml;
   V.enhanceHonours=function(){try{const root=document.getElementById('honours-root');if(!root||!root.querySelector('#hon-records'))return;root.querySelectorAll('.hon-record-group,#hon-achievements').forEach(x=>x.remove());const games=BeerScale.Views&&BeerScale.Views.Honours&&BeerScale.Views.Honours.currentGames?BeerScale.Views.Honours.currentGames():allGames();root.insertAdjacentHTML('beforeend',honoursHtml(games));root.querySelectorAll('.player-link').forEach(el=>{if(!el.onclick)el.onclick=()=>BeerScale.Views.Drawer.open(el.dataset.player)})}catch(e){console.warn('[V10.13] honours enhancement skipped',e)}};
   // First logical unlock only: Experience upgrades are recap events, not repeated popups.
@@ -13195,7 +13194,7 @@ window.BeerScaleChangelog["V10.8.9"]={
   const upsert=(id,emoji,title,desc,cat)=>{const d=V.DEF.find(x=>x[0]===id);if(d){d[1]=emoji;d[2]=title;d[3]=desc;d[4]=cat}else V.DEF.push([id,emoji,title,desc,cat])};
   upsert('early','🌅','Early Bird','Win the Opening Round 10 times. Tied-closest pours count as an Opening Round win.','Precision & Accuracy');
   upsert('cleancard','🧼','Clean Card','🥉 Clean Card: 10 numbered rounds without a fiasco (>7.5g) · 🥈 Clean Sheet: 50 · 🥇 Immaculate: 100.','Precision & Accuracy');
-  upsert('centergravity','🧲','Center of Gravity','🥉 Center of Gravity: 3 consecutive pours within 1.0g · 🥈 Surgeon: 10 · 🥇 Swiss Watch: 25.','Precision & Accuracy');
+  upsert('centergravity','🧲','Centre of Gravity','🥉 Centre of Gravity: 3 consecutive pours within 1.0g · 🥈 Surgeon: 10 · 🥇 Swiss Watch: 25.','Precision & Accuracy');
   upsert('hat','🐎','Hat Trick','🥉 Hat Trick: 3 Horses in one game · 🥈 Stable Master: 5 · 🥇 Eight Is Mate: 8.','Horses, Lightnings & Chaos');
   upsert('magnet','🩺','Veterinarian','🥉 Veterinarian: 10 career Horses · 🥈 Head Veterinarian: 50 · 🥇 Equine Surgeon: 100.','Horses, Lightnings & Chaos');
   upsert('grounded','🌍','Grounded','🥉 Grounded: 50 consecutive numbered rounds without a Lightning · 🥈 Earthed: 100 · 🥇 Faraday Cage: 250.','Horses, Lightnings & Chaos');
@@ -13258,7 +13257,7 @@ window.BeerScaleChangelog["V10.8.9"]={
       const h=strow?Number(strow.horses)||0:0;if(h>=3){const cur=st.tierValues&&st.tierValues.hat||0;st.tierValues=st.tierValues||{};st.tierValues.hat=Math.max(cur,h)}
     }
     setTier(st,'cleancard',noFiascoBest,T([10,'Clean Card'],[50,'Clean Sheet'],[100,'Immaculate']));
-    setTier(st,'centergravity',within1Best,T([3,'Center of Gravity'],[10,'Surgeon'],[25,'Swiss Watch']));
+    setTier(st,'centergravity',within1Best,T([3,'Centre of Gravity'],[10,'Surgeon'],[25,'Swiss Watch']));
     setTier(st,'grounded',noLightBest,T([50,'Grounded'],[100,'Earthed'],[250,'Faraday Cage']));
     setTier(st,'brick',noLossBest,T([5,'Brick Wall'],[10,'Fortress'],[25,'Great Wall']));
     setTier(st,'magnet',careerH,T([10,'Veterinarian'],[50,'Head Veterinarian'],[100,'Equine Surgeon']));
@@ -13388,7 +13387,7 @@ window.BeerScaleChangelog["V10.8.9"]={
   const esc=x=>String(x==null?'':x).replace(/[&<>\"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;'}[c]));
   const S={
     cleancard:[[10,'Clean Card'],[50,'Clean Sheet'],[100,'Immaculate']],
-    centergravity:[[3,'Center of Gravity'],[10,'Surgeon'],[25,'Swiss Watch']],
+    centergravity:[[3,'Centre of Gravity'],[10,'Surgeon'],[25,'Swiss Watch']],
     grounded:[[50,'Grounded'],[100,'Earthed'],[250,'Faraday Cage']],
     brick:[[5,'Brick Wall'],[10,'Fortress'],[25,'Great Wall']],
     magnet:[[10,'Veterinarian'],[50,'Head Veterinarian'],[100,'Equine Surgeon']],
@@ -14835,7 +14834,7 @@ BeerScaleChangelog["Scaling-Step2"]={
       add('Removed achievements are absent',!def('giant')&&!def('basement')&&!def('pressurecooker')&&!def('nemesis10')&&!def('weather'));
       add('New Horse achievements exist',!!def('immobileknight')&&!!def('notenoughhorsepower'));
       add('Placed wording uses 5 games',/5\+/.test(def('everyone')?.[3]||''));
-      add('Puppet is game-count based',/10 \/ 50 \/ 100 games/.test(def('puppet')?.[3]||''));
+      add('Puppet is game-count based',/10 .*50 .*100 games/.test(def('puppet')?.[3]||''));
       add('Mirror Match tiers 1/11/111',S?.mirrormatch?.[0]?.[0]===1&&S?.mirrormatch?.[1]?.[0]===11&&S?.mirrormatch?.[2]?.[0]===111);
       add('Poison tiers 5/25/50',S?.poison?.[0]?.[0]===5&&S?.poison?.[1]?.[0]===25&&S?.poison?.[2]?.[0]===50);
     }catch(e){add('Step 3 checks execute',false)}
@@ -15171,7 +15170,7 @@ BeerScaleChangelog["Scaling-Step2"]={
     const gameOpts=games.map(g=>`<option value="${escHtml(gameKey(g))}">${escHtml(g.sid||g.id)} · ${escHtml(g.d||'')} ${escHtml(g.tm||'')} · ${escHtml((g.p||[]).join(', '))}</option>`).join('');
     const modal=document.createElement('div');modal.className='scaling-session-modal';
     modal.innerHTML=`<div class="scaling-session-card"><div class="scaling-session-head"><h2>Manage sessions</h2><button class="scaling-session-close">Close</button></div>
-      <p class="hint">Automatic grouping uses the 09:00 session boundary plus shared players. These controls override the automatic assignment by changing the games' synced session IDs.</p>
+      <p class="hint">Games are grouped by day (from 9 am) and shared players. Here you can change that by hand.</p>
       <div class="scaling-session-grid">
         <div class="scaling-session-box"><h3>Move / split one game</h3><select id="ssGame">${gameOpts}</select><select id="ssDest">${sessOpts}</select><div class="scaling-session-actions"><button id="ssMove">Move to selected session</button><button id="ssSplit">Create separate session</button></div></div>
         <div class="scaling-session-box"><h3>Merge / rename sessions</h3><select id="ssFrom">${sessOpts}</select><select id="ssInto">${sessOpts}</select><div class="scaling-session-actions"><button id="ssMerge">Merge first into second</button><button id="ssRename">Rename first</button></div></div>
@@ -15855,6 +15854,170 @@ function tidyAchievementCards(root=document){for(const card of root.querySelecto
 
 /* Mario Kart detail collapsed by default after lazy render. */
 function collapseMario(root=document){const host=root.querySelector('#mario-kart-score');if(!host||host.querySelector('.qa-mk-details'))return;const rounds=[...host.querySelectorAll('.mk-round')];if(!rounds.length)return;const p=rounds[0].parentNode,group=rounds.filter(r=>r.parentNode===p);const d=document.createElement('details');d.className='qa-mk-details';d.innerHTML='<summary style="cursor:pointer;font-weight:800;padding:10px 0">Round-by-round</summary><div class="qa-mk-body"></div>';p.insertBefore(d,group[0]);group.forEach(r=>d.querySelector('.qa-mk-body').appendChild(r));}
+
+/* Achievement descriptions, in one place. These replace the wording of the older layers above; the rules themselves are unchanged. */
+const ACHIEVEMENT_TEXT={
+  dead:"Hit the target exactly. 🥉 1 · 🥈 10 · 🥇 50 times",
+  sniper:"Stay within 2g, round after round. 🥉 5 · 🥈 10 · 🥇 20 in a row",
+  balanced:"Let your overs and unders cancel out over a game, to within 🥉 0.2g · 🥈 0.1g · 🥇 0.0g",
+  bounce:"Be more than 10g off, then within 2g in your very next round.",
+  early:"Win the Opening Round. Ties count. 🥉 10 · 🥈 25 · 🥇 100 times",
+  triplezero:"Hit the target exactly several times in one game. 🥉 3 · 🥈 5 · 🥇 8 times",
+  lasergame:"Keep your average low in a game of 8+ rounds. 🥉 2.0g · 🥈 1.5g · 🥇 1.0g or less",
+  cleancard:"Avoid fiascos (more than 7.5g off), round after round. 🥉 10 · 🥈 50 · 🥇 100 in a row",
+  onesided:"In a game of 8+ rounds, stay on one side of the target throughout and average 3.0g off or less.",
+  centergravity:"Stay within 1g, round after round. 🥉 3 · 🥈 10 · 🥇 25 in a row",
+  biggulp:"Average 3.0g off or less on your large sips (40g or more) in one game. Needs 5 of them.",
+  smallgulp:"Average 2.0g off or less on your small sips (under 30g) in one game. Needs 5 of them.",
+  hat:"Earn several Horses in one game. 🥉 3 · 🥈 5 · 🥇 8",
+  magnet:"Collect Horses over your career. 🥉 10 · 🥈 50 · 🥇 100",
+  roller:"In one game, get 🥉 a Horse and a Lightning · 🥈 a Dead Centre and a Lightning · 🥇 two Dead Centres and two Lightnings.",
+  horsewhisper:"Earn a Horse in three rounds in a row.",
+  shockproof:"Win a game despite 3 or more Lightnings.",
+  grounded:"Avoid Lightnings, round after round. 🥉 50 · 🥈 100 · 🥇 250 in a row",
+  nodrama:"Play all of a 10+ round game without a Lightning, a fiasco (more than 7.5g off) or a tie.",
+  murphy:"In one game, earn a Horse, get a Lightning, lose a round, be part of a tie, and still win.",
+  statdisaster:"Lose a game with 3+ players as the clear favourite.",
+  comeback:"Win a game after being alone in last place at some point after Round 2.",
+  untouch:"Win a game with hardly any Points. 🥉 0 · 🥈 −1 · 🥇 −2 or fewer",
+  photo:"Win the Decisive Tiebreaker after the whole table finished level.",
+  lucky:"Win a game as the biggest underdog at the table.",
+  wire:"Be in first place after every round and win the game.",
+  giantslayer:"Win against someone rated at least 150 points above you.",
+  dominator:"Win a game with 4+ players by a clear margin, without sharing it. 🥉 2 · 🥈 4 · 🥇 6 Points",
+  survivor:"Win a game despite the rounds you lost. 🥉 3 · 🥈 5 · 🥇 8 Points taken",
+  tbtitan:"Come out of five Decisive Tiebreakers as a winner.",
+  defib:"Be alone in last place for five rounds in a row and still not lose the game.",
+  pressurespecialist:"Be more accurate under High Pressure than in your other rounds. Needs 20 High Pressure rounds.",
+  icepressure:"Land within 2g under High Pressure. 🥉 10 · 🥈 50 · 🥇 100 times",
+  maxpressure:"Win rounds under High Pressure. 🥉 10 · 🥈 50 · 🥇 100",
+  brick:"Don't lose a round for a long time. 🥉 5 · 🥈 10 · 🥇 25 in a row",
+  fire:"Beat your own long-term average in five games in a row.",
+  redemption:"Lose three games in a row, then win the next three.",
+  phoenix:"Follow one of your worst games (bottom 10%) with one of your best (top 10%). Needs 10 games.",
+  personalbest:"Set a personal best after 20 or more games.",
+  backtobackpb:"Set a personal best, then beat it in your next game.",
+  slumpbuster:"Win a game after at least five without a win in the same session.",
+  metronome:"Keep 10 games in a row within 1.0g of their shared average.",
+  ice:"Hit your empty weight exactly in the Final Round. 🥉 1 · 🥈 10 · 🥇 50 times",
+  cold:"Stay within 1g, Final Round after Final Round. 🥉 5 · 🥈 10 · 🥇 20 in a row",
+  closer:"Be the closest in the Final Round. Ties count. 🥉 5 · 🥈 10 · 🥇 25 times",
+  escape:"Go into the Final Round last or tied for last, and don't lose the game.",
+  onegram:"Land within 1g in the Final Round. 🥉 5 · 🥈 10 · 🥇 25 times",
+  clutchhorse:"Go into the Final Round tied for last and save yourself with a Horse.",
+  prof:"Announce targets within the bounds. 🥉 20 · 🥈 100 · 🥇 500",
+  sab:"Cause fiascos: others end up more than 7.5g off on targets you announced. 🥉 10 · 🥈 50 · 🥇 100",
+  boundary:"Announce the smallest or largest sip the bounds allow. 🥉 10 · 🥈 100 · 🥇 250 times",
+  goldilocks:"Announce a sip from the middle half of the bounds. 🥉 10 · 🥈 100 · 🥇 250 times",
+  poison:"Lose rounds you announced yourself. 🥉 5 · 🥈 25 · 🥇 50",
+  puppet:"Be the announcer the others struggle with most, measured against their usual accuracy. 🥉 10 · 🥈 50 · 🥇 100 games",
+  merciful:"Be the announcer the others find easiest, measured against their usual accuracy. 🥉 1 · 🥈 10 · 🥇 25 games",
+  backseat:"Win a game without announcing a single round. 🥉 1 · 🥈 10 · 🥇 25 games",
+  dealers:"Win rounds you announced yourself. 🥉 10 · 🥈 50 · 🥇 100",
+  siam:"Share wins with the same player. 🥉 1 · 🥈 5 · 🥇 10",
+  rival:"Keep playing against the same opponent. 🥉 25 · 🥈 50 · 🥇 100 games",
+  nem:"Beat your nemesis, the opponent you have the worst record against, three times in a row. Needs 5 shared games.",
+  knot:"Be part of a tie that stays open for 3+ rounds, and don't end up with its Points.",
+  revenge:"Lose to someone and beat them in your next game together. Do it five times.",
+  everyone:"Beat every opponent with 5+ games at least once. Needs five such opponents.",
+  knotcollector:"Be part of five ties that stayed open for at least two rounds.",
+  bottle:"After 10+ games with a bottle, be the most accurate at it, or at least 0.5g better than the others on average.",
+  glass:"After 10+ games with a glass, be the most accurate at it, or at least 0.5g better than the others on average.",
+  can:"After 10+ games with a can, be the most accurate at it, or at least 0.5g better than the others on average.",
+  mixedmaster:"Win Mixed games. 🥉 10 · 🥈 25 · 🥇 50",
+  emptythreat:"Have the lightest glass in a round and still not lose it. 🥉 1 · 🥈 25 · 🥇 100 times",
+  heavylifter:"Win rounds with a large sip (40g or more). Ties count. 🥉 20 · 🥈 100 · 🥇 250",
+  finemotor:"Win rounds with a small sip (under 30g). Ties count. 🥉 20 · 🥈 100 · 🥇 250",
+  sessionsweep:"Win several games in a session without losing one. 🥉 5 · 🥈 8 · 🥇 10",
+  kingnight:"Be Night Champion: most wins of the session, then fewest losses. 🥉 3 · 🥈 10 · 🥇 25 sessions",
+  surgicalsession:"Keep your average low over a session of 5+ games. Stay below 🥉 3.0g · 🥈 2.5g · 🥇 2.0g",
+  sessionmvp3:"Be the MVP of a session. 🥉 3 · 🥈 10 · 🥇 25 times",
+  podiumregular:"Finish a session in the top three. 🥉 5 · 🥈 10 · 🥇 25 times",
+  mostimproved3:"Be the most improved player of a session, compared with your usual form. Do it three times.",
+  marathon:"Play a very long game. 🥉 15 · 🥈 20 · 🥇 25 rounds",
+  chaostheory:"In one game, see a Dead Centre, a Horse, a Lightning, a tie, a fiasco (more than 7.5g off) and a Decisive Tiebreaker.",
+  modelcitizen:"After 30+ games, have at least a 75% chance of being the most accurate player, according to our model.",
+  winstreak:"Win game after game. 🥉 3 · 🥈 5 · 🥇 10 in a row",
+  containercrown:"Win games with a can, a bottle and a glass. 🥉 1 · 🥈 10 · 🥇 50 with each",
+  devilsnumber:"Average exactly 6.66g off in a game.",
+  schnapszahl:"Average a repeating number in a game, such as 1.11g or 7.77g.",
+  horserace:"Earn the most Horses in a game with 8+ Horses in total. Ties count.",
+  stormshelter:"In a game with 3+ players, be the only one without a Lightning.",
+  shutout:"Play a game in which the same opponent loses every round.",
+  quickdraw:"Hit the target exactly in the Opening Round.",
+  darkhorse:"Finish with the most Horses after being two behind someone else.",
+  pieyed:"Average exactly 3.14g off in a game.",
+  error404:"Average exactly 4.04g off in a game.",
+  nice:"Be exactly 6.9g off in a round.",
+  pendulum:"Switch between over and under with every sip of a game. Exact hits don't break it. Needs 5 rounds off target.",
+  stairway:"Get closer to the target every time, over five rounds in a row.",
+  highwayhell:"Get further from the target every time, over five rounds in a row.",
+  dejavu:"Be off by exactly the same amount, on the same side, two rounds in a row.",
+  fullcircle:"Be off by exactly the same amount, on the same side, in the Opening Round and the Final Round.",
+  taskfailed:"Win a game with the worst average at the table.",
+  palpatine:"Be last, escape, fall back to last, and still win the game.",
+  lightningtwice:"Get a Lightning two rounds in a row.",
+  nohorsesharmed:"Win a game in which nobody earns a Horse.",
+  littlepony:"Earn the only Horse of the game, in the Final Round.",
+  workhorse:"Earn the most Horses and still finish last. Ties for most Horses count.",
+  highnoon:"Hit the target exactly in the same round as others. 🥉 2 · 🥈 3 · 🥇 4+ players, including you",
+  hivemind:"In a round with 3+ players, everyone is off by the same amount on the same side.",
+  mirrormatch:"Be off by the same amount as another player, but on the other side of the target. 🥉 1 · 🥈 11 · 🥇 111 times",
+  clonewars:"Finish a game with exactly the same average as another player.",
+  consistencykey:"Be reliably off: average more than 3g over 5+ rounds of a game, with 2g at most between your best and worst.",
+  statanomaly:"Play a game far better or far worse than your usual range. Needs 10 earlier games.",
+  sundayfunday:"Win a game on a Sunday.",
+  midnightmaniac:"Win a game that starts before midnight and ends after it.",
+  newyearsresolution:"Win your first game of the year, from 2027 on.",
+  communism:"Finish a game with everyone on the same number of Points.",
+  hp10horses:"Earn Horses under High Pressure. 🥉 10 · 🥈 25 · 🥇 50",
+  hpdead:"Hit the target exactly under High Pressure. 🥉 1 · 🥈 5 · 🥇 10 times",
+  sixseven:"Lose a two-player session 6–7. Tied games don't count.",
+  goodhorse09:"Earn a Horse while exactly 0.9g off. 🥉 1 · 🥈 10 · 🥇 50 times",
+  closecigar:"Land exactly 0.1g off and get no Horse for it. 🥉 1 · 🥈 10 · 🥇 50 times",
+  punchingbag:"Lose round after round in one game. 🥉 5 · 🥈 7 · 🥇 10 in a row",
+  cleansweep:"Lose no round, then hit your empty weight exactly in the Final Round.",
+  lastword:"Announce the last round before the Final Round and win the game.",
+  boomerang:"Trade losses with one opponent for five rounds: they lose the first, third and fifth, you lose the second and fourth.",
+  flush:"In one game, land in every range: under 1g, 1–2g, 2–4g, 4–7.5g and 7.5g or more. 🥉 1 · 🥈 10 · 🥇 50 games",
+  royalflush:"In one game, be exactly 0.0g, 0.1g, 0.2g, 0.3g and 0.4g off. 🥉 1 · 🥈 5 · 🥇 10 games",
+  overcorrection:"Be far off on one side, then far off on the other in the next round. 🥉 10g · 🥈 15g · 🥇 20g or more both times",
+  copycat:"Be off by what the same player was off by a round earlier. Do it two rounds in a row.",
+  nemesisprotocol:"In a game of 8+ rounds, be closer than the same opponent in every round.",
+  instantkarma:"Earn a Horse, then lose the next round.",
+  barfirst:"Lose the Opening Round and still win the game.",
+  onepercent:"In a game of 8+ rounds, land within 2g almost every time. 🥉 90% · 🥈 95% · 🥇 100% of rounds",
+  full2g:"Play a round in which everyone lands within 2g.",
+  escapevelocity:"Get closer three times in a row, by a big step each time. 🥉 3g · 🥈 4g · 🥇 5g or more",
+  peaktoosoon:"Start with your best sip of the game and finish with your worst.",
+  slowstarter:"Start with your worst round and get to your best in the last one before the Final Round.",
+  playedyourself:"Announce the last round before the Final Round, lose it, and lose the game by one Point at most.",
+  ettubrute:"Lose at least two rounds in a game, all announced by the same opponent.",
+  groupchaos:"Be the closest in a round in which nobody gets close. 🥉 5g · 🥈 over 7.5g · 🥇 10g off, all of you",
+  participationtrophy:"Play every round of a game without being the closest once.",
+  maincharacter:"Win the most rounds and lose the most rounds of the same game.",
+  skillissue:"Be the worst in a round by a huge margin. 🥉 10g · 🥈 15g · 🥇 20g behind the second-worst",
+  serverlag:"Be much further off than in the round before. 🥉 10g · 🥈 15g · 🥇 20g worse",
+  controller:"Miss the target completely. 🥉 20g · 🥈 30g · 🥇 40g off",
+  wrongglass:"Land within 1g of another player's target, but not of your own.",
+  email:"Win a round in which everyone is more than 5g off and nothing happens: no Horse, no Lightning, no tie.",
+  onlyone:"Be the odd one out: everyone else is off by the same amount, you are not.",
+  wrongneighbourhood:"Be at least 10g off while everyone else lands within 3g.",
+  independent:"In rounds with 3+ players, be the only one on your side of the target. 🥉 3 · 🥈 5 · 🥇 7 rounds in a row",
+  schrodinger:"Play a round in which everyone is off by the same amount.",
+  richricher:"Earn a Horse in three rounds of a game while already in the lead.",
+  alreadydead:"Be last, then lose three rounds in a row.",
+  mercyrule:"Finish at least 10 Points ahead of the loser.",
+  seasonfinale:"Win the last game of a session with 10+ games.",
+  postcredits:"Win a Decisive Tiebreaker after 10 or more games in the same session.",
+  goodmorning:"Win a game that starts between 4 and 9 am.",
+  lastman:"Be the only one to play every game of a session with 10+ games.",
+  whoinvited:"Play just one game of a session, the ninth or later, and win it.",
+  dejajeja:"Have a Déjà Vu twice in the same game.",
+  immobileknight:"Be the only one in a round without a Horse. 🥉 1 · 🥈 10 · 🥇 25 times",
+  notenoughhorsepower:"Lose a game despite earning a Horse. 🥉 1 · 🥈 10 · 🥇 25 games"
+};
+for(const d of (window.V105?.DEF||[]))if(ACHIEVEMENT_TEXT[d[0]])d[3]=ACHIEVEMENT_TEXT[d[0]];
 
 /* Final release changelog + runtime self-test. */
 window.BeerScaleChangelog=window.BeerScaleChangelog||{};BeerScaleChangelog['FINAL-QA-2026-08-19']={date:'2026-08-19',title:'Laptop + phone final QA',changes:['Independent carried tie debts can coexist and resolve separately','BAC evolution floors at zero between alcohol doses','Achievement-only database filtering is lazy and cached; quality tiers can be filtered separately','Achievement filter follows Honours category order','Practice has individual results, early finish and integer-only random reductions','Knockout has per-player New Beer, visible deviations and optional Final Round','Endurance separates settling-in, attrition and after-01:00 effects','Advanced best-field and pairwise accuracy probabilities forecast the next game using a section-local selected field','German temporarily disabled until parity is rebuilt','Mario Kart scoring uses participant-count scoring table; round detail collapses by default','Record holder presentation capped at ten','Session bridge merge is write-time only and respects manual split locks']};
