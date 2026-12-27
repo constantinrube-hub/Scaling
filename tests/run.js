@@ -69,6 +69,26 @@ function syntax() {
         rows.length > 0 && rows.every(r => r.querySelector('.player-link') && !r.querySelector('details') && !/others tied/.test(r.textContent)));
     }
   }
+  const doc = w.document;
+  check('No stray text between the page elements', ![...doc.body.childNodes].some(n => n.nodeType === 3 && n.data.trim()));
+  doc.querySelector('.nav-tab[data-tab="play"]').click();
+  const visible = s => [...doc.querySelectorAll(s)];
+  visible('#app button').find(b => /Standard/.test(b.textContent)).click();
+  while (visible('#app [data-rm]').length > 2) doc.querySelector('#app [data-rm]').click();
+  while (visible('#app [data-rm]').length < 2) doc.querySelector('#app [data-pick]:not([disabled])').click();
+  const type = (el, v) => { el.value = v; el.dispatchEvent(new w.Event('input', { bubbles: true })); };
+  doc.querySelector('#start').click();
+  visible('#app input').forEach((el, i) => type(el, String(620 - i)));
+  doc.querySelector('#toRound1').click();
+  type(doc.querySelector('#targetW'), '580');
+  type(doc.querySelector('[data-weight="0"]'), '581');
+  doc.querySelector('#finish').click();
+  check('"Finish round" names the missing player', /Still missing/.test(doc.querySelector('#warnLine').textContent)
+    && doc.activeElement === doc.querySelector('[data-weight="1"]') && !doc.querySelector('[data-weight="0"]').classList.contains('missing'));
+  type(doc.querySelector('[data-weight="1"]'), '583');
+  doc.querySelector('#finish').click();
+  check('A complete round is still recorded', !!doc.querySelector('#undoRound'));
+
   await syncTests(check, games);
 
   console.log(failed ? `\n${failed} check(s) failed` : '\nAll checks passed');

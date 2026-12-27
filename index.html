@@ -55,7 +55,7 @@
   --c-good:#5C8A4A; --c-bad:#B0492F; --c-neutral:#9C8862; --c-shadow:rgba(36,26,16,.10);
 }
 *{box-sizing:border-box}
-html{scroll-behavior:smooth}
+html{scroll-behavior:smooth;scroll-padding-top:calc(var(--topbar-h,100px) + 12px)}
 body{margin:0;min-height:100vh;-webkit-font-smoothing:antialiased;
   font-family:Georgia,serif;background:var(--dark);color:var(--foam);
   transition:background .25s ease,color .25s ease}
@@ -84,6 +84,8 @@ body.theme-dark .nav-tab.active{background:var(--accent);color:var(--dark);borde
 body.theme-cream .nav-tab.active{background:var(--c-ink);color:var(--c-foam);border-color:var(--c-ink)}
 .nav-lang{font-family:system-ui,sans-serif;font-weight:800;font-size:12px;cursor:pointer;border:1px solid currentColor;border-radius:999px;padding:7px 10px;background:transparent;color:inherit;white-space:nowrap}
 .nav-lang:hover{background:rgba(128,128,128,.10)}
+/* German is being rebuilt; show both switches again once it is back. */
+#uiLangSwitch,#gateLangSwitch{display:none}
 .nav-badge{font-family:ui-monospace,monospace;font-size:11px;font-weight:600;opacity:.7;
   padding:2px 7px;border-radius:999px;border:1px solid currentColor}
 
@@ -122,6 +124,21 @@ body.theme-dark .sb-btn-accent{background:var(--accent);color:var(--dark);border
 body.theme-cream .sb-btn-accent{background:var(--c-amber);color:#fff;border-color:var(--c-amber)}
 @keyframes sbpulse{0%,100%{opacity:1}50%{opacity:.72}}
 @media (prefers-reduced-motion: reduce){.sb-btn-accent{animation:none}}
+
+/* Phones and narrow windows: one compact header. The status shrinks to a dot and
+   the game count next to the logo; every action moves into the Details menu. */
+.sb-pop-actions{display:none}
+@media(max-width:820px){
+  .nav-inner{padding:6px 12px;gap:4px 12px}
+  .brand{min-height:36px}
+  .nav-tabs{width:100%;margin-left:0}
+  #storageBar{position:absolute;top:6px;right:12px;padding:0;margin:0;border:0;min-height:36px;flex-wrap:nowrap}
+  .sb-long,.sb-actions>.sb-btn{display:none}
+  .sb-details summary{display:flex;align-items:center;min-height:36px;padding:0 12px;border:1px solid currentColor;border-radius:999px}
+  .sb-detail-pop{top:42px;width:min(340px,calc(100vw - 24px));min-width:0;max-width:none;font-size:13px}
+  .sb-pop-actions{display:grid;gap:8px;margin-top:12px}
+  .sb-pop-actions .sb-btn{min-height:44px}
+}
 
 /* ---------- toast ---------- */
 #toast{position:fixed;left:50%;bottom:26px;transform:translateX(-50%) translateY(20px);
@@ -192,6 +209,9 @@ body.theme-cream .sb-btn-accent{background:var(--c-amber);color:#fff;border-colo
   border-radius:999px;padding:4px 6px 4px 12px;font-size:14px;font-family:system-ui,sans-serif;margin:4px 4px 0 0}
 #play-root .pill button{background:none;border:none;padding:0;cursor:pointer;font-size:14px}
 #play-root .scroll{overflow-x:auto}
+#play-root .scroll.more-right{-webkit-mask-image:linear-gradient(90deg,#000 calc(100% - 44px),transparent);mask-image:linear-gradient(90deg,#000 calc(100% - 44px),transparent)}
+#play-root .swipe-hint{margin:10px 0 0;font:600 12px/1.3 system-ui,sans-serif;color:var(--accent)}
+#play-root input.missing{border-color:var(--lose)!important;box-shadow:0 0 0 1px var(--lose)}
 #play-root .blob{font-family:monospace;font-size:11px;min-height:90px;word-break:break-all}
 
 /* ============================================================
@@ -258,8 +278,9 @@ body.theme-cream .sb-btn-accent{background:var(--c-amber);color:#fff;border-colo
 .cream-scope .rank-big{font-size:23px;font-weight:800;font-variant-numeric:tabular-nums}
 .cream-scope .rank-unit{font-size:12px;color:var(--c-muted);font-weight:600}
 .cream-scope .medal{font-size:17px}
-.cream-scope .rank-row.provisional{opacity:.6}
-.cream-scope .rank-row.provisional .rank-pos{color:var(--c-muted)}
+.cream-scope .rank-row.provisional{background:#F1E8D2}
+.cream-scope .rank-row.provisional :is(.rank-name,.rank-big){color:var(--c-stout2)}
+.cream-scope .rank-row.provisional :is(.rank-sub,.rank-unit,.rank-pos,.prov-tag){color:#66573F}
 .cream-scope .prov-tag{display:inline-block;font-size:9.5px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--c-muted);border:1px solid var(--c-line);border-radius:20px;padding:2px 7px;margin-left:6px;vertical-align:middle;cursor:help}
 .cream-scope .grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(330px,1fr));gap:20px}
 .cream-scope .card{background:#FFFDF7;border:1.5px solid var(--c-line);border-radius:14px;padding:20px 20px 16px;box-shadow:0 1px 0 var(--c-shadow)}
@@ -430,8 +451,8 @@ table.h2h td.unrated{color:var(--c-muted);opacity:.6}
 .player-link{color:var(--c-amber-deep);cursor:pointer;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:2px}
 .player-link:hover{color:var(--c-ink)}
 /* Honours date -> jumps to that game's expanded card in the Database tab. */
-.game-link{opacity:.55;cursor:pointer;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:2px}
-.game-link:hover{opacity:1;color:var(--c-amber-deep)}
+.game-link{color:var(--c-muted);cursor:pointer;text-decoration:underline;text-decoration-style:dotted;text-underline-offset:2px}
+.game-link:hover{color:var(--c-amber-deep)}
 @keyframes dbg-flash{0%,100%{background:#FFFDF7}30%{background:#FDF0C8}}
 .db-game.flash{animation:dbg-flash 1.4s ease-out}
 
@@ -499,6 +520,7 @@ html[lang="de"] .cream-scope .rank-tie{font-size:7.5px;letter-spacing:.02em}
 .p2-btn{border:1.5px solid #1A130A;background:#FFFDF7;color:#1A130A;border-radius:9px;padding:9px 14px;font:700 13px system-ui,sans-serif;cursor:pointer}
 .p2-btn.primary{background:#C8821B;border-color:#C8821B;color:white}
 .p2-btn.danger{border-color:#B0492F;color:#B0492F}
+.p2-btn.primary.danger{background:#B0492F;color:#fff}
 .p2-error{color:#B0492F;font-weight:650;white-space:pre-wrap;margin-top:8px}
 .p2-player-row{display:grid;grid-template-columns:minmax(130px,1fr) minmax(170px,1.5fr) auto;gap:8px;align-items:center;padding:9px 0;border-bottom:1px solid #E6DBC2}
 .p2-player-row input{width:100%;border:1.5px solid #D8C9A8;border-radius:8px;padding:8px 10px;background:#FFFDF7;color:#1A130A}
@@ -573,6 +595,12 @@ button,input,textarea,select{touch-action:manipulation}
 .p4-improve-card{border:1px solid var(--c-line);border-radius:14px;padding:14px 16px;background:#FFFDF7}
 .p4-improve-omitted{margin-top:14px;border:1px dashed var(--c-line);border-radius:12px;padding:11px 13px;background:#FBF7EB;font:12.5px/1.45 system-ui,sans-serif;color:var(--c-muted)}
 .p4-improve-omitted b{color:var(--c-stout2)}
+.p4-improve-card>summary{list-style:none;cursor:pointer}
+.p4-improve-card>summary::-webkit-details-marker{display:none}
+.p4-improve-card>summary .imp-n::after{content:' ▾';color:var(--c-amber-deep)}
+.p4-improve-card[open]>summary .imp-n::after{content:' ▴'}
+.p4-improve-card:not([open]) .imp-headline{margin-bottom:0}
+.p4-improve-card:not([open]) .imp-extremes:empty{display:none}
 .imp-head{display:flex;justify-content:space-between;align-items:baseline;gap:8px}
 .imp-n{font-size:11px;color:var(--c-muted);font-weight:600}
 .imp-headline{font-size:12.5px;color:var(--c-amber-deep);font-weight:600;margin:4px 0 10px;line-height:1.35}
@@ -584,9 +612,9 @@ button,input,textarea,select{touch-action:manipulation}
 .imp-line-val{font-variant-numeric:tabular-nums;color:var(--c-ink);font-weight:600}
 .imp-vs{color:var(--c-muted);font-weight:400;font-size:11.5px}
 .imp-pill{font-size:10.5px;font-weight:700;padding:2px 7px;border-radius:999px;text-align:center;min-width:52px}
-.imp-better{background:#E4EEDC;color:var(--c-good)}
-.imp-worse{background:#F8E7D3;color:var(--c-bad)}
-.imp-even{background:#Eceff2;color:var(--c-neutral)}
+.imp-better{background:#E4EEDC;color:#3F6A30}
+.imp-worse{background:#F8E7D3;color:#9C3D25}
+.imp-even{background:#Eceff2;color:#66573F}
 .p4-cal-card,.p4-rating-card,.quality-card{background:#FFFDF7;border:1.5px solid var(--c-line);border-radius:12px;padding:16px}
 .p4-cal-name,.p4-rating-name{font-size:18px;font-weight:800;margin-bottom:5px}
 .p4-kpi{font-size:25px;font-weight:800;font-variant-numeric:tabular-nums}
@@ -707,7 +735,7 @@ button,input,textarea,select{touch-action:manipulation}
 .tie-debt{margin-top:10px;border:1px solid rgba(232,179,60,.45);border-radius:10px;background:rgba(232,179,60,.10);padding:9px 11px;font:700 12.5px/1.35 system-ui,sans-serif;color:var(--accent)}
 .imp-extremes{display:flex;gap:7px;flex-wrap:wrap;margin:8px 0 2px}
 .imp-extreme{display:inline-flex;align-items:center;gap:5px;border-radius:999px;padding:4px 8px;font:700 10.5px/1.1 system-ui,sans-serif}
-.imp-extreme.best{background:#E4EEDC;color:var(--c-good)}.imp-extreme.worst{background:#F8E7D3;color:var(--c-bad)}
+.imp-extreme.best{background:#E4EEDC;color:#3F6A30}.imp-extreme.worst{background:#F8E7D3;color:#9C3D25}
 .dist-mode{display:inline-flex;border:1.5px solid var(--c-ink);border-radius:999px;overflow:hidden;margin:0 0 12px}
 .dist-mode button{font:700 12px/1 system-ui,sans-serif;padding:8px 13px;border:0;background:#FFFDF7;color:var(--c-ink);cursor:pointer}
 .dist-mode button.on{background:var(--c-ink);color:var(--c-foam)}
@@ -3667,31 +3695,43 @@ function updateStorageBar(){
   const n=DB.length,pending=OUTBOX.length,deleted=TRASH.length;
   const fileText=fileStatus==="current"?uiT("backupCurrent"):fileStatus==="outdated"?uiT("backupOutdated"):fileStatus==="error"?uiT("backupFailed"):fileStatus==="unknown"?uiT("backupUnconfirmed"):uiT("backupNotLinked");
   const headline=localStatus==="error"
-    ? `<span class="sb-dot sb-warn"></span><b>${n}</b> ${escHtml(uiT("gameCount",n).replace(/^\d+\s*/,""))} · <span class="sb-warn-text">${escHtml(uiT("localWriteFailed"))}</span>`
-    : `<span class="sb-dot ${dbDirty?'sb-warn':'sb-ok'}"></span><b>${n}</b> ${escHtml(uiT("gameCount",n).replace(/^\d+\s*/,""))} · <span class="${dbDirty?'sb-warn-text':'sb-ok-text'}">${escHtml(fileText)}</span>`;
+    ? `<span class="sb-dot sb-warn"></span><b>${n}</b> <span class="sb-long">${escHtml(uiT("gameCount",n).replace(/^\d+\s*/,""))}</span> · <span class="sb-warn-text">${escHtml(uiT("localWriteFailed"))}</span>`
+    : `<span class="sb-dot ${dbDirty?'sb-warn':'sb-ok'}"></span><b>${n}</b> <span class="sb-long">${escHtml(uiT("gameCount",n).replace(/^\d+\s*/,""))} · <span class="${dbDirty?'sb-warn-text':'sb-ok-text'}">${escHtml(fileText)}</span></span>`;
   const cloudText=!SB?uiT("cloudNotConfigured"):cloudStatus==="syncing"?uiT("syncing"):cloudStatus==="migration-required"?uiT("sqlMigrationRequired"):cloudStatus==="error"?uiT("offlineError"):pending?uiT("pendingCount",pending):cloudStatus==="synced"?uiT("synced"):uiT("idle");
-  const cloudBadge=!SB?"":cloudStatus==="syncing"?` · <span class="sb-warn-text">${escHtml(uiT("cloudSyncing"))}</span>`:cloudStatus==="migration-required"?` · <span class="sync-error">${escHtml(uiT("cloudMigration"))}</span>`:pending?` · <span class="sync-pending">${escHtml(uiT("cloudPending",pending))}</span>`:cloudStatus==="error"?` · <span class="sb-warn-text">${escHtml(uiT("cloudOffline"))}</span>`:` · <span class="sb-ok-text">${escHtml(uiT("cloudOnline"))}</span>`;
+  const cloudBadge=!SB?"":cloudStatus==="syncing"?` · <span class="sb-warn-text">${escHtml(uiT("cloudSyncing"))}</span>`:cloudStatus==="migration-required"?` · <span class="sync-error">${escHtml(uiT("cloudMigration"))}</span>`:pending?` · <span class="sync-pending">${escHtml(uiT("cloudPending",pending))}</span>`:cloudStatus==="error"?` · <span class="sb-warn-text">${escHtml(uiT("cloudOffline"))}</span>`:`<span class="sb-long"> · <span class="sb-ok-text">${escHtml(uiT("cloudOnline"))}</span></span>`;
   const saveLabel=fileHandle?uiT("save"):(FSA_SAVE?uiT("saveEllipsis"):uiT("saveFile"));
-  const space=currentSpace(),spaceBadge=space==="main"?` · <span class="sb-space">${escHtml(uiT("mainSpace"))}</span>`:` · <span class="sb-space">${escHtml(uiT("privateSpace"))}</span>`;
+  const space=currentSpace(),spaceBadge=space==="main"?` <span class="sb-long">· <span class="sb-space">${escHtml(uiT("mainSpace"))}</span></span>`:` <span class="sb-long">· <span class="sb-space">${escHtml(uiT("privateSpace"))}</span></span>`;
+  // The bar is redrawn on every sync, so keep an opened Details menu open.
+  const detailsOpen=!!bar.querySelector(".sb-details[open]");
+  const actionButtons=`${pending?`<button class="sb-btn sb-btn-accent" data-sb="retry">${escHtml(uiT("retrySync",pending))}</button>`:''}
+      <button class="sb-btn" data-sb="space">${escHtml(uiT("switchSpace"))}</button>
+      <button class="sb-btn" data-sb="load">${escHtml(uiT("loadDatabase"))}</button>
+      <button class="sb-btn ${dbDirty?'sb-btn-accent':''}" data-sb="save">💾 ${escHtml(saveLabel)}</button>`;
   bar.innerHTML=`<div class="sb-status">${headline}${cloudBadge}${spaceBadge}</div>
     <div class="sb-actions">
-      <details class="sb-details"><summary>${escHtml(uiT("details"))} ▾</summary><div class="sb-detail-pop">
+      <details class="sb-details"${detailsOpen?" open":""}><summary>${escHtml(uiT("details"))} ▾</summary><div class="sb-detail-pop">
         <div class="sb-detail-row"><span>${escHtml(uiT("localActiveGames"))}</span><b>${n}</b></div>
         <div class="sb-detail-row"><span>${escHtml(uiT("recoverableDeletions"))}</span><b>${deleted}</b></div>
         <div class="sb-detail-row"><span>${escHtml(uiT("pendingCloudChanges"))}</span><b>${pending}</b></div>
+        <div class="sb-detail-row"><span>Space</span><b>${escHtml(uiT(space==="main"?"mainSpace":"privateSpace"))}</b></div>
         <div class="sb-detail-row"><span>${escHtml(uiT("cloud"))}</span><b>${escHtml(cloudText)}</b></div>
         <div class="sb-detail-row"><span>${escHtml(uiT("backup"))}</span><b>${escHtml(fileText)}</b></div>
         <div class="sb-detail-row"><span>${escHtml(uiT("quarantinedImports"))}</span><b>${QUARANTINE.length}</b></div>
         <div style="margin-top:7px;opacity:.72">${escHtml(uiT("failedWritesNote"))}</div>
+        <div class="sb-pop-actions">${actionButtons}</div>
       </div></details>
-      ${pending?`<button class="sb-btn sb-btn-accent" id="sbRetry">${escHtml(uiT("retrySync",pending))}</button>`:''}
-      <button class="sb-btn" id="sbSpace">${escHtml(uiT("switchSpace"))}</button>
-      <button class="sb-btn" id="sbLoad">${escHtml(uiT("loadDatabase"))}</button>
-      <button class="sb-btn ${dbDirty?'sb-btn-accent':''}" id="sbSave">💾 ${escHtml(saveLabel)}</button>
+      ${actionButtons}
     </div>`;
-  const load=document.getElementById("sbLoad"),save=document.getElementById("sbSave"),sp=document.getElementById("sbSpace"),retry=document.getElementById("sbRetry");
-  if(load)load.onclick=onLoadClick;if(save)save.onclick=onSaveClick;if(sp)sp.onclick=onSwitchSpace;if(retry)retry.onclick=retryPendingSync;
+  const actions={load:onLoadClick,save:onSaveClick,space:onSwitchSpace,retry:retryPendingSync};
+  bar.querySelectorAll("[data-sb]").forEach(b=>b.onclick=()=>{const d=bar.querySelector(".sb-details");if(d)d.open=false;actions[b.dataset.sb]();});
 }
+document.addEventListener("click",e=>{const d=document.querySelector(".sb-details[open]");if(d&&!d.contains(e.target))d.open=false;});
+/* Lets focused fields and scroll targets stop below the sticky header. */
+(function(){
+  const top=document.getElementById("topbar");if(!top)return;
+  const measure=()=>document.documentElement.style.setProperty("--topbar-h",top.offsetHeight+"px");
+  measure();if(typeof ResizeObserver==="function")new ResizeObserver(measure).observe(top);
+})();
 
 /* Switch space: forget the remembered space on this device and reload so the
    gate re-prompts for a passphrase. Unsaved local changes are cached per-space,
@@ -4189,8 +4229,23 @@ function allBlobs(){ return sessionGames.map(gameToBlob).join("\n"); }
 
 function render(){
   const c=app(); if(!c) return;
+  const viewChanged=playLastView!=null&&playLastView!==view;playLastView=view;
   c.innerHTML = view==="setup"?renderSetup():view==="starting"?renderStarting():view==="play"?renderPlay():view==="final"?renderFinal():view==="tiebreak"?renderTiebreak():view==="results"?renderResults():renderHistory();
   bind();
+  markWideTables(c);
+  // A new step starts at its top, where the announcer and the target field are.
+  if(viewChanged||playScrollTop){playScrollTop=false;if(activeTab==="play")window.scrollTo({top:0,behavior:"instant"});}
+}
+let playLastView=null,playScrollTop=false;
+/* Tables wider than the screen say so and fade out at the right edge until the
+   last column is reached. */
+function markWideTables(root){
+  root.querySelectorAll(".scroll").forEach(el=>{
+    if(el.scrollWidth<=el.clientWidth+4)return;
+    const hint=document.createElement("p");hint.className="swipe-hint";hint.textContent="Swipe sideways for all players →";el.before(hint);
+    const mark=()=>el.classList.toggle("more-right",el.scrollLeft+el.clientWidth<el.scrollWidth-4);
+    mark();el.addEventListener("scroll",mark,{passive:true});
+  });
 }
 
 /* Inline "new player" create form + clash resolver, shown inside setup.
@@ -4736,7 +4791,7 @@ function renderPlay(){
         <span class="label">${esc(tr('roundHistory'))}</span>
         <button class="ghost" id="undoRound" style="padding:6px 12px;border-color:var(--lose);color:var(--lose)">${esc((LANG==='de'?`✎ Runde ${game.rounds.length} bearbeiten`:`✎ Edit round ${game.rounds.length}`))}</button></div>
       <p style="font-size:11px;opacity:.55;margin:6px 0 0">${esc(tr('editHint'))}</p>
-      <div class="scroll">${roundTableEditable(game.players,game.rounds,game.final)}</div></div>`:""}`;
+      ${roundTableEditable(game.players,game.rounds,game.final)}</div>`:""}`;
 }
 
 /* Round history for the PLAY view — same as roundTable but with an extra
@@ -4757,7 +4812,7 @@ function roundTableEditable(players,rounds,finalObj){
         <button class="ghost" data-delround="${ri}" style="padding:4px 10px;color:var(--lose)">${esc(tr('deleteBtn'))}</button>
       </span></div>`;
   }).join("");
-  return base+`<div style="margin-top:10px">${actions}</div>`;
+  return `<div class="scroll">${base}</div><div style="margin-top:10px">${actions}</div>`;
 }
 
 function standingsCard(){
@@ -4918,7 +4973,7 @@ function renderTiebreak(){
         <span class="label">${esc(tr('roundHistory'))}</span>
         <button class="ghost" id="undoFinal" style="padding:6px 12px;border-color:var(--lose);color:var(--lose)">${esc(tr('undoFinalRound'))}</button></div>
       <p style="font-size:11px;opacity:.55;margin:6px 0 0">${esc(tr('editHint'))}</p>
-      <div class="scroll">${roundTableEditable(game.players,game.rounds,game.final)}</div></div>`}`;
+      ${roundTableEditable(game.players,game.rounds,game.final)}</div>`}`;
 }
 
 /* V10.12 · Fast Finish -------------------------------------------------------
@@ -5214,7 +5269,8 @@ function bind(){
     all("[data-weight]").forEach(inp=>inp.oninput=e=>{game._draftWeights[+e.target.dataset.weight]=e.target.value;patchPlay();});
     all("[data-firsttarget]").forEach(inp=>inp.oninput=e=>{if(!Array.isArray(game._draftFirstTargets))game._draftFirstTargets=Array(game.players.length).fill("");game._draftFirstTargets[+e.target.dataset.firsttarget]=e.target.value;patchPlay();});
     if($("targetW"))$("targetW").oninput=e=>{game._draftTarget=e.target.value;patchPlay();};
-    $("finish").onclick=()=>{const pv=previewRound();if(!pv||!pv.ready)return;
+    $("finish").onclick=()=>{const pv=previewRound();if(!pv)return;if(!pv.ready){showMissingRoundInputs(pv);return;}
+      playScrollTop=true;
       const round={target:pv.target,weights:pv.weights,devs:pv.devs,loserIdx:pv.loserIdx,horses:pv.horses,lightningTo:pv.lightningTo,tied:pv.tied||null,resolvesTie:pv.resolvesTie!=null?pv.resolvesTie:null,
         resolvesTieCount:pv.resolvesTieCount||0,tieAwards:Array.isArray(pv.tieAwards)?cloneJson(pv.tieAwards):[],pendingTies:pv.pendingTies||null,pendingTieDebts:Array.isArray(pv.pendingTieDebts)?cloneJson(pv.pendingTieDebts):[],manualLightnings:consumePendingManualLightnings(),
         ...(pv.perTargets?{perTargets:pv.perTargets.slice()}:{}),...(pv.active&&pv.active.some(a=>!a)?{active:pv.active.slice()}:{}),announcerIdx:announcerForRound(game.rounds.length,game.rounds)};
@@ -5229,8 +5285,8 @@ function bind(){
     all("[data-light]").forEach(b=>b.onclick=e=>{changeManualLightning(+e.currentTarget.dataset.light,1);saveSession();render();});
     all("[data-lmin]").forEach(b=>b.onclick=e=>{changeManualLightning(+e.currentTarget.dataset.lmin,-1);saveSession();render();});
     // round edit / undo / delete (mis-entry recovery)
-    if($("undoRound"))$("undoRound").onclick=()=>{ if(!game.rounds.length) return; editRound(game.rounds.length-1); render(); };
-    all("[data-editround]").forEach(b=>b.onclick=e=>{ editRound(+e.currentTarget.dataset.editround); render(); });
+    if($("undoRound"))$("undoRound").onclick=()=>{ if(!game.rounds.length) return; editRound(game.rounds.length-1); playScrollTop=true; render(); };
+    all("[data-editround]").forEach(b=>b.onclick=e=>{ editRound(+e.currentTarget.dataset.editround); playScrollTop=true; render(); });
     all("[data-delround]").forEach(b=>b.onclick=e=>{ const ri=+e.currentTarget.dataset.delround;
       { const msg=tr("deleteRoundAsk",ri+1); const go=()=>{ deleteRound(ri); render(); }; if(window.__beerscale_confirm)window.__beerscale_confirm(msg,go,{title:tr("deleteRoundAsk",ri+1)?'Delete round':'Delete round',confirmLabel:'Delete',danger:true});else if(confirm(msg))go(); } });
   }
@@ -5363,7 +5419,19 @@ function commitGameToDB(g){
   window.__beerscale_dbChanged && window.__beerscale_dbChanged();
 }
 
+/* "Finish round" with gaps: name them, mark the fields and jump to the first. */
+function showMissingRoundInputs(pv){
+  const names=[],fields=[];
+  const need=(el,name)=>{if(!el)return;const bad=!validWeight(parseNum(el.value));el.classList.toggle("missing",bad);if(bad){fields.push(el);if(!names.includes(name))names.push(name);}};
+  need(document.getElementById("targetW"),"target");
+  game.players.forEach((p,i)=>{for(const key of ["firsttarget","weight"])need(app().querySelector(`[data-${key}="${i}"]`),p);});
+  const line=document.getElementById("warnLine");
+  const msg=names.length?`Still missing or invalid: ${names.join(", ")}`:(pv&&pv.warnMsg)||"Check the values of this round.";
+  if(line)line.innerHTML=`<p role="alert" style="margin-top:12px;font-size:13px;color:var(--foam);background:rgba(199,82,42,.28);border:1px solid var(--lose);padding:8px 10px;border-radius:8px">⚠ ${esc(msg)}</p>`;
+  if(fields.length)fields[0].focus();else if(line)line.scrollIntoView({block:"center"});
+}
 function patchPlay(){
+  app().querySelectorAll("input.missing").forEach(el=>{if(validWeight(parseNum(el.value)))el.classList.remove("missing");});
   const pv=previewRound();
   const mm=!!game.mixedMode;
   const firstMixed=mm&&game.rounds.length===0;
@@ -6676,7 +6744,7 @@ const A = (function(){
     const T_gWon=numericTiers(gameEpisodes(x=>x.won),x=>x.v,'max',0),T_gLost=numericTiers(gameEpisodes(x=>x.lost),x=>x.v,'max',0),T_gNotLost=numericTiers(gameEpisodes(x=>!x.lost),x=>x.v,'max',0),T_gNotWon=numericTiers(gameEpisodes(x=>!x.won),x=>x.v,'max',0);
     const gWon=extremaFrom(T_gWon),gLost=extremaFrom(T_gLost),gNotLost=extremaFrom(T_gNotLost),gNotWon=extremaFrom(T_gNotWon);
     return {fame:[
-      sharp.length&&mk('sharpest_round','🎯 Sharpest pour',sharp,T_sharp[0].display,'g off',`${names(sharp)} · ${T_sharp[0].display}g off`,T_sharp),
+      sharp.length&&mk('sharpest_round','🎯 Sharpest Sip',sharp,T_sharp[0].display,'g off',`${names(sharp)} · ${T_sharp[0].display}g off`,T_sharp),
       best.length&&mk('best_game_avg','🧊 Coolest game',best,best[0].v.toFixed(2),'g avg',`${names(best)} averaged ${best[0].v.toFixed(2)}g`,T_best),
       lowWin.length&&mk('lowest_winning_score','👑 Lowest winning score',lowWin,lowWin[0].standingDisplay,'',`${names(lowWin)} won on ${lowWin[0].standingDisplay}`,T_lowWin),
       margin.length&&mk('largest_winning_margin','📏 Largest winning margin',margin,margin[0].gapDisplay,'',`${names(margin)} won by ${margin[0].gapDisplay}`,T_margin),
@@ -6686,7 +6754,7 @@ const A = (function(){
       gWon.length&&mk('games_won_row','🏆 Most games won in a row',gWon,gWon[0].v,'games',`${names(gWon)} · ${gWon[0].v} games won straight`,T_gWon),
       gNotLost.length&&mk('games_not_lost_row','🧱 Most games without a loss in a row',gNotLost,gNotLost[0].v,'games',`${names(gNotLost)} · ${gNotLost[0].v} games without a loss`,T_gNotLost)
     ].filter(Boolean),shame:[
-      blow.length&&mk('biggest_blowout','💥 Biggest blowout',blow,T_blow[0].display,'g off',`${names(blow)} · ${T_blow[0].display}g off`,T_blow),
+      blow.length&&mk('biggest_blowout','💥 Biggest Deviation',blow,T_blow[0].display,'g off',`${names(blow)} · ${T_blow[0].display}g off`,T_blow),
       worst.length&&mk('worst_game_avg','🥴 Roughest game',worst,worst[0].v.toFixed(2),'g avg',`${names(worst)} averaged ${worst[0].v.toFixed(2)}g`,T_worst),
       lm.length&&mk('loss_margin','📏 Biggest margin of loss',lm,lm[0].gapDisplay,'',`${names(lm)} lost by ${lm[0].gapDisplay}`,T_lm),
       pl.length&&mk('pts_in_loss','🧱 Highest points in a loss',pl,pl[0].standingDisplay,'',`${names(pl)} lost on ${pl[0].standingDisplay}`,T_pl),
@@ -8670,7 +8738,9 @@ const RPT = (function(){
     const qualified=items.filter(item=>item.row),omitted=items.filter(item=>!item.row);
     const metricPaths=[['Early game',r=>r.phase.early],['Mid game',r=>r.phase.mid],['Late game',r=>r.phase.late],['Small sips',r=>r.sip.small],['Medium sips',r=>r.sip.medium],['Large sips',r=>r.sip.large],['Consistency',r=>r.consistency],['Opening Round',r=>r.edges.first],['Final Round',r=>r.edges.final]];
     const extremeByMetric=new Map();
-    for(const [label,get] of metricPaths){const eligible=qualified.map(x=>({name:x.name,c:get(x.row)})).filter(x=>x.c&&x.c.v!=null);if(eligible.length>=2){const sorted=eligible.slice().sort((a,b)=>a.c.v-b.c.v);extremeByMetric.set(label,{best:sorted[0].name,worst:sorted[sorted.length-1].name});}}
+    for(const [label,get] of metricPaths){const eligible=qualified.map(x=>({name:x.name,c:get(x.row)})).filter(x=>x.c&&x.c.v!=null&&x.c.verdict!=='insufficient');if(eligible.length>=2){const sorted=eligible.slice().sort((a,b)=>a.c.v-b.c.v);extremeByMetric.set(label,{best:sorted[0].name,worst:sorted[sorted.length-1].name});}}
+    // Phones start with the takeaways only; a tap opens a player's nine values.
+    const narrow=window.matchMedia('(max-width:700px)').matches;
     const cardHtml=qualified.map(item=>{
       const r=item.row;
       // pick the single most useful takeaway to headline the card
@@ -8692,21 +8762,21 @@ const RPT = (function(){
         : (worst&&worst.c.verdict==='worse')
           ? (de?`Größtes Verbesserungspotenzial: ${metricLabel(worst)} — ${n1(Math.abs(worst.c.gap))} g schlechter als das Feld`:`Most room in ${metricLabel(worst)} — ${Math.abs(worst.c.gap).toFixed(1)}g behind the selected field`)
           : (de?'Entspricht in allen Bereichen dem Feld':'Tracks the field across the board');
-      return `<div class="p4-improve-card">
+      return `<details class="p4-improve-card"${narrow?'':' open'}><summary>
         <div class="imp-head"><div class="p4-cal-name">${escHtml(r.name)}</div><span class="imp-n">${r.nRounds} ${de?'Runden':'rounds'}</span></div>
         <div class="imp-headline">${headline}</div>
-        <div class="imp-extremes">${metricPaths.map(([label])=>{const ex=extremeByMetric.get(label);if(!ex)return'';const tags=[];if(ex.best===r.name)tags.push(`<span class="imp-extreme best">🥇 Strongest · ${label}</span>`);if(ex.worst===r.name)tags.push(`<span class="imp-extreme worst">▼ Weakest · ${label}</span>`);return tags.join('');}).join('')}</div>
+        <div class="imp-extremes">${metricPaths.map(([label])=>{const ex=extremeByMetric.get(label);if(!ex)return'';const tags=[];if(ex.best===r.name)tags.push(`<span class="imp-extreme best">🥇 Strongest · ${label}</span>`);if(ex.worst===r.name)tags.push(`<span class="imp-extreme worst">▼ Weakest · ${label}</span>`);return tags.join('');}).join('')}</div></summary>
         <div class="imp-group"><div class="imp-group-lbl">${de?'Spielphase':'Game phase'}</div>${line(de?'Anfang':'Early',r.phase.early)}${line(de?'Mitte':'Mid',r.phase.mid)}${line(de?'Endphase':'Late',r.phase.late)}</div>
         <div class="imp-group"><div class="imp-group-lbl">${de?'Schluckgröße':'Sip size'}${r.sip.cut!=null?` <span class="imp-cut">${de?'Grenze bei':'split at'} ${r.sip.cut.toFixed(0)}g</span>`:''}</div>${line(de?'Kleine Schlücke':'Small sips',r.sip.small)}${line(de?'Mittlere Schlücke':'Medium sips',r.sip.medium)}${line(de?'Große Schlücke':'Large sips',r.sip.large)}</div>
         <div class="imp-group"><div class="imp-group-lbl">${de?'Konstanz und Spezialfälle':'Consistency &amp; edges'}</div>${line(de?'Streuung (Std.-Abw.)':'Spread (std)',r.consistency)}${line(de?'Auftaktrunde':'Opening Round',r.edges.first)}${line(de?'Finalrunde':'Final Round',r.edges.final)}</div>
-      </div>`;
+      </details>`;
     }).join('');
     const omittedNames=omitted.map(x=>x.name);
     const omittedNote=omittedNames.length
       ? `<div class="p4-improve-omitted"><b>${de?'Zu wenige Daten für Verbesserung':'Players with too little data for Improvement'}:</b> ${escHtml(formatPlayerList(omittedNames))}. ${de?'Mindestens zehn normale Runden sind erforderlich.':'At least ten numbered rounds are required.'}</div>`
       : '';
     host.innerHTML=cardHtml+omittedNote;
-    host.querySelectorAll('.p4-cal-name').forEach(el=>{ el.style.cursor='pointer'; el.onclick=()=>DRAWER.open(el.textContent); });
+    host.querySelectorAll('.p4-cal-name').forEach(el=>{ el.style.cursor='pointer'; el.onclick=e=>{e.preventDefault();DRAWER.open(el.textContent);}; });
   }
   function renderRatings(){
     const host=$('#ratings');if(!host)return;const keep=displayedNameSet(),by={};
@@ -9993,7 +10063,7 @@ const DRAWER = (function(){
     const bestMargin=strongest(winMargins),worstMargin=strongest(lossMargins);
     const rec=(label,value,unit,detail)=>`<div class="personal-rec"><div><div class="personal-rec-label">${label}</div><div class="personal-rec-detail">${detail||'—'}</div></div><div class="personal-rec-value">${value==null?'—':value}<small>${unit||''}</small></div></div>`;
     const fame=[
-      rec('🎯 Sharpest pour',bestRound?fmtN(bestRound.d,1):'—','g off',bestRound?link(bestRound.g):'No numbered-round game available.'),
+      rec('🎯 Sharpest Sip',bestRound?fmtN(bestRound.d,1):'—','g off',bestRound?link(bestRound.g):'No numbered-round game available.'),
       rec('🧊 Coolest game',bestGame?fmtN(bestGame.avg,2):'—','g avg',bestGame?link(bestGame.g):'No numbered-round game available.'),
       rec('👑 Lowest winning score',lowWin?standing(lowWin):'—','',lowWin?link(lowWin.g):'No resolved win yet.'),
       rec('📏 Largest winning margin',bestMargin?bestMargin.v:'—','',bestMargin?link(bestMargin.g):'No resolved win yet.'),
@@ -10004,7 +10074,7 @@ const DRAWER = (function(){
       rec('🧱 Most games without a loss in a row',gs.maxNotLoss||'—','games','Participated games only.')
     ].join('');
     const shame=[
-      rec('💥 Biggest blowout',worstRound?fmtN(worstRound.d,1):'—','g off',worstRound?link(worstRound.g):'No numbered-round game available.'),
+      rec('💥 Biggest Deviation',worstRound?fmtN(worstRound.d,1):'—','g off',worstRound?link(worstRound.g):'No numbered-round game available.'),
       rec('🥴 Roughest game',worstGame?fmtN(worstGame.avg,2):'—','g avg',worstGame?link(worstGame.g):'No numbered-round game available.'),
       rec('📏 Biggest margin of loss',worstMargin?worstMargin.v:'—','',worstMargin?link(worstMargin.g):'No resolved loss yet.'),
       rec('🧱 Highest points in a loss',highLoss?standing(highLoss):'—','',highLoss?link(highLoss.g):'No resolved loss yet.'),
@@ -10464,7 +10534,7 @@ const DBTAB = (function(){
     }
     const scopeLabel = scope==='session'?(sessionDate?('session '+sessionDate):'this session'):(scope==='lastgame'?'the last game':(scope==='group'?(activeGroupName||'group'):'all stored games'));
     const playersBlock = `
-      <section><div class="sec-head"><span class="sec-no">01</span><h2>Players</h2></div>
+      <section data-section="players"${window.matchMedia('(max-width:700px)').matches?' data-lazy-heavy="1"':''}><div class="sec-head"><span class="sec-no">01</span><h2>Players</h2><span class="hint">${res.pooled.length} ranked</span></div>
         <p class="sec-desc">Ranked across ${scopeLabel} using ${getResultMode()==='recalc'?'the recalculated selected field':'official recorded results for the displayed players'}. Tap for the full breakdown.</p>
         <div class="rank" id="db-rank"></div>
         <details class="more-analytics" id="db-metric-wrap" style="margin-top:20px">
@@ -11082,7 +11152,7 @@ const HONOURS = (function(){
     const header=`
       <div class="eyebrow">Scaling · Honours</div>
       <h1>Hall of Fame<br>&amp; Shame<span class="sub">records · streaks · rivalries</span></h1>
-      <p class="tagline">The extremes and the sequences — who set the sharpest pour, who's on a heater, who owns whom. Records shrug off small sample sizes: an extreme is one moment, not an average.</p>
+      <p class="tagline">The extremes and the sequences — who set the sharpest sip, who's on a heater, who owns whom. Records shrug off small sample sizes: an extreme is one moment, not an average.</p>
       <div style="margin:22px 0 4px"><div id="hon-scope"></div><div class="hint" id="hon-meta" style="margin-top:8px"></div></div>
       <div id="hon-filter"></div>`;
     if(!games.length){
@@ -11181,9 +11251,9 @@ const HONOURS = (function(){
     const by=new Map();
     for(const h of sharp.holders){const name=String(h.name||'');if(!name)continue;let x=by.get(name);if(!x){x={name,count:0,games:new Map()};by.set(name,x);}x.count++;const gid=String(h.gid||'');if(gid&&!x.games.has(gid))x.games.set(gid,h.when||gid);}
     const rows=[...by.values()].sort((a,b)=>b.count-a.count||a.name.localeCompare(b.name));if(!rows.length)return '';
-    const row=(x,pos)=>{const games=[...x.games],links=games.slice(0,10).map(([gid,label])=>`<span class="game-link" data-game="${esc(gid)}" title="Open this game in the Database">${esc(label)}</span>`).join(' · '),extra=Math.max(0,games.length-10);return `<div class="sharp-rank-row"><div class="sharp-rank-pos">${pos}</div><div class="sharp-rank-main"><span class="player-link sharp-rank-name" data-player="${esc(x.name)}">${esc(x.name)}</span>${games.length?`<details class="sharp-rank-games"><summary>Games · ${games.length}</summary>${links}${extra?` · +${extra} more`:''}</details>`:''}</div><div class="sharp-rank-count"><b>${x.count}</b><small>${x.count===1?'pour':'pours'}</small></div></div>`;};
+    const row=(x,pos)=>{const games=[...x.games],links=games.slice(0,10).map(([gid,label])=>`<span class="game-link" data-game="${esc(gid)}" title="Open this game in the Database">${esc(label)}</span>`).join(' · '),extra=Math.max(0,games.length-10);return `<div class="sharp-rank-row"><div class="sharp-rank-pos">${pos}</div><div class="sharp-rank-main"><span class="player-link sharp-rank-name" data-player="${esc(x.name)}">${esc(x.name)}</span>${games.length?`<details class="sharp-rank-games"><summary>Games · ${games.length}</summary>${links}${extra?` · +${extra} more`:''}</details>`:''}</div><div class="sharp-rank-count"><b>${x.count}</b><small>${x.count===1?'sip':'sips'}</small></div></div>`;};
     const shown=rows.slice(0,3).map((x,i)=>row(x,i+1)).join(''),moreRows=rows.slice(3,10),more=moreRows.length?`<details class="sharp-rank-more"><summary>Show Top 10${rows.length>10?` · +${rows.length-10} outside top 10`:''}</summary>${moreRows.map((x,i)=>row(x,i+4)).join('')}</details>`:'';
-    return `<div class="sharp-rank-card"><div class="sharp-rank-head"><div><b>🎯 Sharpest Pour</b><span>${esc(String(sharp.value))}${sharp.unit?` ${esc(sharp.unit)}`:''}</span></div><small>Players ranked by number of record-matching dead-centre pours</small></div>${shown}${more}</div>`;
+    return `<div class="sharp-rank-card"><div class="sharp-rank-head"><div><b>🎯 Sharpest Sip</b><span>${esc(String(sharp.value))}${sharp.unit?` ${esc(sharp.unit)}`:''}</span></div><small>Players ranked by number of record-matching dead-centre sips</small></div>${shown}${more}</div>`;
   }
 
   function renderRecords(games){
@@ -13703,7 +13773,7 @@ window.BeerScaleChangelog["V10.8.9"]={
     return {pass:checks.every(x=>x.pass),checks};
   };
 })();
-</script>\n
+</script>
 <script id="beerscale-v1151-skip-round-audit">
 (function(){
   'use strict';
