@@ -2160,9 +2160,10 @@ BeerScale.EntrySource=EntrySource;
 
 /* Connection + decoding. Knows nothing about games. */
 BeerScale.Scale=(function(){
-  const SERVICE=0xffb0,NOTIFY=0xffb2,STALE_MS=3000;
+  /* Full 128-bit UUIDs: Bluefy rejects the short numeric form with a bare "2" and never opens its device list. */
+  const uuid=x=>`0000${x}-0000-1000-8000-00805f9b34fb`,SERVICE=uuid("ffb0"),NOTIFY=uuid("ffb2"),STALE_MS=3000;
   const st={status:"off",grams:null,stable:false,at:0,problem:null};
-  let device=null,busy=null,audio=null,lock=null,tries=0,wanted=false,timer=null;
+  let step="",device=null,busy=null,audio=null,lock=null,tries=0,wanted=false,timer=null;
   const subs=new Set(),emit=()=>subs.forEach(f=>{try{f(st);}catch(e){console.error("[Scaling] scale listener",e);}});
   const supported=()=>typeof navigator!=="undefined"&&!!navigator.bluetooth;
   /* HUAJUN frame: AC 05 00 hi lo unit/sign CA|CE ?? */
@@ -2185,7 +2186,11 @@ BeerScale.Scale=(function(){
   const onFrame=e=>frame(e.target.value);
   async function keepAwake(){try{if(navigator.wakeLock&&!document.hidden)lock=await navigator.wakeLock.request("screen");}catch(_){}}
   async function open(){
-    const gatt=await device.gatt.connect(),svc=await gatt.getPrimaryService(SERVICE),ch=await svc.getCharacteristic(NOTIFY);
+    step="connect";const gatt=await device.gatt.connect();
+    await new Promise(r=>setTimeout(r,300));/* iOS needs a moment before the services can be read */
+    step="service";const svc=await gatt.getPrimaryService(SERVICE);
+    step="characteristic";const ch=await svc.getCharacteristic(NOTIFY);
+    step="notifications";
     ch.removeEventListener("characteristicvaluechanged",onFrame);ch.addEventListener("characteristicvaluechanged",onFrame);
     await ch.startNotifications();
     if(!wanted){try{device.gatt.disconnect();}catch(_){}return;}
@@ -2195,9 +2200,9 @@ BeerScale.Scale=(function(){
   function wakeAudio(){try{const AC=window.AudioContext||window.webkitAudioContext;if(AC){audio=audio||new AC();if(audio.resume)audio.resume();}}catch(_){}}
   /* Simulated scale for trying the flow without hardware. Pull request previews
      and local copies only; it feeds the same byte frames as the real scale. */
-  let simTimer=null,simGrams=0;
+  let simTimer=null,simLift=null,simGrams=0;
   const simAllowed=()=>typeof location!=="undefined"&&(/^pr-\d+\./.test(location.hostname)||["localhost","127.0.0.1"].includes(location.hostname));
-  function stopSim(){clearInterval(simTimer);simTimer=null;simGrams=0;st.sim=false;}
+  function stopSim(){clearInterval(simTimer);clearTimeout(simLift);simTimer=null;simGrams=0;st.sim=false;}
   function simulate(){
     if(!simAllowed())return false;
     disconnect();wakeAudio();st.sim=true;st.problem=null;st.at=Date.now();set("connected");let prev=0;
@@ -2215,7 +2220,7 @@ BeerScale.Scale=(function(){
     wakeAudio();
     clearTimeout(timer);wanted=true;tries=0;st.problem=null;
     busy=(async()=>{
-      const prev=st.status;let picking=false;st.error="";
+      const prev=st.status;let picking=false;step="device list";st.error="";
       try{
         if(forget||!device){
           picking=true;
@@ -2227,7 +2232,7 @@ BeerScale.Scale=(function(){
         set("connecting");await open();return true;
       }catch(e){
         /* Closing the device list is not a failure. Bluefy may report it under another name than Chrome's NotFoundError. */
-        st.error=[e&&e.name,e&&e.message].filter(Boolean).join(": ").slice(0,120)||String(e||"");
+        st.error=step+": "+([e&&e.name,e&&e.message].filter(Boolean).join(": ").slice(0,120)||String(e==null?"":e));
         if(picking){if(!device)wanted=false;set(prev==="connected"?"connected":device?"lost":"nopick");return false;}
         console.warn("[Scaling] scale connection failed",e);const d=device;device=null;wanted=false;
         try{d&&d.gatt.disconnect();}catch(_){}
@@ -2243,7 +2248,7 @@ BeerScale.Scale=(function(){
   }
   if(typeof document!=="undefined")document.addEventListener("visibilitychange",()=>{if(!document.hidden&&st.status==="connected")keepAwake();});
   if(typeof setInterval==="function"&&typeof window!=="undefined")setInterval(()=>{if(st.status==="connected"&&st.grams!=null&&Date.now()-st.at>STALE_MS){st.grams=null;st.stable=false;emit();}},1000);
-  return {state:st,supported,connect,disconnect,beep,simAllowed,simulate,simPut:g=>{simGrams=Math.max(0,Number(g)||0);},subscribe:f=>{subs.add(f);return()=>subs.delete(f);},decode,_frame:frame};
+  return {state:st,supported,connect,disconnect,beep,simAllowed,simulate,simPut:g=>{simGrams=Math.max(0,Number(g)||0);clearTimeout(simLift);if(simGrams)simLift=setTimeout(()=>{simGrams=0;},2500);},simCounted(){if(st.sim){clearTimeout(simLift);simLift=setTimeout(()=>{simGrams=0;},400);}},subscribe:f=>{subs.add(f);return()=>subs.delete(f);},decode,_frame:frame};
 })();
 
 /* Capture logic: one glass at a time, first steady reading counts.
@@ -5686,7 +5691,7 @@ function scaleStore(slot,grams){
     const prev=lastWeightOf(i);
     if(prev!=null&&grams>Number(prev)+1)scaleNote=who+" "+scT("⚠ Heavier than before. Wrong glass?","⚠ Schwerer als vorher. Falsches Glas?");
   }
-  BeerScale.Scale.beep();scalePatch();scaleDecorate();
+  BeerScale.Scale.simCounted();BeerScale.Scale.beep();scalePatch();scaleDecorate();
 }
 function scaleOnReading(s){
   if(!scaleOn()||!document.getElementById("scalePanel"))return;

@@ -10,7 +10,10 @@ module.exports = async function scaleTests(check) {
   const device = Object.assign(new w.EventTarget(), { gatt: {
     connect: async () => ({ getPrimaryService: async () => ({ getCharacteristic: async () => channel }) }), disconnect() {},
   } });
-  Object.defineProperty(w.navigator, 'bluetooth', { value: { requestDevice: async () => device }, configurable: true });
+  // Bluefy rejects the whole request with the number 2 unless every UUID is written in full.
+  const full = u => /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/.test(u);
+  const requestDevice = async o => { if (!(o.optionalServices || []).every(full)) throw 2; return device; };
+  Object.defineProperty(w.navigator, 'bluetooth', { value: { requestDevice }, configurable: true });
   let last = 0;
   const timer = setInterval(() => {
     const v = new DataView(new ArrayBuffer(8));
@@ -30,11 +33,13 @@ module.exports = async function scaleTests(check) {
   for (const n of ['A', 'B', 'C']) { click('#newP'); type('#newPName', n); click('#newPAdd'); }
   click('#entryScale');
   const pick = w.navigator.bluetooth.requestDevice;
-  w.navigator.bluetooth.requestDevice = async () => { throw new Error('User cancelled'); };
+  w.navigator.bluetooth.requestDevice = async () => { throw 2; };
   click('#scaleConnect'); await sleep(100);
   check('Closing the device list is not shown as a failed connection', /^No scale selected/.test($('#scaleMsg').textContent), $('#scaleMsg').textContent);
   w.navigator.bluetooth.requestDevice = pick;
-  click('#scaleConnect'); await sleep(200); click('#start');
+  click('#scaleConnect'); await sleep(700);
+  check('The scale connects with full service IDs', w.BeerScale.Scale.state.status === 'connected', w.BeerScale.Scale.state.error);
+  click('#start');
   click('#sname-2'); await weigh(500); await weigh(520); await weigh(490);
   check('Automatic start weights', values('sweight') === '520,490,500', values('sweight'));
   click('#toRound1');
