@@ -28,7 +28,13 @@ module.exports = async function scaleTests(check) {
   check('The simulated scale is off outside previews', w.BeerScale.Scale.simAllowed() === false && w.BeerScale.Scale.simulate() === false);
   [...doc.querySelectorAll('#app button')].find(b => /Standard/.test(b.textContent)).click();
   for (const n of ['A', 'B', 'C']) { click('#newP'); type('#newPName', n); click('#newPAdd'); }
-  click('#entryScale'); click('#scaleConnect'); await sleep(200); click('#start');
+  click('#entryScale');
+  const pick = w.navigator.bluetooth.requestDevice;
+  w.navigator.bluetooth.requestDevice = async () => { throw new Error('User cancelled'); };
+  click('#scaleConnect'); await sleep(100);
+  check('Closing the device list is not shown as a failed connection', /^No scale selected/.test($('#scaleMsg').textContent), $('#scaleMsg').textContent);
+  w.navigator.bluetooth.requestDevice = pick;
+  click('#scaleConnect'); await sleep(200); click('#start');
   click('#sname-2'); await weigh(500); await weigh(520); await weigh(490);
   check('Automatic start weights', values('sweight') === '520,490,500', values('sweight'));
   click('#toRound1');

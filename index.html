@@ -2215,16 +2215,20 @@ BeerScale.Scale=(function(){
     wakeAudio();
     clearTimeout(timer);wanted=true;tries=0;st.problem=null;
     busy=(async()=>{
-      const prev=st.status;
+      const prev=st.status;let picking=false;st.error="";
       try{
         if(forget||!device){
+          picking=true;
           const d=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:[SERVICE]});
+          picking=false;
           if(device&&device!==d){try{device.removeEventListener("gattserverdisconnected",lost);device.gatt.disconnect();}catch(_){}}
           device=d;device.removeEventListener("gattserverdisconnected",lost);device.addEventListener("gattserverdisconnected",lost);
         }
         set("connecting");await open();return true;
       }catch(e){
-        if(e&&e.name==="NotFoundError"&&st.status!=="connecting"){if(!device)wanted=false;set(prev==="connected"?"connected":device?"lost":"off");return false;}
+        /* Closing the device list is not a failure. Bluefy may report it under another name than Chrome's NotFoundError. */
+        st.error=[e&&e.name,e&&e.message].filter(Boolean).join(": ").slice(0,120)||String(e||"");
+        if(picking){if(!device)wanted=false;set(prev==="connected"?"connected":device?"lost":"nopick");return false;}
         console.warn("[Scaling] scale connection failed",e);const d=device;device=null;wanted=false;
         try{d&&d.gatt.disconnect();}catch(_){}
         set("failed");return false;
@@ -5701,7 +5705,9 @@ function scaleMessage(){
   if(scaleOrdering)return{t:scT(`Tap the names in weigh-in order (${scaleOrdering.length} of ${game.players.length}).`,`Tippe die Namen in Wiege-Reihenfolge an (${scaleOrdering.length} von ${game.players.length}).`)};
   if(!s.sim&&!BeerScale.Scale.supported())return{bad:1,t:scT("This browser can't use Bluetooth. On an iPhone, open Scaling in the free Bluefy app. You can type weights in the meantime.","Dieser Browser kann kein Bluetooth. Öffne Scaling am iPhone in der kostenlosen App Bluefy. Bis dahin kannst du Gewichte eintippen.")};
   if(s.status==="connecting")return{t:scT("Connecting…","Verbinde…")};
-  if(s.status==="failed")return{bad:1,t:scT("Couldn't connect. Switch the scale on, close its own app and try again.","Verbindung fehlgeschlagen. Waage einschalten, ihre eigene App schließen und erneut versuchen.")};
+  const why=s.error&&BeerScale.Scale.simAllowed()?` [${s.error}]`:"";/* technical detail on previews only */
+  if(s.status==="nopick")return{t:scT("No scale selected. Switch it on, tap Connect scale and pick it from the list.","Keine Waage ausgewählt. Einschalten, verbinden und in der Liste auswählen.")+why};
+  if(s.status==="failed")return{bad:1,t:scT("Couldn't connect. Switch the scale on, close its own app and try again.","Verbindung fehlgeschlagen. Waage einschalten, ihre eigene App schließen und erneut versuchen.")+why};
   if(s.status==="lost")return{bad:1,t:scT("Connection lost. Reconnecting… You can also type weights.","Verbindung verloren. Verbinde neu… Du kannst auch tippen.")};
   if(s.status!=="connected")return{t:scT("Switch the scale on, then connect.","Waage einschalten, dann verbinden.")};
   if(s.problem==="unit")return{bad:1,t:scT("Set the scale to grams (UNIT button).","Stelle die Waage auf Gramm (Taste UNIT).")};
