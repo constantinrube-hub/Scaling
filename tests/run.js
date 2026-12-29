@@ -4,7 +4,7 @@
 const fs = require('fs'), os = require('os'), path = require('path');
 const { execFileSync } = require('child_process');
 const { boot, html, sleep } = require('./app');
-const syncTests = require('./sync');
+const syncTests = require('./sync'), scaleTests = require('./scale');
 
 const games = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/games.json'), 'utf8'));
 const expectedFile = path.join(__dirname, 'fixtures/expected.json');
@@ -90,6 +90,7 @@ function syntax() {
   check('A complete round is still recorded', !!doc.querySelector('#undoRound'));
 
   await syncTests(check, games);
+  await scaleTests(check);
 
   console.log(failed ? `\n${failed} check(s) failed` : '\nAll checks passed');
   process.exit(failed ? 1 : 0);

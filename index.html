@@ -195,12 +195,30 @@ body.theme-cream .sb-btn-accent{background:var(--c-amber);color:#fff;border-colo
 #play-root .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
 /* Final-round entry rows: single line at every iPhone width, no reflow. */
 #play-root .frow{flex-wrap:nowrap}
+#play-root .scale-panel{margin:12px 0;padding:12px;border:1px solid var(--accent);border-radius:12px;background:var(--dark);color:var(--foam);display:grid;gap:8px}
+#play-root .scale-panel #scaleGrams{font:700 24px system-ui;white-space:nowrap;flex:0 0 auto;min-width:92px;font-variant-numeric:tabular-nums}
+#play-root .scale-panel #scaleMsg{flex:1 1 0;min-width:0;font:600 14px/1.35 system-ui}
+#play-root .scale-panel #scaleNote{font:13px/1.35 system-ui;opacity:.85}
+#play-root .scale-panel #scaleNote:empty{display:none}
+#play-root .scale-final .frow{flex-wrap:wrap}
+#play-root .scale-final .frow-name{flex:1 0 100%}
+#play-root .scale-final .frow-head .frow-name{display:none}
+#play-root .scale-final .frow-head .scale-gap{flex:0 0 40px}
+#play-root .scale-panel #scaleOrder{font:13px/1.4 system-ui;opacity:.85}
+#play-root .scale-panel input{flex:1 1 90px;min-width:0;width:90px}
+#play-root [data-order]::before{content:attr(data-order) ". ";color:var(--accent);font-weight:700}
+#play-root .scale-final .frow .frow-in{flex:1 1 60px;width:60px}
+#play-root .scale-final .frow-dev{min-width:44px;text-align:right}
+#play-root .scale-again{flex:0 0 40px;padding:0;width:40px;min-width:40px;min-height:44px;font-size:18px}
 #play-root .frow-name{flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 #play-root .frow .frow-in{flex:0 0 68px;width:68px;padding:10px 6px;text-align:center}
 #play-root .frow .frow-in-wide{flex:0 0 92px;width:92px}
-#play-root .frow-dev{flex:0 0 auto;margin-left:auto;font-size:13px;font-family:system-ui;white-space:nowrap;font-variant-numeric:tabular-nums}
+#play-root .frow-dev{flex:0 0 auto;min-width:44px;text-align:right;margin-left:auto;font-size:13px;font-family:system-ui;white-space:nowrap;font-variant-numeric:tabular-nums}
 /* Placeholders are the one thing that cannot fit 68px: shrink only the hint,
    never the value (which stays 16px so iOS does not zoom on focus). */
+#play-root .frow-head{margin-top:14px;padding:0 10px;border:1px solid transparent;font:600 11px/1.2 system-ui;color:var(--accent)}
+#play-root .frow-head .frow-in{padding:0}
+#play-root .frow-head .frow-dev{visibility:hidden}
 #play-root .frow .frow-in::placeholder{font-size:11px;opacity:.55}
 #play-root table{width:100%;border-collapse:collapse;font-family:system-ui,sans-serif;font-size:13px;margin-top:12px}
 #play-root th{color:var(--accent);text-align:left;padding:6px 8px}
@@ -2072,6 +2090,193 @@ BeerScale.Util = Object.assign(BeerScale.Util||{}, {
   escapeHtml:escHtml
 });
 
+/* ============================================================
+   BLUETOOTH SCALE ENTRY (HUAJUN kitchen scale, advertised as NSCALE)
+   Input convenience only: readings fill the same draft fields that typing
+   fills, so scoring, previews and saving use the existing path unchanged.
+
+   Stored entry source (all optional, absent = typed by hand):
+     compact  r.es / g.ses / f.es (empty cup in the Final Round)
+              one character per player: s = scale, r = weighed again,
+              m = typed or corrected by hand, - = did not pour
+              r.eo / g.seo / f.eo = first scale reading that was
+              replaced (null when nothing was replaced)
+     Written only for weigh-ins that used the scale at least once, so manual
+     games stay byte-identical.
+   ============================================================ */
+const EntrySource=(function(){
+  const LABEL={s:"scale",r:"scale-reweighed",m:"manual"},CODE={"scale":"s","scale-reweighed":"r","manual":"m"};
+  const num=v=>v!=null&&v!==""&&Number.isFinite(Number(v))?Number(v):null;
+  /* draft {s:[],o:[]} -> {codes,first} or null when the scale was not involved */
+  function seal(draft,n,active){
+    if(!draft||!Array.isArray(draft.s))return null;
+    const on=i=>!active||active[i]!==false;
+    const first=Array.from({length:n},(_,i)=>on(i)?num((draft.o||[])[i]):null);
+    const raw=Array.from({length:n},(_,i)=>on(i)?draft.s[i]||null:"-");
+    if(!raw.some(c=>c==="s"||c==="r")&&!first.some(x=>x!=null))return null;
+    return {codes:raw.map(c=>c||"m").join(""),first:first.some(x=>x!=null)?first:null};
+  }
+  function draftFrom(codes,first,n){
+    if(!valid(codes,n))return null;
+    return {s:[...codes].map(c=>c==="-"?null:c),o:Array.from({length:n},(_,i)=>num(first&&first[i]))};
+  }
+  function valid(codes,n){return typeof codes==="string"&&codes.length===n&&/^[srm-]*$/.test(codes);}
+  function compact(codes,first,k,ko){return codes?{[k]:codes,...(Array.isArray(first)&&first.some(x=>x!=null)?{[ko]:first.map(num)}:{})}:{};}
+  function live(o,k,ko,n){return o&&valid(o[k],n)?{entrySources:o[k],...(Array.isArray(o[ko])?{entryFirst:o[ko].map(num)}:{})}:{};}
+  /* readable export: one named value per player */
+  function toReadable(codes,first,i,a="entrySource",b="firstScaleReading"){
+    if(typeof codes!=="string")return {};
+    const l=LABEL[codes[i]],f=num(first&&first[i]);
+    return {...(l?{[a]:l}:{}),...(f!=null?{[b]:f}:{})};
+  }
+  function fromReadable(list,k,ko,a="entrySource",b="firstScaleReading"){
+    if(!list.some(x=>x&&x[a]))return {};
+    return compact(list.map(x=>CODE[x&&x[a]]||"-").join(""),list.map(x=>x?num(x[b]):null),k,ko);
+  }
+  /* A weight corrected in the database editor is a manual value from then on. */
+  function afterEdit(before,after){
+    try{
+      if(!before||!after||String(before.pid)!==String(after.pid))return after;
+      const fix=(b,a,w,k,ko)=>{
+        if(!b||!a||!Array.isArray(b[w])||!Array.isArray(a[w])||b[k]!==a[k]||!valid(a[k],a[w].length))return;
+        const codes=[...a[k]],first=Array.isArray(a[ko])?a[ko].slice():codes.map(()=>null);let hit=false;
+        a[w].forEach((v,i)=>{if(codes[i]==="-"||num(v)===num(b[w][i]))return;if(codes[i]!=="m"&&first[i]==null)first[i]=num(b[w][i]);codes[i]="m";hit=true;});
+        if(hit){a[k]=codes.join("");if(first.some(x=>x!=null))a[ko]=first;}
+      };
+      fix(before,after,"sw","ses","seo");
+      if((before.r||[]).length===(after.r||[]).length)(after.r||[]).forEach((r,i)=>fix(before.r[i],r,"w","es","eo"));
+      if(before.f&&after.f)fix(before.f,after.f,"fw","es","eo");
+    }catch(_){}
+    return after;
+  }
+  function summary(g){
+    const c={s:0,r:0,m:0};if(!g)return null;
+    [g.ses,...(g.r||[]).map(r=>r&&r.es),g.f&&g.f.es].forEach(x=>{if(typeof x==="string")for(const ch of x)if(ch in c)c[ch]++;});
+    return c.s+c.r+c.m?{scale:c.s,reweighed:c.r,manual:c.m}:null;
+  }
+  return {seal,draftFrom,valid,compact,live,toReadable,fromReadable,afterEdit,summary};
+})();
+BeerScale.EntrySource=EntrySource;
+
+/* Connection + decoding. Knows nothing about games. */
+BeerScale.Scale=(function(){
+  /* Full 128-bit UUIDs: Bluefy rejects the short numeric form with a bare "2" and never opens its device list. */
+  const uuid=x=>`0000${x}-0000-1000-8000-00805f9b34fb`,SERVICE=uuid("ffb0"),NOTIFY=uuid("ffb2"),STALE_MS=3000;
+  const st={status:"off",grams:null,stable:false,at:0,problem:null};
+  let step="",device=null,busy=null,audio=null,lock=null,tries=0,wanted=false,timer=null;
+  const subs=new Set(),emit=()=>subs.forEach(f=>{try{f(st);}catch(e){console.error("[Scaling] scale listener",e);}});
+  const supported=()=>typeof navigator!=="undefined"&&!!navigator.bluetooth;
+  /* HUAJUN frame: AC 05 00 hi lo unit/sign CA|CE ?? */
+  function decode(v){
+    const b=i=>v.getUint8(i);
+    if(v.byteLength===20&&b(0)===0xAC)return {problem:"model"};
+    if(v.byteLength!==8||b(0)!==0xAC||b(1)!==5||b(2)!==0)return null;
+    if(b(5)>>4)return {problem:"unit"};
+    if(b(6)!==0xCA&&b(6)!==0xCE)return null;
+    return {grams:v.getUint16(3)/10*(b(5)&1?-1:1),stable:b(6)===0xCA};
+  }
+  function frame(v){
+    const d=decode(v);if(!d)return;
+    st.at=Date.now();
+    if(d.problem){st.problem=d.problem;st.grams=null;st.stable=false;}
+    else{st.problem=null;st.grams=d.grams===0?0:d.grams;st.stable=d.stable;}
+    emit();
+  }
+  function set(s){st.status=s;if(s!=="connected"){st.grams=null;st.stable=false;}emit();}
+  const onFrame=e=>frame(e.target.value);
+  async function keepAwake(){try{if(navigator.wakeLock&&!document.hidden)lock=await navigator.wakeLock.request("screen");}catch(_){}}
+  async function open(){
+    step="connect";const gatt=await device.gatt.connect();
+    await new Promise(r=>setTimeout(r,300));/* iOS needs a moment before the services can be read */
+    step="service";const svc=await gatt.getPrimaryService(SERVICE);
+    step="characteristic";const ch=await svc.getCharacteristic(NOTIFY);
+    step="notifications";
+    ch.removeEventListener("characteristicvaluechanged",onFrame);ch.addEventListener("characteristicvaluechanged",onFrame);
+    await ch.startNotifications();
+    if(!wanted){try{device.gatt.disconnect();}catch(_){}return;}
+    tries=0;st.at=Date.now();st.problem=null;set("connected");keepAwake();
+  }
+  function lost(){if(!wanted)return;set("lost");clearTimeout(timer);if(tries<5)timer=setTimeout(async()=>{tries++;if(!wanted||st.status==="connected"||busy)return;try{await open();}catch(_){lost();}},1000*(tries+1));}
+  function wakeAudio(){try{const AC=window.AudioContext||window.webkitAudioContext;if(AC){audio=audio||new AC();if(audio.resume)audio.resume();}}catch(_){}}
+  /* Simulated scale for trying the flow without hardware. Pull request previews
+     and local copies only; it feeds the same byte frames as the real scale. */
+  let simTimer=null,simLift=null,simGrams=0;
+  const simAllowed=()=>typeof location!=="undefined"&&(/^pr-\d+\./.test(location.hostname)||["localhost","127.0.0.1"].includes(location.hostname));
+  function stopSim(){clearInterval(simTimer);clearTimeout(simLift);simTimer=null;simGrams=0;st.sim=false;}
+  function simulate(){
+    if(!simAllowed())return false;
+    disconnect();wakeAudio();st.sim=true;st.problem=null;st.at=Date.now();set("connected");let prev=0;
+    simTimer=setInterval(()=>{
+      const v=new DataView(new ArrayBuffer(8)),still=Math.abs(simGrams-prev)<.05;prev=simGrams;
+      [0xAC,5,0,0,0,0,still?0xCA:0xCE,0].forEach((b,i)=>v.setUint8(i,b));v.setUint16(3,Math.round(simGrams*10));frame(v);
+    },225);
+    return true;
+  }
+  /* Must run from a tap: browsers only show the device list after a gesture. */
+  function connect(forget){
+    if(busy)return busy;
+    stopSim();
+    if(!supported()){set("unsupported");return Promise.resolve(false);}
+    wakeAudio();
+    clearTimeout(timer);wanted=true;tries=0;st.problem=null;
+    busy=(async()=>{
+      const prev=st.status;let picking=false;step="device list";st.error="";
+      try{
+        if(forget||!device){
+          picking=true;
+          const d=await navigator.bluetooth.requestDevice({acceptAllDevices:true,optionalServices:[SERVICE]});
+          picking=false;
+          if(device&&device!==d){try{device.removeEventListener("gattserverdisconnected",lost);device.gatt.disconnect();}catch(_){}}
+          device=d;device.removeEventListener("gattserverdisconnected",lost);device.addEventListener("gattserverdisconnected",lost);
+        }
+        set("connecting");await open();return true;
+      }catch(e){
+        /* Closing the device list is not a failure. Bluefy may report it under another name than Chrome's NotFoundError. */
+        st.error=step+": "+([e&&e.name,e&&e.message].filter(Boolean).join(": ").slice(0,120)||String(e==null?"":e));
+        if(picking){if(!device)wanted=false;set(prev==="connected"?"connected":device?"lost":"nopick");return false;}
+        console.warn("[Scaling] scale connection failed",e);const d=device;device=null;wanted=false;
+        try{d&&d.gatt.disconnect();}catch(_){}
+        set("failed");return false;
+      }finally{busy=null;}
+    })();
+    return busy;
+  }
+  function disconnect(){stopSim();wanted=false;clearTimeout(timer);try{device&&device.gatt.disconnect();}catch(_){}try{lock&&lock.release();}catch(_){}lock=null;set("off");}
+  function beep(){
+    try{if(navigator.vibrate)navigator.vibrate(60);}catch(_){}
+    try{if(!audio)return;const o=audio.createOscillator(),g=audio.createGain(),t=audio.currentTime;o.frequency.value=880;g.gain.setValueAtTime(.18,t);g.gain.exponentialRampToValueAtTime(.001,t+.18);o.connect(g);g.connect(audio.destination);o.start(t);o.stop(t+.2);}catch(_){}
+  }
+  if(typeof document!=="undefined")document.addEventListener("visibilitychange",()=>{if(!document.hidden&&st.status==="connected")keepAwake();});
+  if(typeof setInterval==="function"&&typeof window!=="undefined")setInterval(()=>{if(st.status==="connected"&&st.grams!=null&&Date.now()-st.at>STALE_MS){st.grams=null;st.stable=false;emit();}},1000);
+  return {state:st,supported,connect,disconnect,beep,simAllowed,simulate,simPut:g=>{simGrams=Math.max(0,Number(g)||0);clearTimeout(simLift);if(simGrams)simLift=setTimeout(()=>{simGrams=0;},2500);},simCounted(){if(st.sim){clearTimeout(simLift);simLift=setTimeout(()=>{simGrams=0;},400);}},subscribe:f=>{subs.add(f);return()=>subs.delete(f);},decode,_frame:frame};
+})();
+
+/* Capture logic: one glass at a time, first steady reading counts.
+   Pure and time-driven, so it can be tested without a scale. */
+BeerScale.ScaleCapture=(function(){
+  const EMPTY_G=4,MIN_G=8,HOLD_MS=900,MIN_FRAMES=4,SPREAD_G=0.15;
+  function create(){
+    let needLift=true,since=0,frames=0,lo=0,hi=0;
+    const restart=()=>{since=0;frames=0;};
+    return {
+      requireLift(){needLift=true;restart();},
+      get needsLift(){return needLift;},
+      get settling(){return frames>0;},
+      /* returns a weight once, or null */
+      push(grams,stable,now){
+        if(grams==null||!Number.isFinite(grams)){restart();return null;}
+        if(grams<EMPTY_G){needLift=false;restart();return null;}
+        if(needLift||!stable||grams<MIN_G){restart();return null;}
+        if(!frames||Math.max(hi,grams)-Math.min(lo,grams)>SPREAD_G){since=now;frames=1;lo=hi=grams;return null;}
+        frames++;lo=Math.min(lo,grams);hi=Math.max(hi,grams);
+        if(frames<MIN_FRAMES||now-since<HOLD_MS)return null;
+        needLift=true;restart();return Math.round(grams*10)/10;
+      }
+    };
+  }
+  return {create,EMPTY_G,MIN_G,HOLD_MS};
+})();
+
 /* Descriptive internal/file model ↔ compact persistence/share model. */
 BeerScale.LegacyAdapter = (function(){
   function isReadableGame(g){
@@ -2083,7 +2288,7 @@ BeerScale.LegacyAdapter = (function(){
     const g=cloneJson(raw||{});ensurePlayerIds(g);syncMetaDefaults(g);
     const players=(g.p||[]).map((name,i)=>({
       id:playerIdAt(g,i),displayName:String(name),startingWeight:Array.isArray(g.sw)?g.sw[i]??null:null,
-      manualLightning:Array.isArray(g.ml)?Number(g.ml[i]||0):0,
+      manualLightning:Array.isArray(g.ml)?Number(g.ml[i]||0):0,...EntrySource.toReadable(g.ses,g.seo,i),
       ...(g.mm?{
         drinkType:Array.isArray(g.pdt)?(g.pdt[i]||null):null,
         drinkContent:Array.isArray(g.pdc)?(g.pdc[i]||null):null,
@@ -2118,7 +2323,7 @@ BeerScale.LegacyAdapter = (function(){
           absoluteDeviation:Array.isArray(r.dv)?r.dv[i]??null:null,
           ...(g.mm&&Array.isArray(r.tgs)&&r.tgs.length===players.length?{playerTarget:r.tgs[i]??null}:{}),
           ...(act?{participated:act[i]!==false}:{}),
-          receivedHorse:!!(Array.isArray(r.h)&&r.h[i])
+          receivedHorse:!!(Array.isArray(r.h)&&r.h[i]),...EntrySource.toReadable(r.es,r.eo,i)
         })),
         outcome:{
           directLoserPlayerId:r.l!=null?pid(r.l):null,
@@ -2130,7 +2335,7 @@ BeerScale.LegacyAdapter = (function(){
       };}),
       finalRound:g.f?{
         playerResults:players.map((p,i)=>({playerId:p.id,absoluteDeviation:g.f.dv?g.f.dv[i]??null:null,signedDeviation:g.f.sv?g.f.sv[i]??null:null,
-          finalWeight:g.f.fw?g.f.fw[i]??null:null,emptyWeight:g.f.fe?g.f.fe[i]??null:null})),
+          finalWeight:g.f.fw?g.f.fw[i]??null:null,emptyWeight:g.f.fe?g.f.fe[i]??null:null,...EntrySource.toReadable(g.f.es,g.f.eo,i)})),
         loserPlayerId:g.f.l!=null?pid(g.f.l):null,horseRule:g.f.fhr||"exact",
         manualLightnings:players.map((p,i)=>Array.isArray(g.f.mli)?Number(g.f.mli[i]||0):0)
       }:null,
@@ -2170,7 +2375,7 @@ BeerScale.LegacyAdapter = (function(){
         rt:r.outcome&&r.outcome.resolvedTiePlayerId?indexOf(r.outcome.resolvedTiePlayerId):null,
         ...(tgs?{tgs}:{}),
         ...(aOut?{a:aOut}:{}),
-        ...(Array.isArray(r.manualLightnings)&&r.manualLightnings.some(x=>Number(x)>0)?{mli:ids.map((_,i)=>Math.max(0,Number(r.manualLightnings[i])||0))}:{})};
+        ...(Array.isArray(r.manualLightnings)&&r.manualLightnings.some(x=>Number(x)>0)?{mli:ids.map((_,i)=>Math.max(0,Number(r.manualLightnings[i])||0))}:{}),...EntrySource.fromReadable(result,'es','eo')};
     };
     const fr=d.finalRound;
     const f=fr?(()=>{const by=new Map((fr.playerResults||[]).map(x=>[x.playerId,x]));const arr=ids.map(id=>by.get(id)||{});const obj={dv:arr.map(x=>x.absoluteDeviation??null),l:fr.loserPlayerId?indexOf(fr.loserPlayerId):null};
@@ -2178,6 +2383,7 @@ BeerScale.LegacyAdapter = (function(){
       if(arr.some(x=>x.finalWeight!=null))obj.fw=arr.map(x=>x.finalWeight??null);
       if(arr.some(x=>x.emptyWeight!=null))obj.fe=arr.map(x=>x.emptyWeight??null);
       if(Array.isArray(fr.manualLightnings)&&fr.manualLightnings.some(x=>Number(x)>0))obj.mli=ids.map((_,i)=>Math.max(0,Number(fr.manualLightnings[i])||0));
+      Object.assign(obj,EntrySource.fromReadable(arr,'es','eo'));
       return obj;})():null;
     const tbs=(d.tiebreakRounds||[]).map(t=>({idx:(t.contenderPlayerIds||[]).map(indexOf).filter(i=>i>=0),obj:t.object||"",act:t.actualWeight,
       est:(t.estimates||[]).map(x=>x.estimatedWeight),l:t.loserPlayerId?indexOf(t.loserPlayerId):null}));
@@ -2200,6 +2406,7 @@ BeerScale.LegacyAdapter = (function(){
       ...(mixed?{mm:1,...(hasPdt?{pdt:playerDrinkTypes}:{}),...(hasPdc?{pdc:playerDrinkContents}:{}),...(hasPabv?{pabv:playerAbvs}:{}),...(hasPabsrc?{pabsrc:playerAbvSources}:{})}:{}),
       dt:drink.type||null,dc:drink.content||null,dk:drink.label||drinkLabel(drink.type,drink.content)||null,...(drink.abv!=null&&drink.abv!==""&&Number.isFinite(Number(drink.abv))?{abv:Number(drink.abv)}:{}),...(drink.abvSource?{absrc:String(drink.abvSource)}:{}),r:(d.rounds||[]).map(roundToCompact),f,
       ml:players.map(p=>Number(p.manualLightning)||0),rv:Number(d.sync&&d.sync.revision)||0,ua:(d.sync&&d.sync.updatedAt)||d.playedAt||nowIso()};
+    Object.assign(g,EntrySource.fromReadable(players,'ses','seo'));
     if(cfg)g.cfg=cfg;if(tbs.length)g.tb=tbs;if(d.eventHistoryComplete)g.ehc=true;if(Array.isArray(d.events)&&d.events.length)g.ev=cloneJson(d.events);
     if(d.rulesetVersion)g.rs=d.rulesetVersion;if(d.sync&&d.sync.deletedAt)g.da=d.sync.deletedAt;
     return g;
@@ -2370,7 +2577,7 @@ BeerScale.Rules = (function(){
       rebuilt.push({target:resolved.target,weights:resolved.weights,devs:resolved.devs,loserIdx:resolved.loserIdx,horses:resolved.horses,
         lightningTo:resolved.lightningTo,tied:resolved.tied,resolvesTie:resolved.resolvesTie,
         resolvesTieCount:resolved.resolvesTieCount,pendingTies:resolved.pendingTies,announcerIdx:resolved.announcerIdx,noHorsePlayerIdx:resolved.noHorsePlayerIdx,outOfBounds:resolved.outOfBounds,
-        ...(resolved.perTargets?{perTargets:resolved.perTargets}:{}),...(resolved.active?{active:resolved.active}:{}),announcerIdx:annIdx});
+        ...(resolved.perTargets?{perTargets:resolved.perTargets}:{}),...(resolved.active?{active:resolved.active}:{}),announcerIdx:annIdx,...(source.entrySources?{entrySources:source.entrySources,...(source.entryFirst?{entryFirst:source.entryFirst}:{})}:{})});
     }
     return rebuilt;
   }
@@ -2501,7 +2708,7 @@ BeerScale.Reducer = (function(){
       case "GAME_STARTED":Object.assign(s,p);s.rounds=[];s.final=null;s.tiebreak=[];s.manualLightnings=Array((s.players||[]).length).fill(0);s.pendingManualLightnings=Array((s.players||[]).length).fill(0);break;
       case "GAME_METADATA_SET":s.drinkType=p.drinkType||"";s.drinkContent=p.drinkContent||"";if(p.abv!=null&&p.abv!==""&&Number.isFinite(Number(p.abv)))s.abv=Number(p.abv);if(p.mixedMode)s.mixedMode=true;
         if(Array.isArray(p.playerDrinkTypes))s.playerDrinkTypes=cloneJson(p.playerDrinkTypes);if(Array.isArray(p.playerDrinkContents))s.playerDrinkContents=cloneJson(p.playerDrinkContents);if(Array.isArray(p.playerAbvs))s.playerAbvs=cloneJson(p.playerAbvs);break;
-      case "START_WEIGHTS_RECORDED":s.startWeights=cloneJson(p.startWeights);s.announcerIdx=p.announcerIdx;
+      case "START_WEIGHTS_RECORDED":s.startWeights=cloneJson(p.startWeights);if(p.startEntrySources){s.startEntrySources=p.startEntrySources;s.startEntryFirst=cloneJson(p.startEntryFirst||null);}s.announcerIdx=p.announcerIdx;
         if(Array.isArray(p.playerDrinkTypes))s.playerDrinkTypes=cloneJson(p.playerDrinkTypes);if(Array.isArray(p.playerDrinkContents))s.playerDrinkContents=cloneJson(p.playerDrinkContents);if(Array.isArray(p.playerAbvs))s.playerAbvs=cloneJson(p.playerAbvs);break;
       case "ROUND_RECORDED":s.rounds.push(cloneJson(p.round));s.pendingManualLightnings=Array((s.players||[]).length).fill(0);break;
       case "ROUND_DELETED":{const ri=Number(p.roundIndex),removed=s.rounds[ri],old=s.rounds.map(r=>cloneJson(r&&r.manualLightnings||[]));
@@ -2522,9 +2729,10 @@ BeerScale.Reducer = (function(){
       case "PLAYER_RENAMED":s.players=(s.players||[]).map((name,i)=>i===Number(p.playerIndex)?p.newName:name);break;
       case "STORED_GAME_OVERWRITTEN":if(p.afterCompact){const c=p.afterCompact;Object.assign(s,{players:cloneJson(c.p||[]),startWeights:cloneJson(c.sw||null),announcerIdx:c.ai,
         mixedMode:!!c.mm,drinkType:c.dt||"",drinkContent:c.dc||"",abv:(c.abv!=null&&c.abv!==""&&Number.isFinite(Number(c.abv)))?Number(c.abv):null,playerDrinkTypes:cloneJson(c.pdt||null),playerDrinkContents:cloneJson(c.pdc||null),playerAbvs:cloneJson(c.pabv||null),
-        rounds:(c.r||[]).map(r=>({target:r.tg,weights:r.w,devs:r.dv,loserIdx:r.l,horses:r.h,lightningTo:r.lt,tied:r.td||null,resolvesTie:r.rt,resolvesTieCount:r.rtn!=null?r.rtn:1,tieAwards:Array.isArray(r.ta)?r.ta.map(a=>({playerIndex:Number(a[0]),points:Math.max(1,Number(a[1])||1),originRound:Number(a[2])||0})):[],manualLightnings:cloneJson(r.mli||[]),...(Array.isArray(r.tgs)?{perTargets:cloneJson(r.tgs)}:{}),...(Array.isArray(r.a)?{active:r.a.map(x=>x!==false)}:{})})),
+        rounds:(c.r||[]).map(r=>({target:r.tg,weights:r.w,devs:r.dv,loserIdx:r.l,horses:r.h,lightningTo:r.lt,tied:r.td||null,resolvesTie:r.rt,resolvesTieCount:r.rtn!=null?r.rtn:1,tieAwards:Array.isArray(r.ta)?r.ta.map(a=>({playerIndex:Number(a[0]),points:Math.max(1,Number(a[1])||1),originRound:Number(a[2])||0})):[],manualLightnings:cloneJson(r.mli||[]),...(Array.isArray(r.tgs)?{perTargets:cloneJson(r.tgs)}:{}),...(Array.isArray(r.a)?{active:r.a.map(x=>x!==false)}:{}),...EntrySource.live(r,'es','eo',(c.p||[]).length)})),
+        ...(c.ses?{startEntrySources:c.ses,startEntryFirst:cloneJson(c.seo||null)}:{}),
         manualLightnings:cloneJson(c.ml||[]),pendingManualLightnings:Array((c.p||[]).length).fill(0),
-        final:c.f?{devs:c.f.dv,loserIdx:c.f.l,horseRule:c.f.fhr||"exact",signedDevs:c.f.sv||null,finalWeights:c.f.fw||null,emptyWeights:c.f.fe||null,manualLightnings:cloneJson(c.f.mli||[])}:null,
+        final:c.f?{devs:c.f.dv,loserIdx:c.f.l,horseRule:c.f.fhr||"exact",signedDevs:c.f.sv||null,finalWeights:c.f.fw||null,emptyWeights:c.f.fe||null,manualLightnings:cloneJson(c.f.mli||[]),...EntrySource.live(c.f,'es','eo',(c.p||[]).length)}:null,
         tiebreak:cloneJson(c.tb||[]),committed:true});}break;
       case "GAME_COMMITTED":s.committed=true;break;
     }return s;
@@ -3588,13 +3796,14 @@ function gameToSlim(g){
       /* a = per-round participation mask, emitted ONLY when at least one player
          sat the round out, so all-active rounds re-encode byte-identically. */
       ...(Array.isArray(r.active)&&r.active.length===g.players.length&&r.active.some(x=>x===false) ? {a:r.active.map(x=>x!==false)} : {}),
-      ...(Array.isArray(r.manualLightnings)&&r.manualLightnings.some(x=>Number(x)>0)?{mli:manualLightningCounts(r.manualLightnings,g.players.length)}:{})})),
+      ...(Array.isArray(r.manualLightnings)&&r.manualLightnings.some(x=>Number(x)>0)?{mli:manualLightningCounts(r.manualLightnings,g.players.length)}:{}),...EntrySource.compact(r.entrySources,r.entryFirst,'es','eo')})),
     f:g.final?{dv:g.final.devs,l:g.final.loserIdx,
       ...(g.final.horseRule&&g.final.horseRule!=="exact"?{fhr:g.final.horseRule}:{}),
       ...(g.final.signedDevs?{sv:g.final.signedDevs}:{}),
       ...(g.final.finalWeights?{fw:g.final.finalWeights}:{}),
       ...(g.final.emptyWeights?{fe:g.final.emptyWeights}:{}),
-      ...(Array.isArray(g.final.manualLightnings)&&g.final.manualLightnings.some(x=>Number(x)>0)?{mli:manualLightningCounts(g.final.manualLightnings,g.players.length)}:{})}:null,ml:g.manualLightnings,
+      ...(Array.isArray(g.final.manualLightnings)&&g.final.manualLightnings.some(x=>Number(x)>0)?{mli:manualLightningCounts(g.final.manualLightnings,g.players.length)}:{}),...EntrySource.compact(g.final.entrySources,g.final.entryFirst,'es','eo')}:null,ml:g.manualLightnings,
+    ...EntrySource.compact(g.startEntrySources,g.startEntryFirst,'ses','seo'),
     // Decisive Tiebreaker: recorded but never fed to any statistic. One entry per
     // tiebreaker round played (usually one; more only if a round itself tied).
     // Each: idx = roster indices that estimated, obj = object, act = true weight,
@@ -3965,7 +4174,7 @@ const STRINGS = {
   firstTargetsHelp:{en:"Set a first target for everyone, at most 20g above their starting weight. The heaviest drink still announces Round 1.", de:"Lege vor dem ersten Schluck für jeden Spieler das erste Ziel fest. Das höchste Startgewicht bestimmt weiterhin, wer Runde 1 ansagt/startet. Ab Runde 2 verschiebt eine gemeinsame Reduktion alle persönlichen Ziele."},
   ph_firstTarget:{en:"R1 target", de:"Ziel R1"},
   startWeightChip:{en:(w)=>`start ${w}g`, de:(w)=>`Start ${w}g`},
-  finalNeedAll:{en:(names,mode)=>mode==="weight"?`Enter empty-cup and final weights for: ${names}.`:`Enter a final deviation for: ${names}.`, de:(names,mode)=>mode==="weight"?`Leergewicht und Ist-Gewicht eingeben für: ${names}.`:`Finalabweichung eingeben für: ${names}.`},
+  finalNeedAll:{en:(names,mode)=>mode==="weight"?`Enter the cup estimate and the empty cup for: ${names}.`:`Enter a final deviation for: ${names}.`, de:(names,mode)=>mode==="weight"?`Leergewicht und Ist-Gewicht eingeben für: ${names}.`:`Finalabweichung eingeben für: ${names}.`},
   finalReadyHint:{en:"All set.", de:"Alle Werte der Finalrunde sind gültig — bereit zum Speichern."},
   finalMissingHint:{en:"Fill in every player to finish.", de:"Gib für jeden Spieler die Werte der Finalrunde ein. „Finalrunde speichern“ bleibt anklickbar und zeigt an, was noch fehlt."},
   setupIntro:     {en:"Add players, weigh in, play. Finished games are saved automatically.",
@@ -4054,9 +4263,9 @@ const STRINGS = {
   sitOutAnnouncerOut:{en:"announces, not drinking", de:"kündigt an, trinkt nicht"},
   sitOutHint:     {en:"Tap In or Out to let someone skip this round. An announcer who sits out still announces, and still gets the ⚡ for going out of bounds.", de:"Tippe „Dabei/Raus“, um einen Spieler in dieser Runde zu pausieren. Er kehrt zurück, sobald du ihn wieder auf „Dabei“ setzt (z. B. für die Finalrunde). Auch die Ansage kann auf „Raus“ gesetzt werden — sie sagt weiterhin das Zielgewicht an, trinkt aber nicht (und erhält weiterhin einen ⚡ bei Über-/Unterschreitung)."},
   // — Final —
-  finalTitle:     {en:"Final Round: empty your glass", de:"Finalrunde — leert eure Drinks"},
-  finalIntro:     {en:"Everyone aims for the weight of their own empty glass. ", de:"Jeder Spieler zielt auf sein Leergewicht. "},
-  horseStd:       {en:`Furthest off gets the Point. A 🐎 works as in any other round: with an empty glass of 120, 120.4 earns one and 119.8 does not.`,
+  finalTitle:     {en:"Final Round: estimate your empty cup", de:"Finalrunde — leert eure Drinks"},
+  finalIntro:     {en:"Everyone estimates the weight of their own empty cup. Then the empty cup is weighed. ", de:"Jeder Spieler zielt auf sein Leergewicht. "},
+  horseStd:       {en:`Furthest off gets the Point. A 🐎 works as in any other round: with an estimate of 120, 120.4 earns one and 119.8 does not.`,
                    de:`Größte Abweichung bekommt den Point; die <b>🐎-Standardregel</b> gilt — ein Ergebnis im gleichen Gewichtsbereich wie das Leergewicht zählt (z. B. Leergewicht 120 → 120,4 = 🐎, 119,8 = kein 🐎).`},
   horseExact:     {en:`Furthest off gets the Point. Only an <b>exact 0.0</b> earns a 🐎.`,
                    de:`Größte Abweichung bekommt den Point; 🐎 erfordert eine Abweichung von <b>genau 0,0</b>.`},
@@ -4068,8 +4277,10 @@ const STRINGS = {
   ruleStdHint:    {en:"enter weights to enable", de:"Gewichte eingeben zum Aktivieren"},
   recordFinal:    {en:"Record final round", de:"Finalrunde speichern"},
   backToRounds:   {en:"← Back to rounds", de:"← Zurück zu den Runden"},
-  ph_emptyCup:    {en:"empty cup", de:"leeres Getränk"},
-  ph_finalWt:     {en:"final wt", de:"Ist-Gewicht"},
+  ph_emptyCup:    {en:"estimate", de:"leeres Getränk"},
+  ph_finalWt:     {en:"empty cup", de:"Ist-Gewicht"},
+  cupEstimate:    {en:"Cup estimate", de:"Schätzung"},
+  emptyCup:       {en:"Empty cup", de:"Leeres Glas"},
   ph_deviation:   {en:"deviation", de:"Abweichung"},
   ownCup:         {en:"own cup", de:"eigenes Getränk"},
   // — Decisive Tiebreaker —
@@ -4216,8 +4427,9 @@ function blobToGame(blob){
     playerDrinkContents:Array.isArray(s.pdc)&&s.pdc.length===s.p.length?s.pdc.slice():null,
     playerAbvs:Array.isArray(s.pabv)&&s.pabv.length===s.p.length?s.pabv.slice():null,
     drinks:s.dk?s.p.map(()=>s.dk):null,
-    rounds:s.r.map(r=>({target:r.tg,weights:r.w,devs:r.dv,loserIdx:r.l,horses:r.h,lightningTo:r.lt,tied:r.td||null,resolvesTie:r.rt!=null?r.rt:null,resolvesTieCount:r.rtn!=null?r.rtn:1,tieAwards:Array.isArray(r.ta)?r.ta.map(a=>({playerIndex:Number(a[0]),points:Math.max(1,Number(a[1])||1),originRound:Number(a[2])||0})):[],announcerIdx:r.an!=null?r.an:null,manualLightnings:manualLightningCounts(r.mli,s.p.length),...(Array.isArray(r.tgs)&&r.tgs.length===s.p.length?{perTargets:r.tgs.slice()}:{}),...(Array.isArray(r.a)&&r.a.length===s.p.length?{active:r.a.map(x=>x!==false)}:{})})),
-    final:s.f?{devs:s.f.dv,loserIdx:s.f.l,horseRule:s.f.fhr||"exact",signedDevs:s.f.sv||null,finalWeights:s.f.fw||null,emptyWeights:s.f.fe||null,manualLightnings:manualLightningCounts(s.f.mli,s.p.length)}:null,
+    rounds:s.r.map(r=>({target:r.tg,weights:r.w,devs:r.dv,loserIdx:r.l,horses:r.h,lightningTo:r.lt,tied:r.td||null,resolvesTie:r.rt!=null?r.rt:null,resolvesTieCount:r.rtn!=null?r.rtn:1,tieAwards:Array.isArray(r.ta)?r.ta.map(a=>({playerIndex:Number(a[0]),points:Math.max(1,Number(a[1])||1),originRound:Number(a[2])||0})):[],announcerIdx:r.an!=null?r.an:null,manualLightnings:manualLightningCounts(r.mli,s.p.length),...(Array.isArray(r.tgs)&&r.tgs.length===s.p.length?{perTargets:r.tgs.slice()}:{}),...(Array.isArray(r.a)&&r.a.length===s.p.length?{active:r.a.map(x=>x!==false)}:{}),...EntrySource.live(r,'es','eo',s.p.length)})),
+    ...(EntrySource.valid(s.ses,s.p.length)?{startEntrySources:s.ses,startEntryFirst:s.seo||null}:{}),
+    final:s.f?{devs:s.f.dv,loserIdx:s.f.l,horseRule:s.f.fhr||"exact",signedDevs:s.f.sv||null,finalWeights:s.f.fw||null,emptyWeights:s.f.fe||null,manualLightnings:manualLightningCounts(s.f.mli,s.p.length),...EntrySource.live(s.f,'es','eo',s.p.length)}:null,
     manualLightnings:manualLightningCounts(s.ml,s.p.length),pendingManualLightnings:Array(s.p.length).fill(0),
     tiebreak:(s.tb&&s.tb.length)?s.tb.map(t=>({idx:t.idx,obj:t.obj,act:t.act,est:t.est,l:t.l})):null,
     events:Array.isArray(s.ev)?cloneJson(s.ev):[],eventHistoryComplete:!!s.ehc,rulesetVersion:s.rs||BeerScale.Schema.RULESET_VERSION,
@@ -4380,6 +4592,7 @@ function renderSetup(){
         <div style="flex:1"><div style="font-size:12px;opacity:.7;margin-bottom:4px">${esc(tr('minG'))}</div><input id="minRed" inputmode="decimal" value="${esc(minR)}"></div>
         <div style="flex:1"><div style="font-size:12px;opacity:.7;margin-bottom:4px">${esc(tr('maxG'))}</div><input id="maxRed" inputmode="decimal" value="${esc(maxR)}"></div>
       </div></div>
+    ${scaleSetupHtml()}
     ${gameSettingsHtml()}
     <button class="btn-accent" id="start" style="margin-top:18px;width:100%">${esc(tr('startGame'))}</button>
   </div>`;
@@ -4658,6 +4871,7 @@ function editRound(ri){
   // Restore the round's participation mask so benched players stay benched on re-edit.
   game._draftActive = Array.isArray(r.active)&&r.active.length===game.players.length ? r.active.map(x=>x!==false) : Array(game.players.length).fill(true);
   game._draftWeights = r.weights.map(w=>w==null?"":String(w));
+  { const e=EntrySource.draftFrom(r.entrySources,r.entryFirst,game.players.length); if(e)(game._entry=game._entry||{}).round=e; else if(game._entry)delete game._entry.round; }
   const removedRounds=cloneJson(game.rounds.slice(ri));
   removedRounds.forEach(r=>addPendingCounts(r&&r.manualLightnings));
   game.rounds = game.rounds.slice(0,ri);   // drop this round + all after
@@ -4897,7 +5111,7 @@ function renderFinal(){
   const rows=game.players.map((p,i)=>{const dev=devs[i],isL=ready&&loserIdx===i;
     return `<div class="row frow" id="frow-${i}" style="padding:8px 10px;border-radius:8px;margin-bottom:8px;background:${isL?'rgba(199,82,42,.15)':'transparent'};border:1px solid ${isL?'var(--lose)':'transparent'}">
       <span class="frow-name">${esc(p)}</span>
-      ${f.mode==="weight"?`<input class="frow-in" data-ft="${i}" inputmode="decimal" placeholder="${esc(tr('ph_emptyCup'))}" value="${esc(f.targets[i])}"><input class="frow-in" data-fw="${i}" inputmode="decimal" placeholder="${esc(tr('ph_finalWt'))}" value="${esc(f.weights[i])}">`:`<input class="frow-in frow-in-wide" data-fd="${i}" inputmode="decimal" placeholder="${esc(tr('ph_deviation'))}" value="${esc(f.devs[i])}">`}
+      ${f.mode==="weight"?`<input class="frow-in" data-ft="${i}" aria-label="${esc(tr('cupEstimate')+': '+p)}" inputmode="decimal" placeholder="${esc(tr('ph_emptyCup'))}" value="${esc(f.targets[i])}"><input class="frow-in" data-fw="${i}" aria-label="${esc(tr('emptyCup')+': '+p)}" inputmode="decimal" placeholder="${esc(tr('ph_finalWt'))}" value="${esc(f.weights[i])}">`:`<input class="frow-in frow-in-wide" data-fd="${i}" inputmode="decimal" placeholder="${esc(tr('ph_deviation'))}" value="${esc(f.devs[i])}">`}
       <span class="frow-dev" id="fdev-${i}" style="color:${isNaN(dev)?'transparent':isL?'var(--lose)':'#9C8'}">${isNaN(dev)?"—":"Δ "+fmtNum(dev,1)}</span></div>`;}).join("");
 
   const currentSt=computeStandings(game.players,game.rounds,null,game.manualLightnings,game.settings);
@@ -4913,7 +5127,8 @@ function renderFinal(){
       <button class="${f.horseRule==='exact'?'btn-accent':'ghost'}" id="fhrExact">${esc(tr('ruleExact'))}</button>
       <button class="${ruleIsStd?'btn-accent':'ghost'}" id="fhrStd" ${stdAvailable?'':'disabled'} style="opacity:${stdAvailable?1:.4}">${esc(tr('ruleStd'))}</button>
       ${stdAvailable?'':`<span style="font-size:11px;opacity:.55">${esc(tr('ruleStdHint'))}</span>`}</div>
-    <div style="margin-top:14px">${rows}</div>
+    ${f.mode==="weight"?`<div class="row frow frow-head" aria-hidden="true"><span class="frow-name"></span><span class="frow-in">${esc(tr('cupEstimate'))}</span><span class="frow-in">${esc(tr('emptyCup'))}</span><span class="frow-dev">Δ 88.8</span></div>`:""}
+    <div style="margin-top:${f.mode==="weight"?4:14}px">${rows}</div>
     <div id="finalHint" style="font-size:11px;opacity:${ready?.75:.6};margin-top:8px;color:${ready?'#9C8':'var(--accent)'}">${esc(tr(ready?'finalReadyHint':'finalMissingHint'))}</div>
     <details style="margin-top:12px;border:1px solid var(--line);border-radius:10px;overflow:hidden"><summary style="cursor:pointer;padding:10px 12px;font:700 13px system-ui">📊 ${LANG==='de'?'Tabelle anzeigen':'See standings'}</summary><div style="padding:0 10px 8px">${currentRows}</div></details>
     <div class="row" style="margin-top:14px"><button class="ghost" id="backPlay">${esc(tr('backToRounds'))}</button>
@@ -5228,7 +5443,8 @@ function bind(){
       settings.fixedReduction=validWeight(parseNum(settings.fixedReduction))?parseNum(settings.fixedReduction):null;
       settings.maxRounds=Math.max(0,parseInt(settings.maxRounds)||0)||null;settings.targetFloor=validWeight(parseNum(settings.targetFloor))?parseNum(settings.targetFloor):null;
       settings.startHorseHandicap=names.map((_,i)=>Math.max(0,parseInt((game._horseHandicap||[])[i])||0));settings.startPointHandicap=names.map((_,i)=>parseInt((game._pointHandicap||[])[i])||0);
-      game=newGame(names,lo,hi,pids);game.settings=settings;
+      const entryMode=game.entryMode==='scale'?'scale':null;
+      game=newGame(names,lo,hi,pids);game.settings=settings;if(entryMode)game.entryMode=entryMode;
       game.mixedMode=mixedMode;
       game.drinkType=dType; game.drinkContent=dContent; game.abv=abv;
       game.drinks=names.map(()=>label);   // legacy per-player array, kept in sync
@@ -5252,6 +5468,9 @@ function bind(){
     const tb=$("toRound1");
     if(tb)tb.onclick=()=>{const h=heaviestStart();if(!h)return;
       game.startWeights=h.weights;
+      const startEntry=EntrySource.seal(game._entry&&game._entry.start,game.players.length);
+      delete game.startEntrySources;delete game.startEntryFirst;
+      if(startEntry){game.startEntrySources=startEntry.codes;game.startEntryFirst=startEntry.first;}
       const mode=(game.settings&&game.settings.announcerMode)||'loser';
       game.announcerIdx=(mode==='fixed'&&game.settings.fixedAnnouncerIdx!=null)?Number(game.settings.fixedAnnouncerIdx):(mode==='random'?Math.floor(Math.random()*game.players.length):h.idx);
       if(game.mixedMode){
@@ -5259,7 +5478,7 @@ function bind(){
         game.playerDrinkContents=game.players.map((_,i)=>String((game._playerDrinkContents&&game._playerDrinkContents[i])||"").trim()||null);
         game.playerAbvs=game.players.map((_,i)=>{const v=Number(game._playerAbvs&&game._playerAbvs[i]);return Number.isFinite(v)&&v>=0&&v<=100?Math.round(v*10)/10:(Number.isFinite(Number(game.abv))?Number(game.abv):null);});
       }
-      BeerScale.Reducer.append(game,"START_WEIGHTS_RECORDED",{startWeights:h.weights,announcerIdx:h.idx,...(game.mixedMode?{playerDrinkTypes:game.playerDrinkTypes,playerDrinkContents:game.playerDrinkContents,playerAbvs:game.playerAbvs}:{})});
+      BeerScale.Reducer.append(game,"START_WEIGHTS_RECORDED",{startWeights:h.weights,announcerIdx:h.idx,...(startEntry?{startEntrySources:startEntry.codes,startEntryFirst:startEntry.first}:{}),...(game.mixedMode?{playerDrinkTypes:game.playerDrinkTypes,playerDrinkContents:game.playerDrinkContents,playerAbvs:game.playerAbvs}:{})});
       view="play";render();};
   }
 
@@ -5270,10 +5489,12 @@ function bind(){
     all("[data-firsttarget]").forEach(inp=>inp.oninput=e=>{if(!Array.isArray(game._draftFirstTargets))game._draftFirstTargets=Array(game.players.length).fill("");game._draftFirstTargets[+e.target.dataset.firsttarget]=e.target.value;patchPlay();});
     if($("targetW"))$("targetW").oninput=e=>{game._draftTarget=e.target.value;patchPlay();};
     $("finish").onclick=()=>{const pv=previewRound();if(!pv)return;if(!pv.ready){showMissingRoundInputs(pv);return;}
+      const roundEntry=EntrySource.seal(game._entry&&game._entry.round,game.players.length,pv.active);
       playScrollTop=true;
       const round={target:pv.target,weights:pv.weights,devs:pv.devs,loserIdx:pv.loserIdx,horses:pv.horses,lightningTo:pv.lightningTo,tied:pv.tied||null,resolvesTie:pv.resolvesTie!=null?pv.resolvesTie:null,
         resolvesTieCount:pv.resolvesTieCount||0,tieAwards:Array.isArray(pv.tieAwards)?cloneJson(pv.tieAwards):[],pendingTies:pv.pendingTies||null,pendingTieDebts:Array.isArray(pv.pendingTieDebts)?cloneJson(pv.pendingTieDebts):[],manualLightnings:consumePendingManualLightnings(),
-        ...(pv.perTargets?{perTargets:pv.perTargets.slice()}:{}),...(pv.active&&pv.active.some(a=>!a)?{active:pv.active.slice()}:{}),announcerIdx:announcerForRound(game.rounds.length,game.rounds)};
+        ...(pv.perTargets?{perTargets:pv.perTargets.slice()}:{}),...(pv.active&&pv.active.some(a=>!a)?{active:pv.active.slice()}:{}),announcerIdx:announcerForRound(game.rounds.length,game.rounds),...(roundEntry?{entrySources:roundEntry.codes,...(roundEntry.first?{entryFirst:roundEntry.first}:{})}:{})};
+      if(game._entry)delete game._entry.round;
       game.rounds.push(round);BeerScale.Reducer.append(game,"ROUND_RECORDED",{round});
       game._draftWeights=Array(game.players.length).fill("");game._draftTarget="";game._draftActive=Array(game.players.length).fill(true);if(game.settings&&game.settings.announcerMode==="manual")game._manualAnnouncerIdx=null;
       if(game.mixedMode&&game.rounds.length===1)delete game._draftFirstTargets;
@@ -5329,6 +5550,10 @@ function bind(){
       // still count. With no arbitrary final point applied, a genuinely level game
       // stays level here, so the tiebreaker trigger below can actually see it.
       game.final={devs,loserIdx:finalLoserIdx(devs,precision),precision,horseRule,signedDevs,finalWeights,emptyWeights,manualLightnings:consumePendingManualLightnings()};
+      if(f.mode==="weight"&&game._entry){
+        const cupEntry=EntrySource.seal(game._entry.fw,game.players.length);
+        if(cupEntry){game.final.entrySources=cupEntry.codes;if(cupEntry.first)game.final.entryFirst=cupEntry.first;}
+      }
       BeerScale.Reducer.append(game,"FINAL_RECORDED",{final:game.final});
       game.standings=computeStandings(game.players,game.rounds,game.final,game.manualLightnings,game.settings);
       // If two or more players are fully level for last (same effective points,
@@ -5387,6 +5612,8 @@ function bind(){
     all("[data-lmin]").forEach(b=>b.onclick=e=>{changeManualLightning(+e.currentTarget.dataset.lmin,-1);game.standings=computeStandings(game.players,game.rounds,game.final,game.manualLightnings,game.settings);saveSession();render();});
   }
 
+  scaleBind();
+
   if(view==="results"){
     v1012WirePostGame(document);
     $("copyGame").onclick=()=>copyText(gameToBlob(game),$("blobBox"));
@@ -5400,6 +5627,210 @@ function bind(){
     if($("backSetupH"))$("backSetupH").onclick=()=>{view="setup";render();};
     if($("copyAll"))$("copyAll").onclick=()=>copyText(allBlobs(),$("allBlobs"));
   }
+}
+
+/* ---- Bluetooth scale: wiring into weigh-in, rounds and Final Round ---- */
+const scaleCapture=BeerScale.ScaleCapture.create();
+let scaleScreenKey="",scalePick=null,scaleRedo=null,scaleNote="",scaleOrdering=null;
+/* A glass already standing there never counts; an already empty scale is ready at once. */
+function scaleArm(){scaleCapture.requireLift();const g=BeerScale.Scale.state.grams;if(g!=null)scaleCapture.push(Math.min(g,BeerScale.ScaleCapture.EMPTY_G),false,0);}
+const scT=(en,de)=>LANG==="de"?de:en;
+const scaleOn=()=>!!(game&&game.entryMode==="scale");
+function scaleDraft(kind){
+  const n=game.players.length;if(!game._entry||typeof game._entry!=="object")game._entry={};
+  let d=game._entry[kind];if(!d||!Array.isArray(d.s)||d.s.length!==n)d=game._entry[kind]={s:Array(n).fill(null),o:Array(n).fill(null)};
+  return d;
+}
+/* The order of the first weigh-in is kept for the whole game (usually clockwise).
+   Every round starts with its announcer and then follows that order. */
+function scaleOrder(){
+  const n=game.players.length,all=game.players.map((_,i)=>i);
+  const base=[...new Set([...(Array.isArray(game._weighOrder)?game._weighOrder:[]).filter(i=>Number.isInteger(i)&&i>=0&&i<n),...all])];
+  if(view==="starting")return base;
+  const k=base.indexOf(announcerForRound(game.rounds.length,game.rounds));
+  return k>0?[...base.slice(k),...base.slice(0,k)]:base;
+}
+function scaleNoteStart(i){if(!Array.isArray(game._weighOrder))game._weighOrder=[];if(!game._weighOrder.includes(i))game._weighOrder.push(i);}
+function scaleNameEl(i){return view==="final"?document.querySelector(`#frow-${i} .frow-name`):document.getElementById((view==="starting"?"sname-":"pname-")+i);}
+/* Every weight the current screen needs, in weighing order. */
+function scaleSlots(){
+  if(!game||!Array.isArray(game.players))return[];
+  const mk=(kind,sel,arr,label)=>scaleOrder().map(i=>({kind,i,name:game.players[i],sel:`[data-${sel}="${i}"]`,label,get:()=>arr[i],set:v=>{arr[i]=v;}}));
+  if(view==="starting"&&Array.isArray(game._startDraft))return mk("start","sweight",game._startDraft,"");
+  if(view==="play"&&Array.isArray(game._draftWeights)){const a=draftActiveMask();return mk("round","weight",game._draftWeights,"").filter(s=>a[s.i]!==false);}
+  if(view==="final"&&game._final&&game._final.mode==="weight")
+    return mk("fw","fw",game._final.weights,scT("empty cup","leeres Glas"));
+  return[];
+}
+const scaleKey=s=>s.kind+":"+s.i;
+const scaleFilled=s=>validWeight(parseNum(s.get()));
+function scaleCurrent(slots){
+  slots=slots||scaleSlots();
+  return (scaleRedo&&slots.find(s=>scaleKey(s)===scaleRedo))||(scalePick&&slots.find(s=>scaleKey(s)===scalePick&&!scaleFilled(s)))||slots.find(s=>!scaleFilled(s))||null;
+}
+/* Nobody can be weighed before the target (or every cup estimate) is known. */
+function scaleTargetReady(){
+  if(view==="final")return game._final.targets.every(t=>validWeight(parseNum(t)));
+  if(view!=="play")return true;
+  if(Number(game.settings&&game.settings.fixedReduction)>0)return true;
+  if(game.mixedMode&&game.rounds.length===0)return !!mixedFirstTargets();
+  return validWeight(parseNum(game._draftTarget));
+}
+function scalePatch(){if(view==="starting")patchStarting();else if(view==="play")patchPlay();else if(view==="final")patchFinal();}
+function lastWeightOf(i){const w=game.rounds.slice().reverse().map(r=>r.weights[i]).find(x=>x!=null);return w!=null?w:(game.startWeights||[])[i];}
+function scaleStore(slot,grams){
+  const d=scaleDraft(slot.kind),i=slot.i,old=parseNum(slot.get()),wasScale=d.s[i]==="s"||d.s[i]==="r";
+  if(d.o[i]==null&&wasScale&&validWeight(old))d.o[i]=old;
+  d.s[i]=d.o[i]!=null?"r":"s";
+  slot.set(String(grams));
+  const inp=document.querySelector("#play-root "+slot.sel);if(inp)inp.value=String(grams);
+  scaleRedo=null;scalePick=null;if(slot.kind==="start")scaleNoteStart(i);
+  const who=`${slot.name}${slot.label?" · "+slot.label:""}: ${fmtNum(grams,1)} g ✓`;
+  scaleNote=who;
+  if(slot.kind==="round"){
+    const prev=lastWeightOf(i);
+    if(prev!=null&&grams>Number(prev)+1)scaleNote=who+" "+scT("⚠ Heavier than before. Wrong glass?","⚠ Schwerer als vorher. Falsches Glas?");
+  }
+  BeerScale.Scale.simCounted();BeerScale.Scale.beep();scalePatch();scaleDecorate();
+}
+function scaleOnReading(s){
+  if(!scaleOn()||!document.getElementById("scalePanel"))return;
+  const panel=document.getElementById("panel-play"),visible=!document.hidden&&(!panel||panel.classList.contains("show"));
+  const slot=scaleCurrent();
+  const usable=visible&&s.status==="connected"&&!s.problem&&!scaleOrdering;
+  if(!usable||s.grams==null)scaleCapture.push(null);
+  else if(!slot||!scaleTargetReady()){if(s.grams>=BeerScale.ScaleCapture.EMPTY_G)scaleCapture.requireLift();else scaleCapture.push(s.grams,s.stable,Date.now());}
+  else{const g=scaleCapture.push(s.grams,s.stable,Date.now());if(g!=null&&validWeight(g)){scaleStore(slot,g);return;}}
+  scalePaint();
+}
+BeerScale.Scale.subscribe(scaleOnReading);
+
+function scaleMessage(){
+  const s=BeerScale.Scale.state;
+  if(scaleOrdering)return{t:scT(`Tap the names in weigh-in order (${scaleOrdering.length} of ${game.players.length}).`,`Tippe die Namen in Wiege-Reihenfolge an (${scaleOrdering.length} von ${game.players.length}).`)};
+  if(!s.sim&&!BeerScale.Scale.supported())return{bad:1,t:scT("This browser can't use Bluetooth. On an iPhone, open Scaling in the free Bluefy app. You can type weights in the meantime.","Dieser Browser kann kein Bluetooth. Öffne Scaling am iPhone in der kostenlosen App Bluefy. Bis dahin kannst du Gewichte eintippen.")};
+  if(s.status==="connecting")return{t:scT("Connecting…","Verbinde…")};
+  const why=s.error&&BeerScale.Scale.simAllowed()?` [${s.error}]`:"";/* technical detail on previews only */
+  if(s.status==="nopick")return{t:scT("No scale selected. Switch it on, tap Connect scale and pick it from the list.","Keine Waage ausgewählt. Einschalten, verbinden und in der Liste auswählen.")+why};
+  if(s.status==="failed")return{bad:1,t:scT("Couldn't connect. Switch the scale on, close its own app and try again.","Verbindung fehlgeschlagen. Waage einschalten, ihre eigene App schließen und erneut versuchen.")+why};
+  if(s.status==="lost")return{bad:1,t:scT("Connection lost. Reconnecting… You can also type weights.","Verbindung verloren. Verbinde neu… Du kannst auch tippen.")};
+  if(s.status!=="connected")return{t:scT("Switch the scale on, then connect.","Waage einschalten, dann verbinden.")};
+  if(s.problem==="unit")return{bad:1,t:scT("Set the scale to grams (UNIT button).","Stelle die Waage auf Gramm (Taste UNIT).")};
+  if(s.problem==="model")return{bad:1,t:scT("This scale model isn't supported.","Dieses Waagenmodell wird nicht unterstützt.")};
+  if(s.grams==null)return{t:scT("Waiting for the scale…","Warte auf die Waage…")};
+  if(s.stable&&(s.grams<-0.5||(s.grams>1&&s.grams<BeerScale.ScaleCapture.EMPTY_G)))return{bad:1,t:scT("The empty scale should show 0 g. Clear it and press TARE.","Die leere Waage sollte 0 g zeigen. Abräumen und TARE drücken.")};
+  if(view==="setup")return{t:scT("Ready.","Bereit.")};
+  if(view==="final"&&game._final&&game._final.mode!=="weight")return{t:scT("Choose “Enter weights” to use the scale here.","Wähle „Gewichte eingeben“, um die Waage hier zu nutzen.")};
+  const slot=scaleCurrent();
+  if(!slot)return{done:1,t:view==="starting"?scT("All weighed. Check the weights, then start Round 1.","Alle gewogen. Gewichte prüfen, dann Runde 1 starten."):scT("All weighed. Check the round, then confirm.","Alle gewogen. Runde prüfen, dann bestätigen.")};
+  if(!scaleTargetReady())return{t:view==="final"?scT("Enter every cup estimate first.","Zuerst alle Schätzungen eingeben."):scT("Enter the target first.","Zuerst das Ziel eingeben.")};
+  const who=slot.name+(slot.label?` (${slot.label})`:"");
+  if(scaleCapture.needsLift&&s.grams>=BeerScale.ScaleCapture.EMPTY_G)return{t:scT(`Lift the glass. Next: ${who}`,`Glas abheben. Als Nächstes: ${who}`)};
+  if(s.grams>=BeerScale.ScaleCapture.MIN_G)return{t:scT(`Weighing ${who}…`,`Wiege ${who}…`)};
+  return{t:scaleRedo?scT(`Weigh again: ${who}`,`Nochmal wiegen: ${who}`):scT(`Next: ${who}`,`Als Nächstes: ${who}`)};
+}
+function scalePaint(){
+  const s=BeerScale.Scale.state,g=document.getElementById("scaleGrams"),m=document.getElementById("scaleMsg"),n=document.getElementById("scaleNote"),b=document.getElementById("scaleConnect");
+  if(!m)return;
+  const msg=scaleMessage();
+  if(g){g.textContent=s.status==="connected"&&s.grams!=null?fmtNum(s.grams,1)+" g":"– g";g.style.opacity=s.stable?1:.55;}
+  if(m.textContent!==msg.t)m.textContent=msg.t;m.style.color=msg.bad?"var(--lose)":msg.done?"var(--good)":"inherit";
+  if(n)n.textContent=scaleNote;
+  const o=document.getElementById("scaleOrder"),ob=document.getElementById("scaleReorder"),sb=document.getElementById("scaleSim"),sr=document.getElementById("scaleSimRow"),sp=document.getElementById("scaleSimPut");
+  if(o)o.textContent=view==="starting"?scT("Every round keeps the order of this weigh-in, starting with the announcer.","Jede Runde behält diese Reihenfolge und beginnt mit dem Ansager."):scT("Order: ","Reihenfolge: ")+scaleOrder().filter(i=>view!=="play"||draftActiveMask()[i]!==false).map(i=>game.players[i]).join(", ");
+  if(ob)ob.textContent=scaleOrdering?scT("Cancel","Abbrechen"):scT("Change order","Reihenfolge ändern");
+  if(sb)sb.style.display=s.status==="connected"||s.status==="connecting"?"none":"";
+  if(sr)sr.style.display=s.sim&&view!=="setup"?"":"none";
+  if(sp)sp.textContent=s.grams>=BeerScale.ScaleCapture.EMPTY_G?scT("Lift","Abheben"):scT("Put down","Abstellen");
+  if(b){b.style.display=s.status==="connected"||!BeerScale.Scale.supported()?"none":"";b.disabled=s.status==="connecting";b.textContent=s.status==="lost"?scT("Reconnect","Neu verbinden"):scT("Connect scale","Waage verbinden");}
+}
+/* Highlight whose turn it is; offer "weigh again" beside every filled weight. */
+function scaleDecorate(){
+  scalePaint();
+  const slots=scaleSlots(),cur=scaleOn()?scaleCurrent(slots):null;
+  if(view!=="setup")game.players.forEach((_,i)=>{const el=scaleNameEl(i),k=scaleOrdering?scaleOrdering.indexOf(i):-1;if(el){if(k>=0)el.dataset.order=k+1;else delete el.dataset.order;}});
+  slots.forEach(sl=>{
+    const inp=document.querySelector("#play-root "+sl.sel);if(!inp)return;
+    const isCur=!!cur&&scaleKey(cur)===scaleKey(sl);
+    inp.style.boxShadow=isCur?"0 0 0 2px var(--accent)":"";
+    const btn=document.querySelector(`#play-root [data-reweigh="${scaleKey(sl)}"]`);
+    if(btn){const on=scaleRedo===scaleKey(sl);btn.style.visibility=scaleFilled(sl)?"visible":"hidden";btn.style.borderColor=on?"var(--accent)":"var(--line)";btn.style.color=on?"var(--accent)":"inherit";}
+  });
+}
+function scaleSetMode(on){
+  game.entryMode=on?"scale":"manual";scaleRedo=scalePick=scaleOrdering=null;scaleNote="";scaleArm();saveSession();render();
+}
+function scaleSetupHtml(){
+  const on=game&&game.entryMode==="scale";
+  return `<div style="margin-top:22px"><span class="label">${esc(scT("Weight entry","Gewichtseingabe"))}</span>
+    <div class="row" style="margin-top:10px"><button class="${on?"ghost":"btn-accent"}" id="entryManual" aria-pressed="${!on}" style="flex:1">${esc(scT("Manual","Manuell"))}</button><button class="${on?"btn-accent":"ghost"}" id="entryScale" aria-pressed="${!!on}" style="flex:1">⚖️ ${esc(scT("Automatic","Automatisch"))}</button></div>
+    ${on?scalePanelHtml():""}</div>`;
+}
+function scalePanelHtml(){
+  return `<div id="scalePanel" class="scale-panel"><div class="row" style="flex-wrap:nowrap"><b id="scaleGrams">– g</b><span id="scaleMsg" role="status" aria-live="polite"></span></div>
+    <div id="scaleNote"></div>${view==="setup"?"":`<div id="scaleOrder"></div>`}
+    <div class="row" id="scaleSimRow" style="display:none"><input id="scaleSimG" inputmode="decimal" aria-label="Simulated weight" placeholder="random"><button class="ghost" id="scaleSimPut"></button></div>
+    <div class="row"><button class="btn-accent" id="scaleConnect"></button>${view==="setup"?"":`${view==="starting"?"":`<button class="ghost" id="scaleReorder"></button>`}<button class="ghost" id="scaleOff">${esc(scT("Switch to Manual","Zu Manuell wechseln"))}</button>`}${BeerScale.Scale.simAllowed()?`<button class="ghost" id="scaleSim">Simulated scale (preview only)</button>`:""}</div></div>`;
+}
+function scaleBind(){
+  const $=s=>document.getElementById(s);
+  if(!game||!["setup","starting","play","final"].includes(view))return;
+  const key=[game.id||"setup",view,(game.rounds||[]).length].join("|");
+  if(key!==scaleScreenKey){scaleScreenKey=key;scaleRedo=scalePick=scaleOrdering=null;scaleNote="";scaleArm();}
+  if(view==="setup"){
+    if($("entryManual"))$("entryManual").onclick=()=>scaleSetMode(false);
+    if($("entryScale"))$("entryScale").onclick=()=>scaleSetMode(true);
+  }else{
+    const slots=scaleSlots(),firstRow=$({starting:"srow-0",play:"prow-0",final:"frow-0"}[view]),host=firstRow&&firstRow.parentElement;
+    if(host){
+      const head=host.previousElementSibling&&host.previousElementSibling.classList.contains("frow-head")?host.previousElementSibling:null,wide=scaleOn()&&view==="final";
+      host.classList.toggle("scale-final",wide);
+      /* Rows follow the weigh-in order, announcer first. */
+      if(view!=="starting"&&(scaleOn()||Array.isArray(game._weighOrder))){
+        const pre=view==="final"?"frow-":"prow-",mark=document.createComment("");
+        host.insertBefore(mark,[...host.children].find(e=>e.id&&e.id.startsWith(pre)));
+        scaleOrder().forEach(i=>{const row=$(pre+i);if(row)host.insertBefore(row,mark);});mark.remove();
+      }
+      const box=document.createElement("div");
+      if(scaleOn())box.innerHTML=scalePanelHtml();
+      else box.innerHTML=`<div style="text-align:right;margin:6px 0"><button class="ghost" id="scaleUse">⚖️ ${esc(scT("Switch to Automatic","Zu Automatisch wechseln"))}</button></div>`;
+      host.parentElement.insertBefore(box.firstElementChild,head||host);
+      if(head&&wide&&slots.length){const w=document.createElement("div");w.className="scale-final";head.replaceWith(w);w.appendChild(head);const gap=document.createElement("span");gap.className="scale-gap";head.lastElementChild.before(gap);}
+      if($("scaleReorder"))$("scaleReorder").onclick=()=>{scaleOrdering=scaleOrdering?null:[];scaleRedo=scalePick=null;scaleArm();scaleDecorate();};
+      if($("scaleUse"))$("scaleUse").onclick=()=>scaleSetMode(true);
+      if($("scaleOff"))$("scaleOff").onclick=()=>scaleSetMode(false);
+    }
+    slots.forEach(sl=>{
+      const inp=document.querySelector("#play-root "+sl.sel);if(!inp)return;
+      /* Typing always wins and is recorded as manual. A replaced scale reading is kept. */
+      inp.addEventListener("input",()=>{const d=scaleDraft(sl.kind);
+        if((d.s[sl.i]==="s"||d.s[sl.i]==="r")&&d.o[sl.i]==null&&d._last&&d._last[sl.i]!=null)d.o[sl.i]=d._last[sl.i];
+        d.s[sl.i]=String(inp.value).trim()?"m":null;if(sl.kind==="start"&&scaleOn()&&scaleFilled(sl))scaleNoteStart(sl.i);if(scaleRedo===scaleKey(sl))scaleRedo=null;saveSession();scaleDecorate();});
+      if(!scaleOn())return;
+      inp.addEventListener("focus",()=>{const d=scaleDraft(sl.kind);if(d.s[sl.i]==="s"||d.s[sl.i]==="r"){(d._last=d._last||[])[sl.i]=parseNum(inp.value);}else if(!scaleFilled(sl)){scalePick=scaleKey(sl);scaleDecorate();}});
+      const btn=document.createElement("button");btn.type="button";btn.className="ghost scale-again";btn.dataset.reweigh=scaleKey(sl);btn.textContent="↻";
+      const lab=scT(`Weigh again: ${sl.name}`,`Nochmal wiegen: ${sl.name}`);btn.title=lab;btn.setAttribute("aria-label",lab);
+      btn.onclick=()=>{scaleRedo=scaleRedo===scaleKey(sl)?null:scaleKey(sl);scalePick=null;scaleNote="";scaleArm();scaleDecorate();};
+      inp.insertAdjacentElement("afterend",btn);
+    });
+    if(scaleOn())game.players.forEach((_,i)=>{const el=scaleNameEl(i);if(!el)return;el.style.cursor="pointer";el.onclick=()=>{
+      if(scaleOrdering){
+        const k=scaleOrdering.indexOf(i);if(k>=0)scaleOrdering.splice(k,1);else scaleOrdering.push(i);
+        if(scaleOrdering.length===game.players.length){game._weighOrder=scaleOrdering;scaleOrdering=null;scaleArm();saveSession();render();return;}
+        scaleDecorate();return;
+      }
+      const sl=slots.find(x=>x.i===i);if(!sl||scaleFilled(sl))return;scalePick=scaleKey(sl);scaleRedo=null;scaleDecorate();};});
+    if(scaleOn()&&view==="play"&&$("finish"))$("finish").textContent=scT("Confirm round","Runde bestätigen");
+  }
+  if($("scaleConnect"))$("scaleConnect").onclick=()=>BeerScale.Scale.connect(BeerScale.Scale.state.status==="failed");
+  if($("scaleSim"))$("scaleSim").onclick=()=>BeerScale.Scale.simulate();
+  if($("scaleSimPut"))$("scaleSimPut").onclick=()=>{
+    if(BeerScale.Scale.state.grams>=BeerScale.ScaleCapture.EMPTY_G){BeerScale.Scale.simPut(0);return;}
+    const slot=scaleCurrent(),typed=parseNum($("scaleSimG").value),t=slot&&(view==="play"?(game.mixedMode?NaN:parseNum(game._draftTarget)):view==="final"?parseNum(game._final.targets[slot.i]):480);
+    const base=validWeight(t)?t:Number(slot&&(lastWeightOf(slot.i)))-30||400;
+    BeerScale.Scale.simPut(validWeight(typed)?typed:Math.round((base+Math.random()*12-6)*10)/10);
+  };
+  scaleDecorate();
 }
 
 /* commit a finished game to the durable all-time DB + session list */
@@ -5716,9 +6147,9 @@ const BASE={render,bind,renderSetup,renderPlay,gameSettingsHtml,setupSettings,ne
     <div class="row" style="margin-top:14px"><div style="flex:1"><div style="font-size:12px;opacity:.7">Attempts</div><input id="prAttempts" inputmode="numeric" value="${safe(st.attempts)}"></div><div style="flex:1"><div style="font-size:12px;opacity:.7">Goal tolerance (g)</div><input id="prTolerance" inputmode="decimal" value="${safe(st.tolerance)}"></div></div>
     <button class="btn-accent" id="prStart" style="width:100%;margin-top:16px">Start practice</button></div>`;
   };
-  V.practiceStart=()=>{const st=V.modeState;if(!Array.isArray(st.start)||st.start.length!==st.names.length)st.start=st.names.map(()=>'');const isFinal=st.type==='final';if(isFinal&&(!Array.isArray(st.emptyInput)||st.emptyInput.length!==st.names.length))st.emptyInput=st.names.map(()=>'');return `<div class="v12-mode-head"><div><span class="v12-mode-badge">🎓 Practice</span><h1 style="margin-top:8px">${isFinal?'Starting & empty weights':'Starting weights'}</h1></div>${backModeBtn()}</div><div class="card">${isFinal?'<p style="font-size:12px;opacity:.68;margin-top:0">Final-round drill: enter each player\u2019s current fill and their own empty-glass target.</p>':''}${st.names.map((n,i)=>`<div class="row" style="margin-bottom:8px;gap:8px"><span style="flex:1">${safe(n)}</span><input data-pr-start="${i}" inputmode="decimal" placeholder="Start" value="${safe(st.start[i])}" style="width:${isFinal?'96':'140'}px">${isFinal?`<input data-pr-empty="${i}" inputmode="decimal" placeholder="Empty" value="${safe(st.emptyInput[i])}" style="width:96px">`:''}</div>`).join('')}<button class="btn-accent" id="prBegin" style="width:100%;margin-top:12px">Begin drill</button></div>`};
+  V.practiceStart=()=>{const st=V.modeState;if(!Array.isArray(st.start)||st.start.length!==st.names.length)st.start=st.names.map(()=>'');const isFinal=st.type==='final';if(isFinal&&(!Array.isArray(st.emptyInput)||st.emptyInput.length!==st.names.length))st.emptyInput=st.names.map(()=>'');return `<div class="v12-mode-head"><div><span class="v12-mode-badge">🎓 Practice</span><h1 style="margin-top:8px">${isFinal?'Starting weights and cup estimates':'Starting weights'}</h1></div>${backModeBtn()}</div><div class="card">${isFinal?'<p style="font-size:12px;opacity:.68;margin-top:0">Final Round drill: enter each player’s starting weight and cup estimate.</p>':''}${st.names.map((n,i)=>`<div class="row" style="margin-bottom:8px;gap:8px"><span style="flex:1">${safe(n)}</span><input data-pr-start="${i}" inputmode="decimal" placeholder="Start" value="${safe(st.start[i])}" style="width:${isFinal?'96':'140'}px">${isFinal?`<input data-pr-empty="${i}" inputmode="decimal" placeholder="Estimate" value="${safe(st.emptyInput[i])}" style="width:96px">`:''}</div>`).join('')}<button class="btn-accent" id="prBegin" style="width:100%;margin-top:12px">Begin drill</button></div>`};
   function practiceReduction(st){if(st.type==='random'){const v=Number(st.min)+Math.random()*(Number(st.max)-Number(st.min));return st.randomInteger?Math.round(v):Math.round(v*10)/10}return Number(st.reduction)||30}
-  V.practicePlay=()=>{const st=V.modeState;if(st.round>=st.attempts)return V.practiceResults();if(st.activeReduction==null)st.activeReduction=practiceReduction(st);if(!Array.isArray(st.weights)||st.weights.length!==st.names.length)st.weights=st.names.map(()=>'');const targets=st.names.map((_,i)=>st.type==='final'?Number(st.empty&&st.empty[i]):Number(st.current[i])-Number(st.activeReduction));return `<div class="v12-mode-head"><div><span class="v12-mode-badge">🎓 Practice</span><h1 style="margin-top:8px">Attempt ${st.round+1} / ${st.attempts}</h1></div></div><div class="card"><div style="font:800 18px system-ui;color:var(--accent);margin-bottom:12px">${st.type==='final'?'Hit your empty weight':`Reduction: ${fmt(st.activeReduction)} g`}</div>${st.names.map((n,i)=>`<div class="row" style="padding:8px 0"><span style="flex:1">${safe(n)}<small style="display:block;opacity:.55">Current ${fmt(st.current[i])} g · Target ${fmt(targets[i])} g</small></span><input data-pr-weight="${i}" inputmode="decimal" placeholder="Measured" value="${safe(st.weights[i])}" style="width:120px"></div>`).join('')}<button class="btn-accent" id="prRecord" style="width:100%;margin-top:12px">Record attempt</button></div>`};
+  V.practicePlay=()=>{const st=V.modeState;if(st.round>=st.attempts)return V.practiceResults();if(st.activeReduction==null)st.activeReduction=practiceReduction(st);if(!Array.isArray(st.weights)||st.weights.length!==st.names.length)st.weights=st.names.map(()=>'');const targets=st.names.map((_,i)=>st.type==='final'?Number(st.empty&&st.empty[i]):Number(st.current[i])-Number(st.activeReduction));return `<div class="v12-mode-head"><div><span class="v12-mode-badge">🎓 Practice</span><h1 style="margin-top:8px">Attempt ${st.round+1} / ${st.attempts}</h1></div></div><div class="card"><div style="font:800 18px system-ui;color:var(--accent);margin-bottom:12px">${st.type==='final'?'Weigh the empty cup':`Reduction: ${fmt(st.activeReduction)} g`}</div>${st.names.map((n,i)=>`<div class="row" style="padding:8px 0"><span style="flex:1">${safe(n)}<small style="display:block;opacity:.55">Current ${fmt(st.current[i])} g · ${st.type==='final'?'Estimate':'Target'} ${fmt(targets[i])} g</small></span><input data-pr-weight="${i}" inputmode="decimal" placeholder="Measured" value="${safe(st.weights[i])}" style="width:120px"></div>`).join('')}<button class="btn-accent" id="prRecord" style="width:100%;margin-top:12px">Record attempt</button></div>`};
   V.practiceResults=()=>{const st=V.modeState,all=st.records.flatMap(r=>r.devs),m=mean(all),med=median(all),sdev=sd(all),within=x=>all.length?Math.round(100*all.filter(d=>d<=x).length/all.length):0,goal=Math.max(0,Number(st.tolerance)||0);return `<div class="v12-mode-head"><div><span class="v12-mode-badge">🎓 Practice</span><h1 style="margin-top:8px">Practice complete</h1></div></div><div class="card"><div class="v12-kpi-grid"><div class="v12-kpi"><b>${fmt(m)} g</b><span>Average</span></div><div class="v12-kpi"><b>${fmt(med)} g</b><span>Median</span></div><div class="v12-kpi"><b>${fmt(sdev)} g</b><span>Std dev</span></div><div class="v12-kpi"><b>${within(goal)}%</b><span>Within goal (${fmt(goal)} g)</span></div><div class="v12-kpi"><b>${within(1)}%</b><span>Within 1 g</span></div><div class="v12-kpi"><b>${within(2)}%</b><span>Within 2 g</span></div><div class="v12-kpi"><b>${within(3)}%</b><span>Within 3 g</span></div></div><div class="row" style="margin-top:16px"><button class="ghost" id="prModes">Mode analytics</button><button class="btn-accent" id="prAgain" style="flex:1">New practice</button></div></div>`};
   function savePractice(){const st=V.modeState,meta=nowMeta();const ok=V.saveMode('practice',{...meta,players:st.names.slice(),pids:st.pids.slice(),type:st.type,settings:{reduction:st.reduction,min:st.min,max:st.max,randomInteger:!!st.randomInteger,attempts:st.attempts,tolerance:st.tolerance},records:cloneJson(st.records)});if(ok)V.clearDraft();return ok;}
 
@@ -5728,7 +6159,7 @@ const BASE={render,bind,renderSetup,renderPlay,gameSettingsHtml,setupSettings,ne
   V.teamStarting=()=>{const st=V.modeState;return `<div class="v12-mode-head"><div><span class="v12-mode-badge">🤝 Team · ${st.scoreMode==='worst'?'Worst Player':'Team Average'}</span><h1 style="margin-top:8px">Starting weights</h1></div></div><div class="card">${st.names.map((n,i)=>`<div class="row" style="margin-bottom:8px"><span style="flex:1">${safe(n)} · Team ${st.teams[i]===0?'A':'B'}</span><input data-tm-start="${i}" value="${safe(st.start[i]||'')}" inputmode="decimal" placeholder="Start weight" style="width:140px"></div>`).join('')}<button class="btn-accent" id="tmBegin" style="width:100%;margin-top:12px">Begin Round 1</button></div>`};
   function teamScores(st,devs){return [0,1].map(t=>{const a=devs.filter((_,i)=>st.teams[i]===t);return st.scoreMode==='average'?mean(a):Math.max(...a)})}
   V.teamPlay=()=>{const st=V.modeState;if(!Array.isArray(st.weights)||st.weights.length!==st.names.length)st.weights=st.names.map(()=>'');while(st.playerHorses.length<st.names.length)st.playerHorses.push(0);while(st.playerLightnings.length<st.names.length)st.playerLightnings.push(0);const eff=t=>st.points[t]+Math.floor(st.lightnings[t]/st.lightConv)-Math.floor(st.horses[t]/st.horseConv);return `<div class="v12-mode-head"><div><span class="v12-mode-badge">🤝 Team · ${st.scoreMode==='worst'?'Worst Player':'Team Average'}</span><h1 style="margin-top:8px">Round ${st.rounds.length+1}</h1></div></div><div class="card"><div style="font-size:12px;color:var(--accent);margin-bottom:10px">📣 ${safe(st.names[st.announcerIdx]||'—')} announces · bounds ${fmt(st.minRed)}–${fmt(st.maxRed)} g</div><table class="v12-mode-table"><thead><tr><th>Team</th><th>Points</th><th>🐎</th><th>⚡</th><th>Effective</th></tr></thead><tbody><tr><td>Team A</td><td>${st.points[0]}</td><td>${st.horses[0]}</td><td>${st.lightnings[0]}</td><td>${eff(0)}</td></tr><tr><td>Team B</td><td>${st.points[1]}</td><td>${st.horses[1]}</td><td>${st.lightnings[1]}</td><td>${eff(1)}</td></tr></tbody></table>${st.pendingTie?`<div class="tie-debt">Team tie carried · ${st.pendingTie} pending Point${st.pendingTie===1?'':'s'}</div>`:''}<div style="margin-top:14px"><div style="font-size:12px;opacity:.7">Announced target</div><input id="tmTarget" inputmode="decimal" value="${safe(st.target)}" placeholder="Target weight"></div>${st.names.map((n,i)=>`<div class="row ${st.teams[i]===0?'v12-team-a':'v12-team-b'}" style="margin-top:8px;padding-left:8px"><span style="flex:1">${safe(n)} <small style="opacity:.55">Team ${st.teams[i]===0?'A':'B'}</small></span><input data-tm-weight="${i}" value="${safe(st.weights[i])}" inputmode="decimal" placeholder="Measured" style="width:120px"><span class="row" style="gap:4px;flex-wrap:nowrap"><button class="ghost" data-tm-lmin="${i}" style="padding:6px 8px">−</button><button class="ghost" data-tm-light="${i}" style="padding:6px 8px">⚡ ${(st.roundLights&&st.roundLights[i])||0} +</button></span></div>`).join('')}<div class="row" style="margin-top:14px"><button class="ghost" id="tmFinishGame">Final Round</button><button class="btn-accent" id="tmRound" style="flex:1">Finish round</button></div></div>`};
-  V.teamFinal=()=>{const st=V.modeState;if(!st.final)st.final={empty:st.names.map(()=>''),weights:st.names.map(()=>'')};return `<div class="v12-mode-head"><div><span class="v12-mode-badge">🤝 Team · Final Round</span><h1 style="margin-top:8px">${st.final&&st.final.tied?'Final tie · repeat':'Empty your own container'}</h1></div></div><div class="card"><p style="font-size:12px;opacity:.68">The same Team scoring toggle applies to Final Round deviations.</p>${st.names.map((n,i)=>`<div class="row ${st.teams[i]===0?'v12-team-a':'v12-team-b'}" style="margin-top:8px;padding-left:8px"><span style="flex:1">${safe(n)} · Team ${st.teams[i]===0?'A':'B'}</span><input data-tmf-empty="${i}" value="${safe(st.final.empty[i])}" inputmode="decimal" placeholder="Empty" style="width:90px"><input data-tmf-weight="${i}" value="${safe(st.final.weights[i])}" inputmode="decimal" placeholder="Final" style="width:90px"></div>`).join('')}<button class="btn-accent" id="tmRecordFinal" style="width:100%;margin-top:14px">${st.final&&st.final.tied?'Repeat Final Round':'Record Final Round'}</button></div>`};
+  V.teamFinal=()=>{const st=V.modeState;if(!st.final)st.final={empty:st.names.map(()=>''),weights:st.names.map(()=>'')};return `<div class="v12-mode-head"><div><span class="v12-mode-badge">🤝 Team · Final Round</span><h1 style="margin-top:8px">${st.final&&st.final.tied?'Final tie · repeat':'Estimate your empty cup'}</h1></div></div><div class="card"><p style="font-size:12px;opacity:.68">The same Team scoring toggle applies to Final Round deviations.</p>${st.names.map((n,i)=>`<div class="row ${st.teams[i]===0?'v12-team-a':'v12-team-b'}" style="margin-top:8px;padding-left:8px"><span style="flex:1">${safe(n)} · Team ${st.teams[i]===0?'A':'B'}</span><input data-tmf-empty="${i}" value="${safe(st.final.empty[i])}" inputmode="decimal" placeholder="Estimate" style="width:90px"><input data-tmf-weight="${i}" value="${safe(st.final.weights[i])}" inputmode="decimal" placeholder="Empty cup" style="width:90px"></div>`).join('')}<button class="btn-accent" id="tmRecordFinal" style="width:100%;margin-top:14px">${st.final&&st.final.tied?'Repeat Final Round':'Record Final Round'}</button></div>`};
   V.teamResults=()=>{const st=V.modeState,eff=t=>st.points[t]+Math.floor(st.lightnings[t]/st.lightConv)-Math.floor(st.horses[t]/st.horseConv),winner=eff(0)===eff(1)?'Tie':eff(0)<eff(1)?'Team A':'Team B';return `<div class="v12-mode-head"><div><span class="v12-mode-badge">🤝 Team</span><h1 style="margin-top:8px">${winner==='Tie'?'Team game tied':winner+' wins'}</h1></div></div><div class="card"><table class="v12-mode-table"><thead><tr><th>Team</th><th>Points</th><th>🐎</th><th>⚡</th><th>Effective</th></tr></thead><tbody>${[0,1].map(t=>`<tr><td>Team ${t?'B':'A'}</td><td>${st.points[t]}</td><td>${st.horses[t]}</td><td>${st.lightnings[t]}</td><td>${eff(t)}</td></tr>`).join('')}</tbody></table><div class="row" style="margin-top:16px"><button class="ghost" id="tmModes">Mode analytics</button><button class="btn-accent" id="tmAgain" style="flex:1">New Team game</button></div></div>`};
   function saveTeam(){const st=V.modeState,meta=nowMeta(),eff=t=>st.points[t]+Math.floor(st.lightnings[t]/st.lightConv)-Math.floor(st.horses[t]/st.horseConv);const ok=V.saveMode('team',{...meta,players:st.names.slice(),pids:st.pids.slice(),teams:st.teams.slice(),scoreMode:st.scoreMode,settings:{minRed:st.minRed,maxRed:st.maxRed,horseConv:st.horseConv,lightConv:st.lightConv},rounds:cloneJson(st.rounds),final:cloneJson(st.final),finalAttempts:cloneJson(st.finalAttempts||[]),points:st.points.slice(),horses:st.horses.slice(),lightnings:st.lightnings.slice(),playerHorses:st.playerHorses.slice(),playerLightnings:st.playerLightnings.slice(),pendingTie:st.pendingTie||0,winner:eff(0)===eff(1)?null:(eff(0)<eff(1)?0:1)});if(ok)V.clearDraft();return ok;}
 
@@ -5875,9 +6306,9 @@ const BASE={render,bind,renderSetup,renderPlay,gameSettingsHtml,setupSettings,ne
     qa('[data-v12-mode]').forEach(b=>b.onclick=()=>{const m=b.dataset.v12Mode;V.playMode=m;V.clearDraft();V.modeState=null;if(['standard','mixed','custom'].includes(m)){game=null;view='setup';ensureSetupDraft();if(m==='mixed')game._mixedMode=true;if(m==='standard')game._mixedMode=false;if(m==='custom'){game._mixedMode=false;setupSettings().allowSkip=false}render();}else{view=m==='practice'?'practice_setup':m==='team'?'team_setup':'ko_setup';render()}});
     const st=V.modeState;qa('[data-v12-pick]').forEach(b=>b.onclick=()=>{togglePerson(st,b.dataset.v12Pick);render()});$('v12TempAdd')&&($('v12TempAdd').onclick=()=>{addTemp(st,$('v12TempName').value);render()});
     // Practice setup/start/play
-    qa('[data-pr-type]').forEach(b=>b.onclick=()=>{st.type=b.dataset.prType;render()});if($('prReduction'))$('prReduction').oninput=e=>st.reduction=num(e.target.value);if($('prMin'))$('prMin').oninput=e=>st.min=num(e.target.value);if($('prMax'))$('prMax').oninput=e=>st.max=num(e.target.value);if($('prAttempts'))$('prAttempts').oninput=e=>st.attempts=Math.max(1,parseInt(e.target.value)||1);if($('prTolerance'))$('prTolerance').oninput=e=>st.tolerance=Math.max(0,num(e.target.value)||0);$('prStart')&&($('prStart').onclick=()=>{if(!st.names.length)return toast('Select at least one player.');const tol=Number(st.tolerance),attempts=Number(st.attempts);if(!Number.isFinite(tol)||tol<0)return toast('Goal tolerance must be 0 g or higher.');if(!Number.isFinite(attempts)||attempts<1)return toast('Attempts must be at least 1.');if(st.type==='fixed'&&(!Number.isFinite(Number(st.reduction))||Number(st.reduction)<=0))return toast('Reduction must be greater than 0 g.');if(st.type==='random'){const mn=Number(st.min),mx=Number(st.max);if(!Number.isFinite(mn)||!Number.isFinite(mx)||mn<0||mx<=0||mn>mx)return toast('Random reduction needs valid bounds with minimum ≤ maximum.');}st.start=st.names.map(()=>'');view='practice_start';render()});qa('[data-pr-start]').forEach(x=>x.oninput=e=>st.start[+e.target.dataset.prStart]=e.target.value);qa('[data-pr-empty]').forEach(x=>x.oninput=e=>{if(!Array.isArray(st.emptyInput))st.emptyInput=st.names.map(()=>'');st.emptyInput[+e.target.dataset.prEmpty]=e.target.value});$('prBegin')&&($('prBegin').onclick=()=>{const a=st.start.map(num);if(a.some(x=>!Number.isFinite(x)))return toast('Enter every starting weight.');st.current=a;if(st.type==='final'){const arr=(st.emptyInput||[]).map(num);if(arr.length!==st.names.length||arr.some(x=>!Number.isFinite(x)))return toast('Enter every empty weight.');st.empty=arr}else st.empty=null;st.round=0;st.records=[];view='practice_play';render()});qa('[data-pr-weight]').forEach(x=>x.oninput=e=>st.weights[+e.target.dataset.prWeight]=e.target.value);$('prRecord')&&($('prRecord').onclick=()=>{const w=st.weights.map(num);if(w.some(x=>!Number.isFinite(x)))return toast('Enter every measured weight.');const targets=st.names.map((_,i)=>st.type==='final'?st.empty[i]:st.current[i]-st.activeReduction),devs=w.map((x,i)=>Math.abs(x-targets[i])),signed=w.map((x,i)=>x-targets[i]);st.records.push({reduction:st.type==='final'?null:st.activeReduction,targets,weights:w,devs,signed});st.current=w;st.round++;st.weights=st.names.map(()=>'');st.activeReduction=null;if(st.round>=st.attempts){if(savePractice())view='practice_results'}render()});$('prAgain')&&($('prAgain').onclick=()=>{V.clearDraft();V.modeState=practiceDefault();view='practice_setup';render()});$('prModes')&&($('prModes').onclick=()=>setTab('modes'));
+    qa('[data-pr-type]').forEach(b=>b.onclick=()=>{st.type=b.dataset.prType;render()});if($('prReduction'))$('prReduction').oninput=e=>st.reduction=num(e.target.value);if($('prMin'))$('prMin').oninput=e=>st.min=num(e.target.value);if($('prMax'))$('prMax').oninput=e=>st.max=num(e.target.value);if($('prAttempts'))$('prAttempts').oninput=e=>st.attempts=Math.max(1,parseInt(e.target.value)||1);if($('prTolerance'))$('prTolerance').oninput=e=>st.tolerance=Math.max(0,num(e.target.value)||0);$('prStart')&&($('prStart').onclick=()=>{if(!st.names.length)return toast('Select at least one player.');const tol=Number(st.tolerance),attempts=Number(st.attempts);if(!Number.isFinite(tol)||tol<0)return toast('Goal tolerance must be 0 g or higher.');if(!Number.isFinite(attempts)||attempts<1)return toast('Attempts must be at least 1.');if(st.type==='fixed'&&(!Number.isFinite(Number(st.reduction))||Number(st.reduction)<=0))return toast('Reduction must be greater than 0 g.');if(st.type==='random'){const mn=Number(st.min),mx=Number(st.max);if(!Number.isFinite(mn)||!Number.isFinite(mx)||mn<0||mx<=0||mn>mx)return toast('Random reduction needs valid bounds with minimum ≤ maximum.');}st.start=st.names.map(()=>'');view='practice_start';render()});qa('[data-pr-start]').forEach(x=>x.oninput=e=>st.start[+e.target.dataset.prStart]=e.target.value);qa('[data-pr-empty]').forEach(x=>x.oninput=e=>{if(!Array.isArray(st.emptyInput))st.emptyInput=st.names.map(()=>'');st.emptyInput[+e.target.dataset.prEmpty]=e.target.value});$('prBegin')&&($('prBegin').onclick=()=>{const a=st.start.map(num);if(a.some(x=>!Number.isFinite(x)))return toast('Enter every starting weight.');st.current=a;if(st.type==='final'){const arr=(st.emptyInput||[]).map(num);if(arr.length!==st.names.length||arr.some(x=>!Number.isFinite(x)))return toast('Enter every cup estimate.');st.empty=arr}else st.empty=null;st.round=0;st.records=[];view='practice_play';render()});qa('[data-pr-weight]').forEach(x=>x.oninput=e=>st.weights[+e.target.dataset.prWeight]=e.target.value);$('prRecord')&&($('prRecord').onclick=()=>{const w=st.weights.map(num);if(w.some(x=>!Number.isFinite(x)))return toast('Enter every measured weight.');const targets=st.names.map((_,i)=>st.type==='final'?st.empty[i]:st.current[i]-st.activeReduction),devs=w.map((x,i)=>Math.abs(x-targets[i])),signed=w.map((x,i)=>x-targets[i]);st.records.push({reduction:st.type==='final'?null:st.activeReduction,targets,weights:w,devs,signed});st.current=w;st.round++;st.weights=st.names.map(()=>'');st.activeReduction=null;if(st.round>=st.attempts){if(savePractice())view='practice_results'}render()});$('prAgain')&&($('prAgain').onclick=()=>{V.clearDraft();V.modeState=practiceDefault();view='practice_setup';render()});$('prModes')&&($('prModes').onclick=()=>setTab('modes'));
     // Team
-    qa('[data-team-assign]').forEach(b=>b.onclick=()=>{const [i,t]=b.dataset.teamAssign.split(':').map(Number);st.teams[i]=t;render()});qa('[data-team-score]').forEach(b=>b.onclick=()=>{st.scoreMode=b.dataset.teamScore;render()});if($('tmMin'))$('tmMin').oninput=e=>st.minRed=num(e.target.value);if($('tmMax'))$('tmMax').oninput=e=>st.maxRed=num(e.target.value);$('tmStart')&&($('tmStart').onclick=()=>{if(st.names.length<4||st.names.length%2)return toast('Team Mode needs an even roster of at least four players.');const mn=Number(st.minRed),mx=Number(st.maxRed);if(!Number.isFinite(mn)||!Number.isFinite(mx)||mn<0||mx<=0||mn>mx)return toast('Team bounds need valid values with minimum ≤ maximum.');while(st.teams.length<st.names.length)st.teams.push(st.teams.filter(x=>x===0).length<=st.teams.filter(x=>x===1).length?0:1);const ca=st.teams.filter(x=>x===0).length,cb=st.teams.filter(x=>x===1).length;if(ca!==cb)return toast('Teams must have equal numbers of players.');st.start=st.names.map(()=>'');view='team_start';render()});qa('[data-tm-start]').forEach(x=>x.oninput=e=>st.start[+e.target.dataset.tmStart]=e.target.value);$('tmBegin')&&($('tmBegin').onclick=()=>{const a=st.start.map(num);if(a.some(x=>!Number.isFinite(x)))return toast('Enter every starting weight.');st.current=a;st.weights=st.names.map(()=>'');st.playerHorses=st.names.map(()=>0);st.playerLightnings=st.names.map(()=>0);st.roundLights=st.names.map(()=>0);st.finalAttempts=[];st.pendingTie=0;st.announcerIdx=a.indexOf(Math.max(...a));view='team_play';render()});if($('tmTarget'))$('tmTarget').oninput=e=>st.target=e.target.value;qa('[data-tm-weight]').forEach(x=>x.oninput=e=>st.weights[+e.target.dataset.tmWeight]=e.target.value);qa('[data-tm-light]').forEach(b=>b.onclick=()=>{const i=+b.dataset.tmLight;if(!Array.isArray(st.roundLights)||st.roundLights.length!==st.names.length)st.roundLights=st.names.map(()=>0);st.roundLights[i]=(st.roundLights[i]||0)+1;render()});qa('[data-tm-lmin]').forEach(b=>b.onclick=()=>{const i=+b.dataset.tmLmin;if(!Array.isArray(st.roundLights)||st.roundLights.length!==st.names.length)st.roundLights=st.names.map(()=>0);st.roundLights[i]=Math.max(0,(st.roundLights[i]||0)-1);render()});$('tmRound')&&($('tmRound').onclick=()=>{const target=num(st.target),w=st.weights.map(num);if(!Number.isFinite(target)||w.some(x=>!Number.isFinite(x)))return toast('Enter target and every weight.');const devs=w.map(x=>Math.abs(x-target)),scores=teamScores(st,devs),horses=w.map(x=>Math.floor(x)===Math.floor(target));horses.forEach((h,i)=>{if(h){st.horses[st.teams[i]]++;st.playerHorses[i]=(st.playerHorses[i]||0)+1}});const prevTarget=st.rounds.length?Number(st.rounds[st.rounds.length-1].target):Math.max(...st.start.map(Number)),reduction=prevTarget-target,boundsLightning=(Number.isFinite(reduction)&&(reduction<Number(st.minRed)||reduction>Number(st.maxRed)))?st.announcerIdx:null;const manualLightnings=(Array.isArray(st.roundLights)?st.roundLights:st.names.map(()=>0)).slice(),roundLightnings=manualLightnings.slice();if(boundsLightning!=null)roundLightnings[boundsLightning]=(roundLightnings[boundsLightning]||0)+1;roundLightnings.forEach((cnt,i)=>{const n=Math.max(0,Number(cnt)||0);if(n){st.lightnings[st.teams[i]]+=n;st.playerLightnings[i]=(st.playerLightnings[i]||0)+n}});let loser=null,lossPoints=0;if(Math.abs(scores[0]-scores[1])>1e-9){loser=scores[0]>scores[1]?0:1;lossPoints=1+(st.pendingTie||0);st.points[loser]+=lossPoints;st.pendingTie=0}else st.pendingTie=(st.pendingTie||0)+1;const worstDev=Math.max(...devs),nextAnn=devs.indexOf(worstDev);st.rounds.push({target,reduction,weights:w,devs,scores,loser,lossPoints,horses,manualLightnings,roundLightnings,boundsLightning,announcerIdx:st.announcerIdx});st.announcerIdx=nextAnn;st.current=w;st.target='';st.weights=st.names.map(()=>'');st.roundLights=st.names.map(()=>0);render()});$('tmFinishGame')&&($('tmFinishGame').onclick=()=>{if(!st.rounds.length)return toast('Play at least one round.');if((st.roundLights||[]).some(x=>Number(x)>0))return toast('Remove pending manual Lightnings or finish the current round first.');if(!Array.isArray(st.finalAttempts))st.finalAttempts=[];st.final={empty:st.names.map(()=>''),weights:st.names.map(()=>''),attempt:st.finalAttempts.length+1};view='team_final';render()});qa('[data-tmf-empty]').forEach(x=>x.oninput=e=>st.final.empty[+e.target.dataset.tmfEmpty]=e.target.value);qa('[data-tmf-weight]').forEach(x=>x.oninput=e=>st.final.weights[+e.target.dataset.tmfWeight]=e.target.value);$('tmRecordFinal')&&($('tmRecordFinal').onclick=()=>{const emp=st.final.empty.map(num),w=st.final.weights.map(num);if(emp.some(x=>!Number.isFinite(x))||w.some(x=>!Number.isFinite(x)))return toast('Enter every empty and final weight.');const devs=w.map((x,i)=>Math.abs(x-emp[i])),scores=teamScores(st,devs),horses=w.map((x,i)=>Math.floor(x)===Math.floor(emp[i]));if(!Array.isArray(st.finalAttempts))st.finalAttempts=[];const tied=Math.abs(scores[0]-scores[1])<=1e-9;st.finalAttempts.push({empty:emp.slice(),weights:w.slice(),devs:devs.slice(),scores:scores.slice(),tied});if(tied){st.pendingTie=(st.pendingTie||0)+1;st.final={empty:emp.slice(),weights:st.names.map(()=>''),devs,scores,loser:null,lossPoints:0,horses:st.names.map(()=>false),tied:true,attempt:st.finalAttempts.length+1};toast('Final Round tied. Repeat the Final Round to resolve the carried tie.');render();return;}horses.forEach((h,i)=>{if(h){st.horses[st.teams[i]]++;st.playerHorses[i]=(st.playerHorses[i]||0)+1}});const loser=scores[0]>scores[1]?0:1,lossPoints=1+(st.pendingTie||0);st.points[loser]+=lossPoints;st.pendingTie=0;st.final={empty:emp,weights:w,devs,scores,loser,lossPoints,horses,tied:false,attempt:st.finalAttempts.length};if(saveTeam()){view='team_results'}render()});$('tmAgain')&&($('tmAgain').onclick=()=>{V.clearDraft();V.modeState=teamDefault();view='team_setup';render()});$('tmModes')&&($('tmModes').onclick=()=>setTab('modes'));
+    qa('[data-team-assign]').forEach(b=>b.onclick=()=>{const [i,t]=b.dataset.teamAssign.split(':').map(Number);st.teams[i]=t;render()});qa('[data-team-score]').forEach(b=>b.onclick=()=>{st.scoreMode=b.dataset.teamScore;render()});if($('tmMin'))$('tmMin').oninput=e=>st.minRed=num(e.target.value);if($('tmMax'))$('tmMax').oninput=e=>st.maxRed=num(e.target.value);$('tmStart')&&($('tmStart').onclick=()=>{if(st.names.length<4||st.names.length%2)return toast('Team Mode needs an even roster of at least four players.');const mn=Number(st.minRed),mx=Number(st.maxRed);if(!Number.isFinite(mn)||!Number.isFinite(mx)||mn<0||mx<=0||mn>mx)return toast('Team bounds need valid values with minimum ≤ maximum.');while(st.teams.length<st.names.length)st.teams.push(st.teams.filter(x=>x===0).length<=st.teams.filter(x=>x===1).length?0:1);const ca=st.teams.filter(x=>x===0).length,cb=st.teams.filter(x=>x===1).length;if(ca!==cb)return toast('Teams must have equal numbers of players.');st.start=st.names.map(()=>'');view='team_start';render()});qa('[data-tm-start]').forEach(x=>x.oninput=e=>st.start[+e.target.dataset.tmStart]=e.target.value);$('tmBegin')&&($('tmBegin').onclick=()=>{const a=st.start.map(num);if(a.some(x=>!Number.isFinite(x)))return toast('Enter every starting weight.');st.current=a;st.weights=st.names.map(()=>'');st.playerHorses=st.names.map(()=>0);st.playerLightnings=st.names.map(()=>0);st.roundLights=st.names.map(()=>0);st.finalAttempts=[];st.pendingTie=0;st.announcerIdx=a.indexOf(Math.max(...a));view='team_play';render()});if($('tmTarget'))$('tmTarget').oninput=e=>st.target=e.target.value;qa('[data-tm-weight]').forEach(x=>x.oninput=e=>st.weights[+e.target.dataset.tmWeight]=e.target.value);qa('[data-tm-light]').forEach(b=>b.onclick=()=>{const i=+b.dataset.tmLight;if(!Array.isArray(st.roundLights)||st.roundLights.length!==st.names.length)st.roundLights=st.names.map(()=>0);st.roundLights[i]=(st.roundLights[i]||0)+1;render()});qa('[data-tm-lmin]').forEach(b=>b.onclick=()=>{const i=+b.dataset.tmLmin;if(!Array.isArray(st.roundLights)||st.roundLights.length!==st.names.length)st.roundLights=st.names.map(()=>0);st.roundLights[i]=Math.max(0,(st.roundLights[i]||0)-1);render()});$('tmRound')&&($('tmRound').onclick=()=>{const target=num(st.target),w=st.weights.map(num);if(!Number.isFinite(target)||w.some(x=>!Number.isFinite(x)))return toast('Enter target and every weight.');const devs=w.map(x=>Math.abs(x-target)),scores=teamScores(st,devs),horses=w.map(x=>Math.floor(x)===Math.floor(target));horses.forEach((h,i)=>{if(h){st.horses[st.teams[i]]++;st.playerHorses[i]=(st.playerHorses[i]||0)+1}});const prevTarget=st.rounds.length?Number(st.rounds[st.rounds.length-1].target):Math.max(...st.start.map(Number)),reduction=prevTarget-target,boundsLightning=(Number.isFinite(reduction)&&(reduction<Number(st.minRed)||reduction>Number(st.maxRed)))?st.announcerIdx:null;const manualLightnings=(Array.isArray(st.roundLights)?st.roundLights:st.names.map(()=>0)).slice(),roundLightnings=manualLightnings.slice();if(boundsLightning!=null)roundLightnings[boundsLightning]=(roundLightnings[boundsLightning]||0)+1;roundLightnings.forEach((cnt,i)=>{const n=Math.max(0,Number(cnt)||0);if(n){st.lightnings[st.teams[i]]+=n;st.playerLightnings[i]=(st.playerLightnings[i]||0)+n}});let loser=null,lossPoints=0;if(Math.abs(scores[0]-scores[1])>1e-9){loser=scores[0]>scores[1]?0:1;lossPoints=1+(st.pendingTie||0);st.points[loser]+=lossPoints;st.pendingTie=0}else st.pendingTie=(st.pendingTie||0)+1;const worstDev=Math.max(...devs),nextAnn=devs.indexOf(worstDev);st.rounds.push({target,reduction,weights:w,devs,scores,loser,lossPoints,horses,manualLightnings,roundLightnings,boundsLightning,announcerIdx:st.announcerIdx});st.announcerIdx=nextAnn;st.current=w;st.target='';st.weights=st.names.map(()=>'');st.roundLights=st.names.map(()=>0);render()});$('tmFinishGame')&&($('tmFinishGame').onclick=()=>{if(!st.rounds.length)return toast('Play at least one round.');if((st.roundLights||[]).some(x=>Number(x)>0))return toast('Remove pending manual Lightnings or finish the current round first.');if(!Array.isArray(st.finalAttempts))st.finalAttempts=[];st.final={empty:st.names.map(()=>''),weights:st.names.map(()=>''),attempt:st.finalAttempts.length+1};view='team_final';render()});qa('[data-tmf-empty]').forEach(x=>x.oninput=e=>st.final.empty[+e.target.dataset.tmfEmpty]=e.target.value);qa('[data-tmf-weight]').forEach(x=>x.oninput=e=>st.final.weights[+e.target.dataset.tmfWeight]=e.target.value);$('tmRecordFinal')&&($('tmRecordFinal').onclick=()=>{const emp=st.final.empty.map(num),w=st.final.weights.map(num);if(emp.some(x=>!Number.isFinite(x))||w.some(x=>!Number.isFinite(x)))return toast('Enter every cup estimate and empty cup.');const devs=w.map((x,i)=>Math.abs(x-emp[i])),scores=teamScores(st,devs),horses=w.map((x,i)=>Math.floor(x)===Math.floor(emp[i]));if(!Array.isArray(st.finalAttempts))st.finalAttempts=[];const tied=Math.abs(scores[0]-scores[1])<=1e-9;st.finalAttempts.push({empty:emp.slice(),weights:w.slice(),devs:devs.slice(),scores:scores.slice(),tied});if(tied){st.pendingTie=(st.pendingTie||0)+1;st.final={empty:emp.slice(),weights:st.names.map(()=>''),devs,scores,loser:null,lossPoints:0,horses:st.names.map(()=>false),tied:true,attempt:st.finalAttempts.length+1};toast('Final Round tied. Repeat the Final Round to resolve the carried tie.');render();return;}horses.forEach((h,i)=>{if(h){st.horses[st.teams[i]]++;st.playerHorses[i]=(st.playerHorses[i]||0)+1}});const loser=scores[0]>scores[1]?0:1,lossPoints=1+(st.pendingTie||0);st.points[loser]+=lossPoints;st.pendingTie=0;st.final={empty:emp,weights:w,devs,scores,loser,lossPoints,horses,tied:false,attempt:st.finalAttempts.length};if(saveTeam()){view='team_results'}render()});$('tmAgain')&&($('tmAgain').onclick=()=>{V.clearDraft();V.modeState=teamDefault();view='team_setup';render()});$('tmModes')&&($('tmModes').onclick=()=>setTab('modes'));
     // Knockout
     if($('koLives'))$('koLives').oninput=e=>st.lives=Math.max(1,Math.min(9,parseInt(e.target.value)||2));if($('koHU'))$('koHU').oninput=e=>st.horseUnits=Math.max(1,Math.min(3,parseInt(e.target.value)||2));if($('koHL'))$('koHL').oninput=e=>st.horseLives=Math.max(1,Math.min(3,parseInt(e.target.value)||1));if($('koLU'))$('koLU').oninput=e=>st.lightUnits=Math.max(1,Math.min(3,parseInt(e.target.value)||2));if($('koLL'))$('koLL').oninput=e=>st.lightLives=Math.max(1,Math.min(3,parseInt(e.target.value)||1));if($('koMin'))$('koMin').oninput=e=>st.minRed=num(e.target.value);if($('koMax'))$('koMax').oninput=e=>st.maxRed=num(e.target.value);$('koStart')&&($('koStart').onclick=()=>{if(st.names.length<2)return toast('Select at least two players.');const mn=Number(st.minRed),mx=Number(st.maxRed);if(!Number.isFinite(mn)||!Number.isFinite(mx)||mn<0||mx<=0||mn>mx)return toast('Knockout bounds need valid values with minimum ≤ maximum.');if(![st.horseUnits,st.horseLives,st.lightUnits,st.lightLives].every(x=>Number.isFinite(Number(x))&&Number(x)>=1&&Number(x)<=3))return toast('Horse and Lightning conversion values must be between 1 and 3.');st.start=st.names.map(()=>'');view='ko_start';render()});qa('[data-ko-start]').forEach(x=>x.oninput=e=>st.start[+e.target.dataset.koStart]=e.target.value);$('koBegin')&&($('koBegin').onclick=()=>{const a=st.start.map(num);if(a.some(x=>!Number.isFinite(x)))return toast('Enter every starting weight.');st.current=a;st.life=st.names.map(()=>st.lives);st.horseBank=st.names.map(()=>0);st.lightBank=st.names.map(()=>0);st.horses=st.names.map(()=>0);st.lightnings=st.names.map(()=>0);st.weights=st.names.map(()=>'');st.roundLights=st.names.map(()=>0);st.targets=st.names.map(()=>'');st.personalTargets=false;st.announcerIdx=a.indexOf(Math.max(...a));view='ko_play';render()});if($('koTarget'))$('koTarget').oninput=e=>{st.target=e.target.value;if(!st.personalTargets)st.targets=st.names.map(()=>e.target.value)};if($('koPersonalTargets'))$('koPersonalTargets').onclick=()=>{st.personalTargets=!st.personalTargets;if(st.personalTargets)st.targets=st.names.map((_,i)=>st.targets[i]||st.target||'');render()};qa('[data-ko-target]').forEach(x=>x.oninput=e=>st.targets[+e.target.dataset.koTarget]=e.target.value);qa('[data-ko-weight]').forEach(x=>x.oninput=e=>st.weights[+e.target.dataset.koWeight]=e.target.value);qa('[data-ko-light]').forEach(b=>b.onclick=()=>{const i=+b.dataset.koLight;if(st.life[i]<=0)return;if(!Array.isArray(st.roundLights))st.roundLights=st.names.map(()=>0);st.roundLights[i]=(st.roundLights[i]||0)+1;render()});qa('[data-ko-lmin]').forEach(b=>b.onclick=()=>{const i=+b.dataset.koLmin;if(!Array.isArray(st.roundLights))st.roundLights=st.names.map(()=>0);st.roundLights[i]=Math.max(0,(st.roundLights[i]||0)-1);render()});$('koRound')&&($('koRound').onclick=()=>{
       const alive=koAlive(st),commonTarget=num(st.target),w=st.names.map((_,i)=>st.life[i]>0?num(st.weights[i]):null);
@@ -8209,8 +8640,8 @@ const RPT = (function(){
       <section data-adv="loss-depth"><div class="sec-head"><span class="sec-no">10</span><h2>Loss depth &amp; actual vs expected losses</h2></div><p class="sec-desc">How narrowly do players lose, and is it bad luck? The first chart shows how far off the second-worst player was. The second shows how much closer the loser needed to be.</p><div class="picker" id="loss-pick"></div><div class="grid"><div class="card full"><h3>How far off the second-worst player was when you lost</h3><div id="lossdev"></div><div class="cap" style="margin-top:16px">The box holds the middle half of all rounds, the line is the median, ◆ the average.</div><div id="lossdev-dist"></div></div></div><div class="grid" style="margin-top:16px"><div class="card full"><h3>How much closer you would have needed to be on average for someone else to get your Points</h3><div id="margindef"></div></div></div><div class="grid" data-adv-part="luck" style="margin-top:16px"><div class="card full"><h3>Actual vs Expected Losses</h3><div class="luck-model-toggle" id="luck-model-toggle"><button data-luck-model="basic">Basic</button><button data-luck-model="rigorous">Advanced</button></div><div class="cap" id="luck-model-cap"></div><div id="luck"></div></div></div></section>
       <section data-adv="announcer"><div class="sec-head"><span class="sec-no">11</span><h2>Announcer effect</h2></div><p class="sec-desc">Does announcing the target throw you off? Bars to the left: more accurate when announcing. Bars to the right: the curse is real. A bad round is often followed by a better one anyway, so we control for that.</p><div class="picker" id="announcer-pick"></div><div class="qa-eligibility" id="announcer-qual-note"></div><div class="grid"><div class="card full"><div id="announcer"></div></div></div></section>
       <section data-adv="pressure"><div class="sec-head"><span class="sec-no">12</span><h2>Accuracy under pressure</h2></div><p class="sec-desc">Who holds their nerve? High Pressure means being last, tied for last, or in an open tie. Medium also counts anyone within one Point of last. Needs 10 rounds with pressure and 10 without.</p><div class="rank-sort" id="pressure-mode" style="margin-bottom:12px"><button data-pressure="high">High Pressure</button><button data-pressure="medium">Medium Pressure</button></div><div class="grid"><div class="card full"><div id="clutch"></div></div></div></section>
-      <section data-adv="final-round"><div class="sec-head"><span class="sec-no">13</span><h2>Final Round accuracy</h2></div><p class="sec-desc">Who empties their glass most precisely? Lower is better.</p><div class="picker" id="final-pick"></div><div id="last-round"></div>
-        <details class="more-analytics" id="final-weight-detail" style="margin-top:16px"><summary><span>Final weight vs announced target</span><span class="hint">open to compare within this scope</span></summary><section style="margin-top:4px"><div class="grid"><div class="card full"><div class="cap" id="leftover-cap"></div><div class="rank-sort" id="fws-pick" style="margin-bottom:12px"></div><div class="radar-mode" id="fws-series" style="display:flex;gap:6px;margin:2px 0 12px;flex-wrap:wrap"><button class="pick on" data-fwseries="weight">Final weight</button><button class="pick on" data-fwseries="target">Announced target</button></div><div id="leftover"></div></div></div></section></details></section>
+      <section data-adv="final-round"><div class="sec-head"><span class="sec-no">13</span><h2>Final Round accuracy</h2></div><p class="sec-desc">Who estimates the weight of their empty cup best? Lower is better.</p><div class="picker" id="final-pick"></div><div id="last-round"></div>
+        <details class="more-analytics" id="final-weight-detail" style="margin-top:16px"><summary><span>Empty cup vs estimate</span><span class="hint">open to compare within this scope</span></summary><section style="margin-top:4px"><div class="grid"><div class="card full"><div class="cap" id="leftover-cap"></div><div class="rank-sort" id="fws-pick" style="margin-bottom:12px"></div><div class="radar-mode" id="fws-series" style="display:flex;gap:6px;margin:2px 0 12px;flex-wrap:wrap"><button class="pick on" data-fwseries="weight">Empty cup</button><button class="pick on" data-fwseries="target">Cup estimate</button></div><div id="leftover"></div></div></div></section></details></section>
       <section data-adv="drink"><div class="sec-head"><span class="sec-no">14</span><h2>Accuracy by drink</h2></div><p class="sec-desc">Who is better with a can, a bottle or a glass?</p><div class="picker" id="drink-pick"></div><div class="rank-sort" id="drink-metric-host" style="margin-bottom:10px"></div><div class="tbl-scroll"><table id="drink-tbl"></table></div></section>
     </details>
 
@@ -8638,7 +9069,8 @@ const RPT = (function(){
       const extreme=(entries,mode,digits=1)=>{if(!entries.length)return{v:null,names:[]};const vals=entries.map(x=>q(x.v,digits)),target=mode==='min'?Math.min(...vals):Math.max(...vals);return{v:target,names:entries.filter(x=>q(x.v,digits)===target).map(x=>x.name)};};
       const factRow=(icon,label,value)=>`<div class="rit-fact"><span class="rit-fact-icon">${icon}</span><span class="rit-fact-label">${label}</span><b>${value}</b></div>`;
       const direction=(signed,digits=1)=>signed<-(.5/10**digits)?`${g(Math.abs(signed),digits)} too much`:signed>(.5/10**digits)?`${g(signed,digits)} too little`:'on target';
-      const weightRail=(actuals,targets,label='Actual weight vs target')=>{
+      const guess=(signed,digits=1)=>signed<-(.5/10**digits)?`estimated ${g(Math.abs(signed),digits)} too high`:signed>(.5/10**digits)?`estimated ${g(signed,digits)} too low`:'exact';
+      const weightRail=(actuals,targets,label='Actual weight vs target',estimate=false)=>{
         if(!Array.isArray(actuals)||!actuals.length)return'';
         const commonTarget=Array.isArray(targets)?null:Number(targets),targetArr=Array.isArray(targets)?targets:actuals.map(()=>commonTarget);
         const entries=actuals.map((actual,i)=>({i,name:players[i],actual:actual==null?NaN:Number(actual),target:targetArr[i]==null?NaN:Number(targetArr[i])})).filter(x=>Number.isFinite(x.actual)&&Number.isFinite(x.target));
@@ -8648,10 +9080,10 @@ const RPT = (function(){
         const min=Math.min(...entries.map(x=>x.signed)),max=Math.max(...entries.map(x=>x.signed)),left=pct(min),right=pct(max),width=Math.max(.7,right-left);
         const offsetSpan=Math.max(...entries.map(x=>x.signed))-Math.min(...entries.map(x=>x.signed));
         const lanes=Math.min(Math.max(entries.length,2),6),trackH=Math.max(30,12+lanes*8),midY=trackH/2;
-        const dots=entries.map((x,i)=>{const tip=`${x.name} · target ${g(x.target,digits)} · actual ${g(x.actual,digits)} · ${direction(x.signed,digits)}`;return `<span class="rit-weight-dot" style="left:${pct(x.signed).toFixed(2)}%;background:${colorOf(x.name)};top:${3+(i%lanes)*8}px" data-t="${escHtml(tip)}" title="${escHtml(tip)}"></span>`;}).join('');
-        const values=entries.map(x=>`<span class="rit-weight-value"><i class="rit-key-dot" style="background:${colorOf(x.name)}"></i>${escHtml(x.name)} ${g(x.actual,digits)} <small>${commonTarget==null?`target ${g(x.target,digits)} · `:''}${direction(x.signed,digits)}</small></span>`).join('');
-        const leftScale=commonTarget!=null?g(commonTarget-pourAxis,digits):`−${g(pourAxis,digits)}`,midScale=commonTarget!=null?`Target ${g(commonTarget,digits)}`:'Own target',rightScale=commonTarget!=null?g(commonTarget+pourAxis,digits):`+${g(pourAxis,digits)}`;
-        return `<div class="rit-weight-rail"><div class="rit-weight-head"><span>${label}</span><b>sip spread ${g(offsetSpan,digits)}</b></div><div class="rit-weight-direction"><span>← drank too much</span><span>target</span><span>too little →</span></div><div class="rit-weight-track" style="height:${trackH}px"><span class="rit-weight-span" style="left:${left.toFixed(2)}%;width:${width.toFixed(2)}%;top:${(midY-2.5).toFixed(1)}px"></span><span class="rit-target-line"></span>${dots}</div><div class="rit-weight-scale"><span>${leftScale}</span><span>${midScale}</span><span>${rightScale}</span></div><div class="rit-weight-values">${values}</div></div>`;
+        const dots=entries.map((x,i)=>{const tip=`${x.name} · ${estimate?'estimate':'target'} ${g(x.target,digits)} · ${estimate?'empty cup':'actual'} ${g(x.actual,digits)} · ${estimate?guess(x.signed,digits):direction(x.signed,digits)}`;return `<span class="rit-weight-dot" style="left:${pct(x.signed).toFixed(2)}%;background:${colorOf(x.name)};top:${3+(i%lanes)*8}px" data-t="${escHtml(tip)}" title="${escHtml(tip)}"></span>`;}).join('');
+        const values=entries.map(x=>`<span class="rit-weight-value"><i class="rit-key-dot" style="background:${colorOf(x.name)}"></i>${escHtml(x.name)} ${g(x.actual,digits)} <small>${commonTarget==null?`${estimate?'estimate':'target'} ${g(x.target,digits)} · `:''}${estimate?guess(x.signed,digits):direction(x.signed,digits)}</small></span>`).join('');
+        const leftScale=commonTarget!=null?g(commonTarget-pourAxis,digits):`−${g(pourAxis,digits)}`,midScale=commonTarget!=null?`Target ${g(commonTarget,digits)}`:estimate?'Estimate':'Own target',rightScale=commonTarget!=null?g(commonTarget+pourAxis,digits):`+${g(pourAxis,digits)}`;
+        return `<div class="rit-weight-rail"><div class="rit-weight-head"><span>${label}</span><b>${estimate?'spread':'sip spread'} ${g(offsetSpan,digits)}</b></div><div class="rit-weight-direction">${estimate?'<span>← estimated too high</span><span>exact</span><span>too low →</span>':'<span>← drank too much</span><span>target</span><span>too little →</span>'}</div><div class="rit-weight-track" style="height:${trackH}px"><span class="rit-weight-span" style="left:${left.toFixed(2)}%;width:${width.toFixed(2)}%;top:${(midY-2.5).toFixed(1)}px"></span><span class="rit-target-line"></span>${dots}</div><div class="rit-weight-scale"><span>${leftScale}</span><span>${midScale}</span><span>${rightScale}</span></div><div class="rit-weight-values">${values}</div></div>`;
       };
       const shifted=(before,after)=>{const a=rankedRows(before),b=rankedRows(after),ma=new Map(a.map(x=>[x.name,x.displayRank])),mb=new Map(b.map(x=>[x.name,x.displayRank]));return players.some(n=>(ma.get(n)||0)!==(mb.get(n)||0));};
       const manualSpecials=counts=>(counts||[]).map((v,i)=>Number(v)>0?`${escHtml(players[i])}${Number(v)>1?` ×${Number(v)}`:''}`:null).filter(Boolean);
@@ -8686,13 +9118,13 @@ const RPT = (function(){
         if(f.l!=null&&players[f.l])facts.push(factRow('🍺','Final loss',`${escHtml(players[f.l])} · ${g(f.dv[f.l],digits)}`));
         else if(atMax.length>1)facts.push(factRow('🤝','Final loss',`${joinNames(names(atMax).map(escHtml))} tied at ${g(worst.v,digits)} · no point`));
         else facts.push(factRow('—','Final loss','No direct loss'));
-        facts.push(factRow('🎯','Best sip',`${joinNames(best.names.map(escHtml))} · ${g(best.v,digits)}`));
+        facts.push(factRow('🎯','Best estimate',`${joinNames(best.names.map(escHtml))} · ${g(best.v,digits)}`));
         const horse=players.filter((_,i)=>f.dv[i]!=null&&finalHorseFor(f.dv[i],Array.isArray(f.sv)?f.sv[i]:null,f.fhr||'exact',Array.isArray(f.fe)?f.fe[i]:null,Array.isArray(f.fw)?f.fw[i]:null));
         const finalManual=manualSpecials(manualSchedule.final),finalSpecials=[];
         if(horse.length)finalSpecials.push(`<span class="rit-special">🐎 ${joinNames(horse.map(escHtml))}</span>`);
         if(finalManual.length)finalSpecials.push(`<span class="rit-special">⚡ Manual · ${finalManual.join(' · ')}</span>`);
         const finalTargets=Array.isArray(f.fe)?f.fe:null,finalActual=Array.isArray(f.fw)?f.fw:(finalTargets&&Array.isArray(f.sv)?finalTargets.map((t,i)=>Number(t)+Number(f.sv[i])):null);
-        extras.push(`<div class="rit-step final${move?' shift':''}"><span class="rit-node"></span><div class="rit-card"><div class="rit-head"><div><div class="rit-title">Final Round</div><div class="rit-sub">Each player targets their own empty cup</div></div><div class="rit-badges"><span class="rit-badge">Own-cup round</span>${move?'<span class="rit-badge shift">Standings shifted</span>':''}</div></div><div class="rit-card-scroll"><div class="rit-card-grid"><div class="rit-main"><div class="rit-facts">${facts.join('')}</div>${finalActual&&finalTargets?weightRail(finalActual,finalTargets,'Actual weight vs own-cup target'):''}${finalSpecials.length?`<div class="rit-specials">${finalSpecials.join('')}</div>`:''}</div>${standingPanel(after,'Standings after Final Round')}</div></div></div></div>`);
+        extras.push(`<div class="rit-step final${move?' shift':''}"><span class="rit-node"></span><div class="rit-card"><div class="rit-head"><div><div class="rit-title">Final Round</div><div class="rit-sub">Everyone estimates their own empty cup</div></div><div class="rit-badges"><span class="rit-badge">Own-cup round</span>${move?'<span class="rit-badge shift">Standings shifted</span>':''}</div></div><div class="rit-card-scroll"><div class="rit-card-grid"><div class="rit-main"><div class="rit-facts">${facts.join('')}</div>${finalActual&&finalTargets?weightRail(finalActual,finalTargets,'Empty cup vs estimate',true):''}${finalSpecials.length?`<div class="rit-specials">${finalSpecials.join('')}</div>`:''}</div>${standingPanel(after,'Standings after Final Round')}</div></div></div></div>`);
       }
       const fullOutcome=A.gameOutcome(slim),fullTbStatus=A.tiebreakStatus(slim,fullOutcome.st);
       (slim.tb||[]).forEach((t,ti)=>{
@@ -9261,10 +9693,10 @@ const RPT = (function(){
     const typeLabel=t=>de?({Can:'Dose',Bottle:'Flasche',Glass:'Glas',Cup:'Becher',Draft:'Fass',Unknown:'Unbekannt'}[t]||t):t;
     if(cap) cap.innerHTML=de
       ? `Wähle einen Getränketyp. Im Diagramm werden nur passende Spiele angezeigt, damit die Leergewichte vergleichbar bleiben. Gewichtsbasierte Finalrunden: <b>${S.nWithWeights} von ${S.nFinals}</b>.`
-      : `Choose a drink type. The chart shows only matching games so empty weights remain comparable. Weight-entry finals: <b>${S.nWithWeights} of ${S.nFinals}</b>.`;
+      : `Choose a drink type. The chart shows only matching games so the cups stay comparable. Weight-entry finals: <b>${S.nWithWeights} of ${S.nFinals}</b>.`;
     if(!S.nWithWeights){
       if(selector) selector.innerHTML='';
-      host.innerHTML=de?'<p class="cap" style="padding:8px 0">Noch keine Finalrunde mit Gewichten erfasst. Speichere eine Finalrunde über <b>Gewichte eingeben</b> (Leergewicht und Endgewicht); danach wird diese Grafik gefüllt.</p>':'<p class="cap" style="padding:8px 0">No final rounds recorded with weights yet. Record a final using <b>Enter weights</b> (empty cup + final weight) and this fills in from the next game onward.</p>';
+      host.innerHTML=de?'<p class="cap" style="padding:8px 0">Noch keine Finalrunde mit Gewichten erfasst. Speichere eine Finalrunde über <b>Gewichte eingeben</b> (Leergewicht und Endgewicht); danach wird diese Grafik gefüllt.</p>':'<p class="cap" style="padding:8px 0">No final rounds recorded with weights yet. Record a final using <b>Enter weights</b> (cup estimate and empty cup) and this fills in from the next game onward.</p>';
       return;
     }
     const buckets=S.types.filter(b=>b.nWithWeights>0);
@@ -9280,8 +9712,8 @@ const RPT = (function(){
     const wireLegend=()=>{host.querySelectorAll('[data-fwplayer]').forEach(bt=>bt.onclick=()=>{const l=bt.dataset.fwplayer;if(ACTIVE.has(l)){if(ACTIVE.size>1)ACTIVE.delete(l)}else ACTIVE.add(l);renderRadar();renderScatter();renderLine();renderDist();renderPhaseGraph();renderLeftover();renderPickers();});const more=host.querySelector('[data-fw-more]');if(more)more.onclick=()=>{FWS_EXPANDED=!FWS_EXPANDED;renderLeftover();};};
     const names=legendNames.filter(n=>ACTIVE.has(n));
     document.querySelectorAll('#fws-series .pick').forEach(bt=>bt.classList.toggle('on',bt.dataset.fwseries==='weight'?FWS_WEIGHT:FWS_TARGET));
-    if(!names.length){host.innerHTML=`${playerLegend}<p class="cap" style="padding:8px 0">${de?'Wähle oben Spieler aus, um ihre Endgewichte anzuzeigen.':'Pick players above to plot their final weights.'}</p>`;wireLegend();return;}
-    if(!FWS_WEIGHT&&!FWS_TARGET){host.innerHTML=`${playerLegend}<p class="cap" style="padding:8px 0">${de?'Wähle mindestens eine Datenreihe (Endgewicht oder Zielgewicht).':'Pick at least one series (final weight or announced target).'}</p>`;wireLegend();return;}
+    if(!names.length){host.innerHTML=`${playerLegend}<p class="cap" style="padding:8px 0">${de?'Wähle oben Spieler aus, um ihre Endgewichte anzuzeigen.':'Pick players above to plot their empty cups.'}</p>`;wireLegend();return;}
+    if(!FWS_WEIGHT&&!FWS_TARGET){host.innerHTML=`${playerLegend}<p class="cap" style="padding:8px 0">${de?'Wähle mindestens eine Datenreihe (Endgewicht oder Zielgewicht).':'Pick at least one series (empty cup or cup estimate).'}</p>`;wireLegend();return;}
     const gids=b.gameIds,pts=[];names.forEach(n=>b.perPlayer[n].forEach(r=>{if(FWS_WEIGHT)pts.push(r.weight);if(FWS_TARGET)pts.push(r.target);}));
     let ymin=Math.min(...pts),ymax=Math.max(...pts);const pad=(ymax-ymin)*0.15||2;ymin-=pad;ymax+=pad;
     const W=680,H=360,m={l:56,r:18,t:18,b:52},iw=W-m.l-m.r,ih=H-m.t-m.b;
@@ -9295,10 +9727,10 @@ const RPT = (function(){
       const path=sel=>{let d='',started=false;rows.forEach(r=>{const i=idx(r);if(i<0)return;d+=(started?'L':'M')+X(i).toFixed(1)+' '+Y(sel(r)).toFixed(1)+' ';started=true;});return d;};
       if(FWS_TARGET)svg+=`<path d="${path(r=>r.target)}" fill="none" stroke="${col}" stroke-width="1.8" stroke-dasharray="5 4" opacity=".65"/>`;
       if(FWS_WEIGHT)svg+=`<path d="${path(r=>r.weight)}" fill="none" stroke="${col}" stroke-width="2.4"/>`;
-      rows.forEach(r=>{const i=idx(r);if(i<0)return;const f=v=>Number.isInteger(v)?v.toFixed(0):v.toFixed(1),tip=de?`Zielgewicht: ${f(r.target)} g · Ist-Gewicht: ${f(r.weight)} g`:`Target: ${f(r.target)} g · actual: ${f(r.weight)} g`;if(FWS_WEIGHT)svg+=`<circle cx="${X(i).toFixed(1)}" cy="${Y(r.weight).toFixed(1)}" r="3.6" fill="${col}" data-t="${escHtml(tip)}"/>`;if(FWS_TARGET)svg+=`<circle cx="${X(i).toFixed(1)}" cy="${Y(r.target).toFixed(1)}" r="2.6" fill="none" stroke="${col}" stroke-width="1.5" opacity=".7" data-t="${escHtml(tip)}"/>`;});
+      rows.forEach(r=>{const i=idx(r);if(i<0)return;const f=v=>Number.isInteger(v)?v.toFixed(0):v.toFixed(1),tip=de?`Zielgewicht: ${f(r.target)} g · Ist-Gewicht: ${f(r.weight)} g`:`Cup estimate: ${f(r.target)} g · empty cup: ${f(r.weight)} g`;if(FWS_WEIGHT)svg+=`<circle cx="${X(i).toFixed(1)}" cy="${Y(r.weight).toFixed(1)}" r="3.6" fill="${col}" data-t="${escHtml(tip)}"/>`;if(FWS_TARGET)svg+=`<circle cx="${X(i).toFixed(1)}" cy="${Y(r.target).toFixed(1)}" r="2.6" fill="none" stroke="${col}" stroke-width="1.5" opacity=".7" data-t="${escHtml(tip)}"/>`;});
     }
     svg+='</svg>';
-    host.innerHTML=`<div class="final-weight-chart"><div class="cap"><b>${escHtml(typeLabel(b.type))}</b> · ${b.nWithWeights} ${de?(b.nWithWeights===1?'Finalrunde mit Gewichten':'Finalrunden mit Gewichten'):(b.nWithWeights===1?'weight-entry final':'weight-entry finals')}</div>${playerLegend}${svg}</div><p class="cap" style="margin-top:8px">${de?'Durchgezogene Linie und ausgefüllter Punkt = Endgewicht · gestrichelte Linie und leerer Punkt = Leergewicht als Ziel.':'Solid line + filled dot = final weight left · dashed line + hollow dot = announced empty-cup target.'}</p>`;
+    host.innerHTML=`<div class="final-weight-chart"><div class="cap"><b>${escHtml(typeLabel(b.type))}</b> · ${b.nWithWeights} ${de?(b.nWithWeights===1?'Finalrunde mit Gewichten':'Finalrunden mit Gewichten'):(b.nWithWeights===1?'weight-entry final':'weight-entry finals')}</div>${playerLegend}${svg}</div><p class="cap" style="margin-top:8px">${de?'Durchgezogene Linie und ausgefüllter Punkt = Endgewicht · gestrichelte Linie und leerer Punkt = Leergewicht als Ziel.':'Solid line and filled dot: empty cup. Dashed line and hollow dot: cup estimate.'}</p>`;
     wireLegend();
     wireTips(host);
   }
@@ -10825,7 +11257,7 @@ const DBTAB = (function(){
         <td style="color:var(--c-bad)">${t.l!=null?escHtml(players[t.l]):'tie → again'}</td></tr>`;
     }).join('');
     return `<div style="margin:16px 0 6px"><b style="font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:var(--c-amber-deep)">Rounds</b></div>
-      <div class="tbl-scroll"><table><thead>${head}</thead><tbody>${body}${fin}${tbRows}</tbody></table></div>`;
+      <div class="tbl-scroll"><table><thead>${head}</thead><tbody>${body}${fin}${tbRows}</tbody></table></div>${(()=>{const e=EntrySource.summary(slim);return e?`<div class="hint" style="margin:7px 2px 0">⚖️ Automatic: ${e.scale} weighed, ${e.reweighed} weighed again, ${e.manual} by hand</div>`:'';})()}`;
   }
 
 
@@ -10834,7 +11266,7 @@ const DBTAB = (function(){
   function openGameEditor(key){
     const g=getAnyGame(key);if(!g||g.da)return;
     openP2Modal(`Edit ${g.sid||g.id}`,`<p class="cap">You will see all changes before they are saved.</p><textarea id="p2GameJson">${escHtml(JSON.stringify(g,null,2))}</textarea><div class="p2-error" id="p2EditError"></div>`,`<button class="p2-btn" id="p2Cancel">Cancel</button><button class="p2-btn primary" id="p2ReviewGame">Review changes</button>`);
-    document.getElementById('p2Cancel').onclick=closeP2Modal;document.getElementById('p2ReviewGame').onclick=()=>{const err=document.getElementById('p2EditError');let obj;try{obj=JSON.parse(document.getElementById('p2GameJson').value);}catch(e){err.textContent='Invalid JSON: '+e.message;return;}const candidate=cloneJson(obj);candidate.id=g.id;candidate.sid=g.sid;candidate.rv=Number(g.rv)||0;candidate.ua=g.ua;const vr=validateAndNormalizeGame(candidate);if(!vr.valid){err.textContent=vr.errors.join('\n');return;}const changes=diffObjects(g,vr.game);openP2Modal(`Review changes · ${g.sid||g.id}`,`<p class="cap"><b>${changes.length}</b> material field change${changes.length===1?'':'s'}. Derived fields may be normalized by validation.</p>${diffHtml(changes)}<div class="p2-error" id="p2EditError2"></div>`,`<button class="p2-btn" id="p2BackEdit">Back</button><button class="p2-btn primary" id="p2SaveGame">Save correction</button>`);document.getElementById('p2BackEdit').onclick=()=>openGameEditor(key);document.getElementById('p2SaveGame').onclick=()=>{const r=dbUpdateGame(key,obj,'Raw JSON editor');if(!r.ok){document.getElementById('p2EditError2').textContent=r.error;return;}closeP2Modal();toast(`Saved ${r.game.sid||r.game.id}${OUTBOX.length?' · cloud change pending/processing':''}.`);render();};};
+    document.getElementById('p2Cancel').onclick=closeP2Modal;document.getElementById('p2ReviewGame').onclick=()=>{const err=document.getElementById('p2EditError');let obj;try{obj=JSON.parse(document.getElementById('p2GameJson').value);}catch(e){err.textContent='Invalid JSON: '+e.message;return;}const candidate=cloneJson(obj);candidate.id=g.id;candidate.sid=g.sid;candidate.rv=Number(g.rv)||0;candidate.ua=g.ua;const vr=validateAndNormalizeGame(candidate);if(!vr.valid){err.textContent=vr.errors.join('\n');return;}EntrySource.afterEdit(g,vr.game);const changes=diffObjects(g,vr.game);openP2Modal(`Review changes · ${g.sid||g.id}`,`<p class="cap"><b>${changes.length}</b> material field change${changes.length===1?'':'s'}. Derived fields may be normalized by validation.</p>${diffHtml(changes)}<div class="p2-error" id="p2EditError2"></div>`,`<button class="p2-btn" id="p2BackEdit">Back</button><button class="p2-btn primary" id="p2SaveGame">Save correction</button>`);document.getElementById('p2BackEdit').onclick=()=>openGameEditor(key);document.getElementById('p2SaveGame').onclick=()=>{const r=dbUpdateGame(key,obj,'Raw JSON editor');if(!r.ok){document.getElementById('p2EditError2').textContent=r.error;return;}closeP2Modal();toast(`Saved ${r.game.sid||r.game.id}${OUTBOX.length?' · cloud change pending/processing':''}.`);render();};};
   }
   function openPlayerManager(){
     const rows=playerDirectory();
@@ -15601,7 +16033,7 @@ BeerScale_apply_final_QA.py transformer.
         tieAwards:resolved.tieAwards,pendingTies:resolved.pendingTies,pendingTieDebts:resolved.pendingTieDebts,
         announcerIdx:resolved.announcerIdx,noHorsePlayerIdx:resolved.noHorsePlayerIdx,
         outOfBounds:resolved.outOfBounds,perTargets:resolved.perTargets||perTargets,
-        ...(active?{active}:{}),__roundIndex:i
+        ...(active?{active}:{}),...(source.entrySources?{entrySources:source.entrySources,...(source.entryFirst?{entryFirst:source.entryFirst}:{})}:{}),__roundIndex:i
       });
     }
     return rebuilt;
@@ -15822,7 +16254,7 @@ function koTerminal(st,aliveBefore,devs){const remain=koAlive(st);if(remain.leng
 function ensureKo(st){const n=st.names.length;for(const k of ['autoIndividual','newBeerPending','newBeerTargets'])if(!Array.isArray(st[k])||st[k].length!==n)st[k]=Array(n).fill(k==='autoIndividual'?false:k==='newBeerPending'?false:'');if(!Array.isArray(st.weights)||st.weights.length!==n)st.weights=Array(n).fill('');if(!Array.isArray(st.targets)||st.targets.length!==n)st.targets=Array(n).fill('');if(!Array.isArray(st.roundLights)||st.roundLights.length!==n)st.roundLights=Array(n).fill(0);if(!Array.isArray(st.pendingTieDebts)){st.pendingTieDebts=st.pendingTie&&Array.isArray(st.pendingTie.members)?[{members:st.pendingTie.members.slice(),count:Math.max(1,Number(st.pendingTie.count)||1),originRound:Math.max(0,(st.rounds||[]).length-1)}]:[];st.pendingTie=null;}}
 function hearts(n){return n>0?'❤️'.repeat(Math.min(9,n)):'☠'}
 function koHistory(st){if(!st.rounds?.length)return'';return `<details class="card"><summary style="cursor:pointer;font-weight:800">Round history · ${st.rounds.length}</summary>${st.rounds.map((r,ri)=>`<div style="padding:9px 0;border-top:1px solid var(--line)"><b>${r.kind==='final'?'Final Round':'Round '+(ri+1)}</b>${(r.devs||[]).map((d,i)=>Number.isFinite(Number(d))?`<div class="qa-ko-result ${r.horses&&r.horses[i]?'good':''} ${r.loser===i?'bad':''}">${esc(st.names[i])}: Δ ${fmt(d)} g${r.horses&&r.horses[i]?' · 🐎':''}${r.loser===i?' · furthest':''} → ${r.lifeAfter?.[i]??'—'}❤️</div>`:'').join('')}</div>`).join('')}</details>`}
-if(V12){V12.koPlay=function(){const st=V12.modeState;ensureKo(st);const alive=koAlive(st);if(st.winner!=null||alive.length<=1){if(st.winner==null&&alive.length===1)st.winner=alive[0];return V12.koResults?V12.koResults():''}if(st.finalMode){return `<div class="v12-mode-head"><div><span class="v12-mode-badge">❤️ Knockout · Final Round</span><h1 style="margin-top:8px">Empty your own container</h1></div></div><div class="card"><p style="font-size:12px;opacity:.7">This is a normal Knockout life-loss round using each survivor's empty-container target. If several players survive, use New beer and continue.</p>${st.names.map((n,i)=>st.life[i]>0?`<div class="row" style="margin:8px 0"><span style="flex:1">${esc(n)} ${hearts(st.life[i])}</span><input data-qa-kof-empty="${i}" value="${esc(st.finalEmpty?.[i]||'')}" placeholder="Empty" inputmode="decimal" style="width:95px"><input data-qa-kof-weight="${i}" value="${esc(st.finalWeights?.[i]||'')}" placeholder="Measured" inputmode="decimal" style="width:105px"></div>`:'').join('')}<div class="row" style="margin-top:12px"><button class="ghost" id="qaKoCancelFinal">Back</button><button class="btn-accent" id="qaKoRecordFinal" style="flex:1">Record Final Round</button></div></div>${koHistory(st)}`}
+if(V12){V12.koPlay=function(){const st=V12.modeState;ensureKo(st);const alive=koAlive(st);if(st.winner!=null||alive.length<=1){if(st.winner==null&&alive.length===1)st.winner=alive[0];return V12.koResults?V12.koResults():''}if(st.finalMode){return `<div class="v12-mode-head"><div><span class="v12-mode-badge">❤️ Knockout · Final Round</span><h1 style="margin-top:8px">Estimate your empty cup</h1></div></div><div class="card"><p style="font-size:12px;opacity:.7">This is a normal Knockout life-loss round using each survivor's cup estimate. If several players survive, use New beer and continue.</p>${st.names.map((n,i)=>st.life[i]>0?`<div class="row" style="margin:8px 0"><span style="flex:1">${esc(n)} ${hearts(st.life[i])}</span><input data-qa-kof-empty="${i}" value="${esc(st.finalEmpty?.[i]||'')}" placeholder="Estimate" inputmode="decimal" style="width:95px"><input data-qa-kof-weight="${i}" value="${esc(st.finalWeights?.[i]||'')}" placeholder="Empty cup" inputmode="decimal" style="width:105px"></div>`:'').join('')}<div class="row" style="margin-top:12px"><button class="ghost" id="qaKoCancelFinal">Back</button><button class="btn-accent" id="qaKoRecordFinal" style="flex:1">Record Final Round</button></div></div>${koHistory(st)}`}
  const ann=st.announcerIdx!=null&&st.life[st.announcerIdx]>0?st.announcerIdx:alive[0];st.announcerIdx=ann;const last=st.rounds?.[st.rounds.length-1];return `<div class="v12-mode-head"><div><span class="v12-mode-badge">❤️ Knockout</span><h1 style="margin-top:8px">Round ${st.rounds.length+1}</h1></div></div><div class="card"><div style="font-size:12px;color:var(--accent);margin-bottom:10px">📣 ${esc(st.names[ann])} announces · bounds ${fmt(st.minRed)}–${fmt(st.maxRed)} g</div><table class="v12-mode-table"><thead><tr><th>Player</th><th>Lives</th><th>🐎</th><th>⚡</th></tr></thead><tbody>${st.names.map((n,i)=>`<tr class="${st.life[i]<=0?'v12-elim':''}"><td>${esc(n)}</td><td>${hearts(st.life[i])}</td><td>${st.horses[i]||0}</td><td>${st.lightnings[i]||0}</td></tr>`).join('')}</tbody></table>${st.pendingTieDebts?.length?`<div class="tie-debt">Carried ties · ${st.pendingTieDebts.reduce((a,d)=>a+(Number(d.count)||1),0)} pending life debt${st.pendingTieDebts.reduce((a,d)=>a+(Number(d.count)||1),0)===1?'':'s'}</div>`:''}${last?`<div style="margin-top:10px">${(last.devs||[]).map((d,i)=>Number.isFinite(Number(d))?`<div class="qa-ko-result ${last.horses?.[i]?'good':''} ${last.loser===i?'bad':''}">${esc(st.names[i])}: Δ ${fmt(d)} g${last.horses?.[i]?' · 🐎':''}${last.loser===i?' · furthest':''}</div>`:'').join('')}</div>`:''}<div style="margin-top:14px"><div style="font-size:12px;opacity:.7">Announced target</div><input id="koTarget" inputmode="decimal" value="${esc(st.target||'')}" placeholder="Target weight"></div>${st.names.map((n,i)=>st.life[i]>0?`<div class="qa-ko-newbeer"><div class="row"><span style="flex:1">${esc(n)} <small style="opacity:.55">${hearts(st.life[i])}</small></span><button class="ghost" data-qa-ko-newbeer="${i}">${st.newBeerPending[i]?'Cancel new beer':'New beer'}</button></div>${st.newBeerPending[i]?`<div style="font-size:11px;opacity:.65;margin-top:5px">Enter a new target once. From the next round this player's target again follows the announced reduction automatically.</div><input data-qa-ko-newtarget="${i}" value="${esc(st.newBeerTargets[i]||'')}" placeholder="New target" inputmode="decimal" style="margin-top:6px">`:st.autoIndividual[i]?`<div style="font-size:11px;opacity:.55;margin-top:5px">Automatic personal target active.</div>`:''}<div class="row" style="margin-top:6px"><input data-ko-weight="${i}" value="${esc(st.weights[i]||'')}" inputmode="decimal" placeholder="Measured" style="flex:1"><button class="ghost" data-ko-lmin="${i}">−</button><button class="ghost" data-ko-light="${i}">⚡ ${st.roundLights[i]||0} +</button></div></div>`:'').join('')}<div class="row" style="margin-top:14px"><button class="ghost" id="qaKoFinal">Final Round</button><button class="btn-accent" id="qaKoRound" style="flex:1">Finish round</button></div></div>${koHistory(st)}`};}
 
 /* Add handlers after baseline mode binder. */
@@ -15899,7 +16331,7 @@ const ACHIEVEMENT_TEXT={
   backtobackpb:"Set a personal best, then beat it in your next game.",
   slumpbuster:"Win a game after at least five without a win in the same session.",
   metronome:"Keep 10 games in a row within 1.0g of their shared average.",
-  ice:"Hit your empty weight exactly in the Final Round. 🥉 1 · 🥈 10 · 🥇 50 times",
+  ice:"Estimate your empty cup exactly in the Final Round. 🥉 1 · 🥈 10 · 🥇 50 times",
   cold:"Stay within 1g, Final Round after Final Round. 🥉 5 · 🥈 10 · 🥇 20 in a row",
   closer:"Be the closest in the Final Round. Ties count. 🥉 5 · 🥈 10 · 🥇 25 times",
   escape:"Go into the Final Round last or tied for last, and don't lose the game.",
@@ -15976,7 +16408,7 @@ const ACHIEVEMENT_TEXT={
   goodhorse09:"Earn a Horse while exactly 0.9g off. 🥉 1 · 🥈 10 · 🥇 50 times",
   closecigar:"Land exactly 0.1g off and get no Horse for it. 🥉 1 · 🥈 10 · 🥇 50 times",
   punchingbag:"Lose round after round in one game. 🥉 5 · 🥈 7 · 🥇 10 in a row",
-  cleansweep:"Lose no round, then hit your empty weight exactly in the Final Round.",
+  cleansweep:"Lose no round, then estimate your empty cup exactly in the Final Round.",
   lastword:"Announce the last round before the Final Round and win the game.",
   boomerang:"Trade losses with one opponent for five rounds: they lose the first, third and fifth, you lose the second and fourth.",
   flush:"In one game, land in every range: under 1g, 1–2g, 2–4g, 4–7.5g and 7.5g or more. 🥉 1 · 🥈 10 · 🥇 50 games",
