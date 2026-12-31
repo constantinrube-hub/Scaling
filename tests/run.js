@@ -99,6 +99,12 @@ function syntax() {
   check('Medal achievements on the results screen say what they are for',
     tiers.length > 0 && tiers.every(r => r.querySelectorAll('small').length === 2 && r.querySelector('small').textContent.trim()));
 
+  w.BeerScalePerformance.record('test', 5);
+  doc.body.insertAdjacentHTML('beforeend', '<div id="v11-perf-lines"></div>');
+  let perf = '';
+  try { w.BeerScalePerformance.renderDiagnostics(); perf = doc.querySelector('#v11-perf-lines').textContent; } catch (e) { perf = e.message; }
+  check('Diagnostics lists the timings', /5 ms/.test(perf), perf);
+
   await syncTests(check, games);
   await scaleTests(check);
 

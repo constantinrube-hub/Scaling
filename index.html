@@ -5288,7 +5288,7 @@ function renderResults(){
       <span class="label" style="color:var(--accent)">${esc(tr('saveToKeep'))}</span>
       <p style="font-size:13px;opacity:.85;margin-top:6px">${esc(tr('resultsSaved'))}</p>
       <button class="btn-accent" id="saveAfterGame" style="margin-top:10px;width:100%">${esc(tr('saveDbFile'))}</button></div>
-  <div style="display:grid;grid-template-columns:${loserBox?'1fr 1fr':'1fr'};gap:14px;margin:16px 0">${winnerBox}${loserBox}</div>
+  <div class="result-pair" style="display:grid;grid-template-columns:${loserBox?'1fr 1fr':'1fr'};gap:14px;margin:16px 0">${winnerBox}${loserBox}</div>
   ${tbCard}
   <p style="text-align:center;margin:0;opacity:.6;font-size:13px">${esc(tr('roundsPlayed',game.rounds.length+(game.final?1:0)))}</p>
   <div class="card" style="border-color:var(--chat)">
@@ -13591,7 +13591,7 @@ window.BeerScaleChangelog["V10.8.9"]={
   window.BeerScalePerformance={
     version:'11.0',samples,
     record(name,ms){if(!Number.isFinite(ms))return;(samples[name]=samples[name]||[]).push(Math.round(ms*10)/10);if(samples[name].length>12)samples[name].shift();this.renderDiagnostics();},
-    snapshot(){return Object.fromEntries(Object.entries(samples).map(([k,a])=>({last:a[a.length-1],avg:Math.round((a.reduce((x,y)=>x+y,0)/a.length)*10)/10,n:a.length})));},
+    snapshot(){return Object.fromEntries(Object.entries(samples).map(([k,a])=>[k,{last:a[a.length-1],avg:Math.round((a.reduce((x,y)=>x+y,0)/a.length)*10)/10,n:a.length}]));},
     renderDiagnostics(){const el=document.getElementById('v11-perf-lines');if(!el)return;const x=this.snapshot(),keys=Object.keys(x);el.innerHTML=keys.length?keys.sort().map(k=>`<div class="v106-row"><span>${k}</span><b>${x[k].last} ms <span class="v106-sub">avg ${x[k].avg} ms · n=${x[k].n}</span></b></div>`).join(''):'Open a report/session or player profile to collect timings on this device.';}
   };
   window.BeerScaleChangelog=window.BeerScaleChangelog||{};
@@ -14472,6 +14472,7 @@ window.BeerScaleChangelog["V10.8.9"]={
   function tierChanges(name,before,after){
     const pre=V.achievementState(name,before),post=V.achievementState(name,after),out=[],defs=Object.fromEntries((V.DEF||[]).map(d=>[d[0],d]));
     for(const [id,spec] of Object.entries(tierSpecs())){
+      if(!defs[id])continue;/* removed from the catalogue, e.g. Below Zero (now part of Untouchable) */
       const a=tierIndex(pre,id),b=tierIndex(post,id);if(b<=a||b<0)continue;
       const d=defs[id],p=post.progress&&post.progress[id],value=p&&Number.isFinite(Number(p[0]))?Number(p[0]):Number(spec[b][0]);
       out.push({id,icon:medals[b],title:d?d[2]:spec[b][1],tierName:spec[b][1],level:levels[b],value,detail:a<0?'New achievement':'Tier upgrade'});
@@ -16472,5 +16473,91 @@ setTimeout(()=>{try{const r=BS.Test.finalReadyToShip();document.documentElement.
 <style id="beerscale-final-qa2-css">
 .qa-record-ranks{margin-top:8px;border-top:1px solid var(--c-line-soft);padding-top:6px}.qa-record-ranks>summary{cursor:pointer;font:700 11.5px/1.3 system-ui,sans-serif;color:var(--c-amber-deep);padding:4px 0}.sharp-rank-games>summary{cursor:pointer;color:var(--c-muted);font:700 10.5px/1.3 system-ui,sans-serif;margin-top:4px}.sharp-rank-games[open]{padding-bottom:2px}.qa-local-picker .pick,.picker .roster-more{min-height:34px}.qa-local-picker .qa-more{opacity:.85}
 </style>
+
+<style id="beerscale-long-names-css">
+/* Long player names wrap or shrink; they never push other content off the screen. */
+#play-root .name-row{flex-wrap:nowrap}
+#play-root .name-row>.name-cell{flex:1 1 0!important;width:auto!important;min-width:0;white-space:normal;line-height:1.2}
+#play-root .name-row>input{min-width:0;flex-shrink:0}
+/* Set by fitNames() when a name does not fit beside its boxes: names go above, for every row of the card. */
+#play-root .names-above .name-row{flex-wrap:wrap}
+#play-root .names-above .name-row>.name-cell{flex:1 0 100%!important;overflow-wrap:anywhere}
+#play-root .names-above .name-row>input{flex:1 1 60px!important}
+#play-root .names-above .frow-head .frow-name{display:none}
+#play-root .names-above .frow-head .frow-in{flex:1 1 60px}
+#play-root .result-pair>*{min-width:0}
+#play-root .result-pair h2{overflow-wrap:anywhere}
+.new-achievement-player{margin-top:10px;padding-top:10px;border-top:1px solid var(--line)}
+.new-achievement-row{display:flex;align-items:flex-start;gap:10px;padding:6px 0}
+.new-achievement-row>.achievement-emoji{flex:0 0 28px;text-align:center;font-size:24px;line-height:1}
+.new-achievement-row>span:last-child{min-width:0}
+.cream-scope section.section-tab>.sec-head{flex-wrap:nowrap}
+.cream-scope section.section-tab>.sec-head h2{min-width:0;overflow-wrap:anywhere}
+.drawer-title{flex-wrap:nowrap}
+.drawer-title h2{min-width:0;overflow-wrap:anywhere}
+.drawer-close{flex:none}
+.p4-improve-card>summary .imp-n{white-space:nowrap}
+.rit-standing-name{white-space:normal;overflow-wrap:anywhere}
+.v106-family-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr))}
+.hon-cols{grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))}
+.db-game-head>*{min-width:0;overflow-wrap:anywhere}
+@media(max-width:600px){
+  .db-game-head{grid-template-columns:auto minmax(0,1fr);gap:8px 14px}
+  .db-game-head>:nth-child(2){grid-column:1/-1;grid-row:2}
+  .cream-scope .lad-row{grid-template-columns:32px minmax(0,1fr) auto;gap:6px 10px}
+  .cream-scope .lad-row>.lad-pos,.cream-scope .lad-row>.lad-rating{grid-row:1/3}
+  .cream-scope .lad-row>.lad-rating{grid-column:3}
+  .cream-scope .lad-row>.lad-main{grid-column:2;grid-row:1}
+  .cream-scope .lad-row>:nth-child(2){grid-column:2;grid-row:2}
+  .cream-scope .lad-name{overflow-wrap:anywhere}
+  .cream-scope .lad-tier{display:none}/* the badge below says the same */
+  .session-grid,#v1013-session-consumption>.session-grid{grid-template-columns:minmax(0,1fr)}
+  .session-podium{grid-template-columns:repeat(3,minmax(0,1fr))}
+  .session-podium-place{padding:10px 6px}
+  .session-podium-place b{font-size:14px;line-height:1.25;overflow-wrap:anywhere}
+  .session-streak-row,.session-cons-row{grid-template-columns:minmax(0,1fr) auto;gap:2px 10px}
+  .session-streak-row b,.session-cons-row b{overflow-wrap:anywhere}
+  .session-streak-row>:nth-child(3),.session-cons-row>:nth-child(3){grid-column:1/-1;color:var(--c-muted);font-size:11px}
+  /* The name column stays in view while swiping, so it must leave room for the numbers. */
+  .cream-scope table:not(.mk-score-table) th:first-child,.cream-scope table:not(.mk-score-table) td:first-child{white-space:normal;max-width:124px;overflow-wrap:break-word}
+}
+@media(max-width:360px){.cream-scope .scope-toggle button{padding-left:8px;padding-right:8px}}
+</style>
+<script id="beerscale-long-names">
+(function(){
+  'use strict';
+  /* Weigh-in rows: name beside the boxes if every name of the card fits there, otherwise above them. */
+  function fitNames(){
+    const root=document.getElementById('play-root');if(!root)return;
+    for(const card of root.querySelectorAll('.card')){
+      const cells=[];
+      for(const row of card.querySelectorAll('.row')){const cell=row.firstElementChild;if(!cell||cell.tagName!=='SPAN'||!row.querySelector(':scope>input'))continue;row.classList.add('name-row');cell.classList.add('name-cell');cells.push(cell);}
+      if(!cells.length)continue;
+      card.classList.remove('names-above');
+      if(cells.some(c=>c.scrollWidth>c.clientWidth+1))card.classList.add('names-above');
+    }
+  }
+  /* Chart labels left of the bars are squeezed to the space they have. */
+  function fitChartLabels(){
+    for(const svg of document.querySelectorAll('.cream-scope svg:not([data-labels-fit]),.drawer svg:not([data-labels-fit])')){
+      if(!svg.getClientRects().length)continue;
+      svg.dataset.labelsFit='1';
+      const box=svg.viewBox&&svg.viewBox.baseVal,left=box?box.x:0;
+      for(const t of svg.querySelectorAll('text[text-anchor="end"]')){
+        if(t.hasAttribute('transform')||t.childElementCount)continue;
+        const b=t.getBBox(),room=b.x+b.width-left-2;
+        if(b.x<left+1&&room>10){t.setAttribute('textLength',room);t.setAttribute('lengthAdjust','spacingAndGlyphs');}
+      }
+    }
+  }
+  let queued=false;
+  function fit(){if(queued)return;queued=true;requestAnimationFrame(()=>{queued=false;try{fitNames();fitChartLabels();}catch(e){console.warn('[long names]',e);}});}
+  new MutationObserver(fit).observe(document.body,{childList:true,subtree:true});
+  window.addEventListener('resize',fit);
+  for(const ev of ['click','toggle'])document.addEventListener(ev,fit,true);
+  if(document.fonts&&document.fonts.ready)document.fonts.ready.then(fit);
+  fit();
+})();
+</script>
 </body>
 </html>
