@@ -89,6 +89,16 @@ function syntax() {
   doc.querySelector('#finish').click();
   check('A complete round is still recorded', !!doc.querySelector('#undoRound'));
 
+  const progress = doc.createElement('div'), tiers = [];
+  for (const g of games) {
+    w.__g = JSON.stringify(g);
+    progress.innerHTML = w.eval('V105.newAchievementHtml(DB.find(x=>x.sid===JSON.parse(__g).sid))');
+    for (const row of progress.querySelectorAll('.new-achievement-row')) if (/tier reached/.test(row.textContent)) tiers.push(row);
+    if (tiers.length) break;
+  }
+  check('Medal achievements on the results screen say what they are for',
+    tiers.length > 0 && tiers.every(r => r.querySelectorAll('small').length === 2 && r.querySelector('small').textContent.trim()));
+
   await syncTests(check, games);
   await scaleTests(check);
 
