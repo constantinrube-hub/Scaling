@@ -4,7 +4,7 @@
 const fs = require('fs'), os = require('os'), path = require('path');
 const { execFileSync } = require('child_process');
 const { boot, html, sleep } = require('./app');
-const syncTests = require('./sync'), scaleTests = require('./scale');
+const syncTests = require('./sync'), scaleTests = require('./scale'), yearTests = require('./years');
 
 const games = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/games.json'), 'utf8'));
 const expectedFile = path.join(__dirname, 'fixtures/expected.json');
@@ -69,6 +69,7 @@ function syntax() {
         rows.length > 0 && rows.every(r => r.querySelector('.player-link') && !r.querySelector('details') && !/others tied/.test(r.textContent)));
     }
   }
+  await yearTests(check, w, games);
   const doc = w.document;
   check('No stray text between the page elements', ![...doc.body.childNodes].some(n => n.nodeType === 3 && n.data.trim()));
   doc.querySelector('.nav-tab[data-tab="play"]').click();
