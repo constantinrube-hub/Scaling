@@ -87,6 +87,18 @@ function syntax() {
   const tierText = w.eval(`BeerScale.Insights.milestoneFacts([{kind:'achievement',who:'A',title:'T',value:'Gold tier reached · 1.8',info:'Stay sharp all night. Stay below 🥉 3g · 🥈 2g'}])[0].detail`);
   check('A tier highlight explains the achievement in full sentences', tierText === 'Gold tier. Stay sharp all night.', tierText);
   w.document.querySelector('#report-root [data-scope="all"]').click();
+  await sleep(2500);
+  const order = [...w.document.querySelectorAll('#report-root > section, #report-root > .rpt-group')].filter(x => x.style.display !== 'none').map(x => x.dataset.section || x.dataset.group);
+  check('Report shows highlights, standings, then five folded groups', order.join() === 'highlights,standings,form,accuracy,points,drinks,numbers' && !w.document.querySelector('.rpt-group[open]'), order.join());
+  const counts = w.eval(`JSON.stringify((()=>{const c={};for(const g of BeerScale.Analytics.canonicalizeNames(DB.slice(),canonicalNameMap()))for(const n of g.p)c[n]=(c[n]||0)+1;return c;})())`);
+  const played = JSON.parse(counts), ranked = [...w.document.querySelectorAll('#rank .rank-row')].map(r => played[r.dataset.player] >= 5);
+  check('Players under 5 games come after everyone else', ranked.lastIndexOf(true) < (ranked.indexOf(false) < 0 ? Infinity : ranked.indexOf(false)), ranked.join());
+  for (const g of w.document.querySelectorAll('.rpt-group')) { g.open = true; g.dispatchEvent(new w.Event('toggle')); }
+  for (const h of w.document.querySelectorAll('.rpt-group section.collapsed > .sec-head')) h.click();
+  await sleep(12000);
+  const unfinished = [...w.document.querySelectorAll('.rpt-group > section')].filter(x => x.style.display !== 'none' && (!x.dataset.v11Rendered || [...x.querySelectorAll('.v107-note')].some(n => n.textContent === 'Calculating…') || [...x.querySelectorAll('[data-v106-family-host]')].some(h => !h.textContent.trim())));
+  check('Every part of every group fills in when opened', !unfinished.length, unfinished.map(x => x.id || x.dataset.adv || x.dataset.section).join());
+  for (const g of w.document.querySelectorAll('.rpt-group')) { g.open = false; g.dispatchEvent(new w.Event('toggle')); }
   await sleep(1000);
 
   const regular = w.eval(`(()=>{const c={};for(const g of BeerScale.Analytics.canonicalizeNames(DB.slice(),canonicalNameMap()))for(const n of g.p)c[n]=(c[n]||0)+1;return JSON.stringify(Object.entries(c).sort((a,b)=>b[1]-a[1])[0]);})()`);

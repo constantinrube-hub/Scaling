@@ -796,7 +796,24 @@ button,input,textarea,select{touch-action:manipulation}
 .insight-grid>.insight-item:last-child:nth-child(even){grid-column:1/-1}
 /* Play, Pour Report, Honours and Database fit next to each other on a phone. */
 @media(max-width:430px){.nav-tabs{gap:1px}.nav-tab{padding:9px 7px;font-size:12px}.nav-badge{display:none}}
-.rpt-filter-wrap{margin-top:14px}
+.rpt-controls{margin:14px 0 0}
+#report-root .sec-no{display:none}
+.rpt-filter-wrap{margin-top:4px}
+#report-root .insight-section[data-section="highlights"]{margin-top:10px}
+.cream-scope details.rpt-group{margin-top:14px}
+.cream-scope details.rpt-group>section,#group-drinks>#v1013-session-consumption{margin:0 14px 12px}
+.cream-scope details.rpt-group>section.section-tab>.sec-head h2{font-size:17px}
+.cream-scope details.rpt-group>summary{line-height:1.25;padding:16px 18px;row-gap:3px}
+.cream-scope details.rpt-group>summary .hint{flex:1 0 100%;margin:0 0 0 27px;line-height:1.35}
+.merged-part{margin-top:18px}
+.session-dashboard .session-highlight-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.session-dashboard .session-highlight:first-child{grid-column:1/-1}
+.cream-scope .sess-banner{display:inline-flex;margin:4px 0 0;padding:6px 12px;font-size:13px}
+@media(max-width:430px){
+  .cream-scope .scope-toggle{display:flex}
+  .cream-scope .scope-toggle button{flex:1 1 auto;padding:11px 4px;font-size:12px;white-space:nowrap}
+  #session-dashboard .session-score table{min-width:0;font-size:12.5px}#session-dashboard .session-score th,#session-dashboard .session-score td{padding-left:5px;padding-right:5px}#session-dashboard .session-score th{font-size:10px;letter-spacing:0}
+}
 .rpt-filter-wrap>summary{cursor:pointer;width:max-content;padding:9px 2px;font:700 13px/1.2 system-ui,sans-serif;color:var(--c-stout2)}
 .cream-scope .rank-row[hidden]{display:none}
 .rank-more{display:block;width:100%;padding:14px;border:0;border-top:1px solid var(--c-line);background:#FFFDF7;color:var(--c-ink);font:700 13px/1.2 system-ui,sans-serif;cursor:pointer}
@@ -8143,14 +8160,14 @@ function resultExplanation(slimOrGame,opts){
   if(slimOrGame&&Array.isArray(slimOrGame.players)&&!Array.isArray(slimOrGame.p)){try{slim=gameToSlim(slimOrGame);}catch(_){slim=null;}}
   if(!slim||!(slim.p||[]).length)return'';
   const o=A.gameOutcome(slim),st=o.st||[],loser=o.loser,winners=o.winners||[];
-  if(!loser){return `<div class="result-explain"><b>Why the result is tied</b><br>${o.tieUnresolved?'No single loser is separated by effective points, remaining 🐎/⚡ or an applicable Decisive Tiebreaker.':'No single loser is recorded for this field.'}</div>`;}
+  if(!loser){return `<div class="result-explain"><b>Why the result is tied</b><br>${o.tieUnresolved?'No single loser is separated by Points, remaining 🐎/⚡ or an applicable Decisive Tiebreaker.':'No single loser is recorded for this field.'}</div>`;}
   const l=st.find(x=>x.name===loser),others=st.filter(x=>x.name!==loser),minOther=others.length?Math.max(...others.map(x=>x.effPts)):null;
   let reason='';const tb=slim.tb&&slim.tb.length?A.tiebreakStatus(slim,A.gameStandings(slim)):null;
-  if(tb&&tb.applies&&tb.loser===loser)reason=`${escHtml(loser)} was level on effective points and remaining 🐎/⚡ with the other bottom player(s), then lost the Decisive Tiebreaker.`;
+  if(tb&&tb.applies&&tb.loser===loser)reason=`${escHtml(loser)} was level on Points and remaining 🐎/⚡ with the other bottom player(s), then lost the Decisive Tiebreaker.`;
   else if(l&&others.length&&others.every(x=>l.effPts>x.effPts))reason=`${escHtml(loser)} finished alone in last place on ${l.effPts} effective point${l.effPts===1?'':'s'}.`;
-  else if(l){const peers=others.filter(x=>BeerScale.Rules.fullyLevel(l,x)).map(x=>x.name);reason=peers.length?`${escHtml(loser)} remained level with ${escHtml(peers.join(' & '))}; the stored deciding factor separated the result.`:`${escHtml(loser)} is the recorded loser after effective points and remaining 🐎/⚡ were applied.`;}
+  else if(l){const peers=others.filter(x=>BeerScale.Rules.fullyLevel(l,x)).map(x=>x.name);reason=peers.length?`${escHtml(loser)} remained level with ${escHtml(peers.join(' & '))}; the stored deciding factor separated the result.`:`${escHtml(loser)} is the recorded loser after Points and remaining 🐎/⚡ were applied.`;}
   else reason=`${escHtml(loser)} is the recorded loser.`;
-  const mode=slim._officialOutcome?'Official recorded result':'Recalculated result';
+  const mode=slim._officialOutcome?'Recorded result':'Result';
   return `<div class="result-explain"><b>${mode} · Why ${escHtml(loser)} lost</b><br>${reason}</div>`;
 }
 
@@ -8266,7 +8283,7 @@ const RPT = (function(){
   // row is marked "provisional" and visually dimmed. It does NOT hide them (the
   // min-games filter does that) — it just stops a one-off game from reading as a
   // settled rank next to someone with twenty games.
-  const PROVISIONAL_GAMES=3;
+  const PROVISIONAL_GAMES=5;
   let scope="all";          // "all" | "session" | "lastgame" | "onegame" | "group"
   let sessionDate=null;     // chosen session (calendar day); null → resolve to latest on render
   let year=null;            // chosen year when scope==='all'; null → all years
@@ -8502,16 +8519,15 @@ const RPT = (function(){
   function sessionDashboardShell(){return `<section id="session-dashboard" class="session-dashboard"><div class="session-score-wrap"><div class="hint">Building session dashboard…</div></div></section>`;}
   function renderSessionDashboard(games){
     const host=document.getElementById('session-dashboard');if(!host||scope!=='session')return;const d=sessionDashboardData(games),meta=d.meta||{},title=meta.name||`Session · ${prettyDate(sessionDate)}`,ended=meta.endedAt?`<span class="session-ended">✓ Ended ${escHtml(new Date(meta.endedAt).toLocaleString())}</span>`:'';
-    const scoreRows=d.rows.map(r=>`<tr><td><b>${escHtml(r.name)}</b></td><td>${r.wins}</td><td>${r.losses}</td><td>${Math.round(r.winRate*100)}%</td><td>${r.avg==null?'—':r.avg.toFixed(2)+'g'}</td><td>${r.horses}</td><td>${r.lightnings}</td><td>${r.cons.total? r.cons.total.toFixed(1)+'g':'—'}</td></tr>`).join('');
-    const improved=d.improved&&d.improved.delta!=null?`${escHtml((d.improveds&&d.improveds.length?d.improveds:[d.improved]).map(x=>x.name).join(' & '))}<div class="sub">${d.improved.delta<0?'': '+'}${d.improved.delta.toFixed(2)}g vs baseline</div>`:'Not enough baseline data<div class="sub">Needs prior games</div>';
-    let podiumRank=0,lastPod=null;const podium=d.rankRows.map((r,i)=>{const key=`${r.wins}|${r.losses}|${r.avg==null?'na':r.avg.toFixed(9)}`;if(key!==lastPod)podiumRank=i+1;lastPod=key;if(podiumRank>3)return'';return `<div class="session-podium-place"><span>${podiumRank===1?'🥇':podiumRank===2?'🥈':'🥉'}</span><b>${escHtml(r.name)}</b><small>${r.wins}W · ${r.losses}L · ${r.avg==null?'—':r.avg.toFixed(2)+'g'}${i>0&&podiumRank<i+1?' · shared':''}</small></div>`;}).join('');
+    let place=0,lastPlace=null;
+    const scoreRows=d.rankRows.map((r,i)=>{const key=`${r.wins}|${r.losses}|${r.avg==null?'na':r.avg.toFixed(9)}`;if(key!==lastPlace)place=i+1;lastPlace=key;const medal=['🥇','🥈','🥉'][place-1]||'';return `<tr><td><b>${medal?medal+' ':''}${escHtml(r.name)}</b></td><td>${r.wins}</td><td>${r.losses}</td><td>${Math.round(r.winRate*100)}%</td><td>${r.avg==null?'—':r.avg.toFixed(2)+'g'}</td><td>${r.horses}</td><td>${r.lightnings}</td><td>${r.cons.total? r.cons.total.toFixed(1)+'g':'—'}</td></tr>`;}).join('');
     const consRows=d.rows.slice().sort((a,b)=>b.cons.total-a.cons.total).map(r=>`<div class="session-cons-row"><b>${escHtml(r.name)}</b><span>${r.cons.total.toFixed(1)}g total</span><span>${r.cons.perGame==null?'—':r.cons.perGame.toFixed(1)+'g/measured game'}</span></div>`).join('');
-    const streakRows=d.rows.map(r=>{const s=r.streak;if(!s)return'';const label=s.curWin?`🔥 ${s.curWin}-game win streak`:s.curLoss?`🧊 ${s.curLoss}-game loss streak`:s.winDrought?`🌵 ${s.winDrought} games since a win`:'No active streak';return `<div class="session-streak-row"><b>${escHtml(r.name)}</b><span>${label}</span><span>${s.games} comparable games</span></div>`;}).join('');
+    const streakRows=d.rows.map(r=>{const s=r.streak;if(!s)return'';const label=s.curWin?`🔥 ${s.curWin}-game win streak`:s.curLoss?`🧊 ${s.curLoss}-game loss streak`:s.winDrought?`🌵 ${s.winDrought} games since a win`:'No active streak';return `<div class="session-streak-row"><b>${escHtml(r.name)}</b><span>${label}</span><span>${s.games} game${s.games===1?'':'s'}</span></div>`;}).join('');
     const recap=sessionRecapText(d).replace(/\n/g,'<br>');
-    host.innerHTML=`<div class="session-hero"><div><div class="eyebrow" style="margin-bottom:8px">Session Dashboard</div><div class="session-hero-title">${escHtml(title)}</div><div class="session-hero-meta">${prettyDate(sessionDate)} · ${DATA.games.length} games · ${d.rows.length} players · ${getResultMode()==='recalc'?'only selected players':'official recorded results'}</div>${ended}</div><div class="session-hero-actions"><button class="session-action" id="session-name">Name session</button><button class="session-action" id="session-share">Share card</button><button class="session-action primary" id="session-end">${meta.endedAt?'Update recap':'End session'}</button></div></div>
-      <div class="session-score-wrap"><h3>Session scoreboard</h3><div class="session-score"><table><thead><tr><th>Player</th><th>W</th><th>L</th><th>Win %</th><th>Avg accuracy</th><th>🐎</th><th>⚡</th><th>Consumed</th></tr></thead><tbody>${scoreRows}</tbody></table></div></div>
-      <div class="session-highlight-grid"><div class="session-highlight"><div class="ico">🏆</div><div class="lab">Night Champion</div><div class="big">${d.night?escHtml((d.nights&&d.nights.length?d.nights:[d.night]).map(x=>x.name).join(' & ')):'—'}</div><div class="sub">${d.night?`${d.night.wins} wins · ${d.night.losses} losses`:'No result'}</div></div><div class="session-highlight"><div class="ico">⭐</div><div class="lab">Session MVP</div><div class="big">${d.mvp?escHtml((d.mvps&&d.mvps.length?d.mvps:[d.mvp]).map(x=>x.name).join(' & ')):'—'}</div><div class="sub">${d.mvp?`${d.mvp.mvp.toFixed(0)}/100 · selected-field relative · Results ${d.mvp.mvpParts.results.toFixed(0)}/40 · Accuracy ${d.mvp.mvpParts.accuracy.toFixed(0)}/40 · Improvement ${d.mvp.mvpParts.improvement.toFixed(0)}/20`:'No result'}</div></div><div class="session-highlight"><div class="ico">📈</div><div class="lab">Most improved</div><div class="big">${improved}</div></div><div class="session-highlight"><div class="ico">🐎</div><div class="lab">Horse leader</div><div class="big">${d.horse&&d.horse.horses?escHtml((d.horses&&d.horses.length?d.horses:[d.horse]).map(x=>x.name).join(' & ')):'—'}</div><div class="sub">${d.horse?d.horse.horses:0} horses</div></div><div class="session-highlight"><div class="ico">⚡</div><div class="lab">Lightning leader</div><div class="big">${d.lightning&&d.lightning.lightnings?escHtml((d.lightnings&&d.lightnings.length?d.lightnings:[d.lightning]).map(x=>x.name).join(' & ')):'—'}</div><div class="sub">${d.lightning?d.lightning.lightnings:0} lightnings</div></div></div>
-      <div class="session-grid"><div class="session-panel"><h3>Session podium</h3><div class="session-podium">${podium}</div><p class="hint" style="margin-top:10px">Ordered by wins, then fewer losses, then session accuracy.</p></div><div class="session-panel"><h3>Consumption per player</h3>${consRows||'<p class="hint">No weight transitions available.</p>'}<p class="hint" style="margin-top:8px">Large weight increases are excluded; small scale increases up to 1g are treated as zero consumption.</p></div>${alcoholPanelHtml(d)}${abvPerformanceHtml(d)}<div class="session-panel"><h3>Current streaks</h3>${streakRows||'<p class="hint">No streak data.</p>'}</div><div class="session-panel"><h3>End-of-session recap</h3><div class="session-recap">${recap||'No recap available.'}</div></div></div>`;
+    host.innerHTML=`<div class="session-hero"><div><div class="eyebrow" style="margin-bottom:8px">Session Dashboard</div><div class="session-hero-title">${escHtml(title)}</div><div class="session-hero-meta">${meta.name?`${prettyDate(sessionDate)} · `:''}${DATA.games.length} games · ${d.rows.length} players${effNames()?' · only selected players':''}</div>${ended}</div><div class="session-hero-actions"><button class="session-action" id="session-name">Name session</button><button class="session-action" id="session-share">Share card</button><button class="session-action primary" id="session-end">${meta.endedAt?'Update recap':'End session'}</button></div></div>
+      <div class="session-score-wrap"><h3>Session scoreboard</h3><div class="session-score"><table><thead><tr><th>Player</th><th>W</th><th>L</th><th>Win %</th><th>Deviation</th><th>🐎</th><th>⚡</th><th>Consumed</th></tr></thead><tbody>${scoreRows}</tbody></table></div></div>
+      <div class="session-highlight-grid"><div class="session-highlight"><div class="ico">⭐</div><div class="lab">Session MVP</div><div class="big">${d.mvp?escHtml((d.mvps&&d.mvps.length?d.mvps:[d.mvp]).map(x=>x.name).join(' & ')):'—'}</div><div class="sub">${d.mvp?`${d.mvp.mvp.toFixed(0)}/100 · Results ${d.mvp.mvpParts.results.toFixed(0)}/40 · Accuracy ${d.mvp.mvpParts.accuracy.toFixed(0)}/40 · Improvement ${d.mvp.mvpParts.improvement.toFixed(0)}/20`:'No result'}</div></div><div class="session-highlight"><div class="ico">🐎</div><div class="lab">Horse leader</div><div class="big">${d.horse&&d.horse.horses?escHtml((d.horses&&d.horses.length?d.horses:[d.horse]).map(x=>x.name).join(' & ')):'—'}</div><div class="sub">${d.horse?d.horse.horses:0} horses</div></div><div class="session-highlight"><div class="ico">⚡</div><div class="lab">Lightning leader</div><div class="big">${d.lightning&&d.lightning.lightnings?escHtml((d.lightnings&&d.lightnings.length?d.lightnings:[d.lightning]).map(x=>x.name).join(' & ')):'—'}</div><div class="sub">${d.lightning?d.lightning.lightnings:0} lightnings</div></div></div>
+      <div class="session-grid"><div class="session-panel"><h3>Consumption per player</h3>${consRows||'<p class="hint">No weight transitions available.</p>'}<p class="hint" style="margin-top:8px">Large weight increases are excluded; small scale increases up to 1g are treated as zero consumption.</p></div>${alcoholPanelHtml(d)}${abvPerformanceHtml(d)}<div class="session-panel"><h3>Current streaks</h3>${streakRows||'<p class="hint">No streak data.</p>'}</div><div class="session-panel"><h3>End-of-session recap</h3><div class="session-recap">${recap||'No recap available.'}</div></div></div>`;
     const n=document.getElementById('session-name');if(n)n.onclick=()=>{const apply=next=>{if(next!=null&&window.__beerscale_setSessionMeta)window.__beerscale_setSessionMeta(sessionDate,{name:String(next).trim()});};if(window.__beerscale_prompt)window.__beerscale_prompt('Session name',meta.name||'',apply,{title:'Session name',confirmLabel:'Save'});else apply(prompt('Session name',meta.name||''));};
     const e=document.getElementById('session-end');if(e)e.onclick=()=>{if(window.__beerscale_setSessionMeta)window.__beerscale_setSessionMeta(sessionDate,{endedAt:nowIso(),recap:sessionRecapText(d)});toast('Session recap saved.');};
     const sh=document.getElementById('session-share');if(sh)sh.onclick=()=>openSessionShareCard(d);
@@ -8534,8 +8550,8 @@ const RPT = (function(){
     const groups=window.__beerscale_groupList?window.__beerscale_groupList():[],groupOpts=groups.map(g=>`<option value="${escHtml(g.name)}"${g.name===activeGroupName?' selected':''}>${escHtml(g.name)} · ${g.n} game${g.n===1?'':'s'}</option>`).join('');
     const groupPicker=scope==="group"?`<div class="session-pick"><select id="rpt-group"${groups.length?'':' disabled'}>${groups.length?groupOpts:'<option>No groups yet</option>'}</select></div>`:'';
     const scopeBtns=`<div class="scope-toggle"><button data-scope="session" class="${scope==='session'?'on':''}">Session</button><button data-scope="lastgame" class="${scope==='lastgame'?'on':''}">Last game</button><button data-scope="group" class="${scope==='group'?'on':''}">Group</button><button data-scope="all" class="${scope==='all'?'on':''}">All-time</button><button data-scope="onegame" class="${scope==='onegame'?'on':''}">One game</button></div>${sessionPicker}${groupPicker}${scope==='all'?yearPickerHtml(year):''}${og}`;
-    let sessionBanner='';if(scope==="session"&&sessionDate){const ss=sessions.find(x=>x.date===sessionDate);if(ss&&ss.tier){const cls=ss.tier.key==='legendary'?'sess-banner legendary':ss.tier.key==='worldcup'?'sess-banner worldcup':'sess-banner olympic';sessionBanner=`<div class="${cls}">${ss.tier.emoji} <b>${ss.tier.label}</b> · ${ss.n} games on ${prettyDate(sessionDate)}</div>`;}}
-    const header=`<h1>The Pour<br>Report<span class="sub">weighed to the gram, ranked without mercy</span></h1><p class="tagline">Everyone drinks towards the same weight, and the furthest off loses the round. Here you can see who is good at it.</p><div style="margin:22px 0 4px">${scopeBtns}<div class="hint" id="rpt-meta" style="margin-top:8px"></div></div>${sessionBanner}<details class="rpt-filter-wrap" id="rpt-filter-wrap"${FILTER_OPEN||effNames()?' open':''}><summary>Choose players</summary><div id="rpt-filter"></div></details>`;
+    let sessionBanner='';if(scope==="session"&&sessionDate){const ss=sessions.find(x=>x.date===sessionDate);if(ss&&ss.tier){const cls=ss.tier.key==='legendary'?'sess-banner legendary':ss.tier.key==='worldcup'?'sess-banner worldcup':'sess-banner olympic';sessionBanner=`<div class="${cls}">${ss.tier.emoji} <b>${ss.tier.label}</b></div>`;}}
+    const header=`<h1>The Pour Report<span class="sub">weighed to the gram, ranked without mercy</span></h1><div class="rpt-controls">${scopeBtns}<div class="hint" id="rpt-meta" hidden></div></div>${sessionBanner}<details class="rpt-filter-wrap" id="rpt-filter-wrap"${FILTER_OPEN||effNames()?' open':''}><summary>Choose players</summary><div id="rpt-filter"></div></details>`;
     if(!games.length&&scope==='all'&&year&&!scopeBase().length){root.innerHTML=header+`<div class="empty" style="margin-top:30px"><h3>No games in ${year} yet</h3><p>Pick another year or All years.</p></div>`;wireScope();renderFilterBar();return;}
     if(!games.length){const filtered=!!effNames();root.innerHTML=header+`<div class="empty" style="margin-top:30px"><h3>${filtered?'No games match this filter':(scope==='onegame'?'No game selected':(scope==='session'?'No games in this session':(scope==='lastgame'?'No last game to show':'Your database is empty')))}</h3><p>${filtered?'No game keeps 2+ shown players — lower the minimum, un-hide players, or widen the scope.':(scope==='onegame'?'Paste a Game ID above — you can copy it from any card in the Database tab.':(scope==='session'?'Pick another date, or play/import a game so it appears here.':(scope==='lastgame'?'Try widening the scope to All-time.':'Play a game or import BEERSCALE codes to populate the report.')))}</p>${(!filtered&&scope==='all')?'<button class="btn" id="rpt-go-import" style="margin-top:16px">Import games</button>':''}</div>`;const gi=document.getElementById('rpt-go-import');if(gi)gi.onclick=()=>window.__beerscale_setTab('import');wireScope();renderFilterBar();return;}
     // V11 first paint: navigation controls appear before any analytical pass.
@@ -8552,17 +8568,16 @@ const RPT = (function(){
     A.setActiveRadarBounds((RADAR_MODE==='pergame'&&DATA.radarBoundsPerGame)?DATA.radarBoundsPerGame:A.RADAR_BOUNDS);ORDER=DATA.pooled.map(p=>p.label);ACTIVE=new Set(DATA.pooled.slice(0,Math.min(4,DATA.pooled.length)).map(p=>p.label));
     const root=document.getElementById('report-root');if(!root||token!==V11_RENDER_SEQ)return;root.innerHTML=header+highlightsShell()+(scope==='session'?sessionDashboardShell():'')+bodyHtml();
     const scopeLabel=scope==='onegame'?(()=>{const g=oneGameSlim();return g?('game '+(g.sid||g.id)):'one game';})():scope==='session'?(sessionDate?('session '+prettyDate(sessionDate)):'session'):(scope==='group'?('group '+(activeGroupName||'')):(scope==='lastgame'?'last game':(year||'all-time')));
-    const distinctRounds=DATA.games.reduce((a,ng)=>a+ng.perRound.filter(recs=>!(recs[0]&&recs[0].isFinal)).length,0),meta=document.getElementById('rpt-meta');if(meta)meta.innerHTML=`${DATA.games.length} game${DATA.games.length>1?'s':''} · ${DATA.pooled.length} player${DATA.pooled.length!==1?'s':''} · ${distinctRounds} scored round${distinctRounds!==1?'s':''} · ${scopeLabel}`;
-    wireScope();renderFilterBar();renderRank();renderMarioKart();if(isSingleGameScope())renderImprovement();else v11Loading('#improvement','Calculating field-relative improvement…');renderRadar();renderClutch();applyScopePresentation();
+    const distinctRounds=DATA.games.reduce((a,ng)=>a+ng.perRound.filter(recs=>!(recs[0]&&recs[0].isFinal)).length,0),meta=document.getElementById('rpt-meta');if(meta)meta.innerHTML=`${DATA.games.length} game${DATA.games.length>1?'s':''} · ${DATA.pooled.length} player${DATA.pooled.length!==1?'s':''} · ${distinctRounds} round${distinctRounds!==1?'s':''} · ${scopeLabel}`;
+    wireScope();renderFilterBar();renderRank();renderMarioKart();if(isSingleGameScope())renderImprovement();else v11Loading('#improvement','Calculating…');applyScopePresentation();
     renderInsights(games,scopeLabel);
-    v11Loading('#scatter','Open this section to calculate sip-size analysis.');v11Loading('#line','Open this section to calculate form.');v11Loading('#phase-graph','Open this section to calculate game-phase analysis.');
-    v11WireLazyDetails(games,token);
+    for(const id of ['#scatter','#line','#phase-graph'])v11Loading(id,'Calculating…');
     if(window.__beerscale_finalizeSections)window.__beerscale_finalizeSections(root,true);
+    v11WireLazyDetails(games,token);
     if(window.BeerScalePerformance)window.BeerScalePerformance.record('report.corePaint',performance.now()-t);
     // Session/recap are deliberately deferred so the report is interactive first.
     // Full-quality 2,000-repetition bootstrap replaces the fast first-pass average.
     v11Yield(()=>{if(token!==V11_RENDER_SEQ)return;DATA.p4.bootstrap=v11P4(games,'bootstrap');for(const p of DATA.pooled){const b=DATA.p4.bootstrap[p.label];p.avgAbsDevGW=b?b.avg:null;}renderRank();if(scope==='session')renderSessionDashboard(games);});
-    if(!isSingleGameScope())v11Yield(()=>{if(token!==V11_RENDER_SEQ)return;DATA.p4.improvement=v11P4(games,'improvement')||[];renderImprovement();});
     // Scaling Step 5: expensive lower-page families are genuinely lazy.
     // Their placeholders paint immediately, but no calculation runs until the
     // user opens the relevant section/details element.
@@ -8571,24 +8586,45 @@ const RPT = (function(){
   }
 
   function v11WireLazyDetails(games,token){
-    const onceSection=(id,msg,build)=>{
-      const sec=document.getElementById(id);if(!sec)return;
-      const run=()=>{if(sec.dataset.v11Rendered==='1'||token!==V11_RENDER_SEQ)return;sec.dataset.v11Rendered='1';const host=sec.querySelector('.v107-note,[data-lazy-status]');if(host)host.textContent=msg||'Calculating…';v11Yield(()=>{if(token!==V11_RENDER_SEQ)return;try{build();}catch(e){console.warn('[Scaling Step 5]',id,e);}});};
-      sec.addEventListener('beerscale:sectiontoggle',e=>{if(e.detail&&e.detail.open)run();});
-      if(!sec.classList.contains('collapsed'))run();
+    const alive=()=>token===V11_RENDER_SEQ,root=document.getElementById('report-root'),single=isSingleGameScope();
+    root.querySelectorAll('.rpt-group').forEach(g=>{
+      g.addEventListener('toggle',()=>{if(g.open)GROUP_OPEN.add(g.dataset.group);else GROUP_OPEN.delete(g.dataset.group);});
+    });
+    /* A part calculates once, when both it and its group are open. */
+    const once=(sec,build)=>{
+      if(!sec)return;const group=sec.closest('.rpt-group');
+      const run=()=>{
+        if(!alive()||sec.dataset.v11Rendered==='1'||sec.classList.contains('collapsed')||(group&&!group.open))return;
+        sec.dataset.v11Rendered='1';const note=sec.querySelector('.v107-note');if(note)note.textContent='Calculating…';
+        v11Yield(()=>{if(!alive())return;try{renderPickers();build();}catch(e){console.warn('[Report]',sec.id||sec.dataset.adv||sec.dataset.section,e);}});
+      };
+      sec.addEventListener('beerscale:sectiontoggle',run);if(group)group.addEventListener('toggle',run);run();
     };
-    onceSection('form-section','Calculating form…',()=>{DATA.p4.form=v11P4(games,'form')||{};renderLine();});
-    onceSection('sip-section','Calculating sip-size analysis…',()=>{DATA.p4.sip=v11P4(games,'sip')||[];renderScatter();renderTargetTbl();});
-    onceSection('phase-section','Calculating game-phase analysis…',()=>{DATA.p4.continuousPhase=v11P4(games,'continuousPhase')||{overall:{bins:[]},perPlayer:{}};renderPhaseGraph();renderPickers();});
-    const descriptive=document.getElementById('descriptive-metrics');
-    if(descriptive){descriptive.ontoggle=()=>{if(!descriptive.open)return;wireDescriptivePicker();};}
-    const metric=document.getElementById('metric-table-wrap');if(metric){metric.ontoggle=()=>{if(metric.open&&metric.dataset.v11Rendered!=='1'){metric.dataset.v11Rendered='1';const h=metric.querySelector(':scope > summary .hint');if(h)h.textContent='Calculating full metric table…';v11Yield(()=>{if(token===V11_RENDER_SEQ){renderTable();if(h)h.textContent='best green, worst red';}});}};}
-    document.querySelectorAll('.v106-family-detail').forEach(det=>{det.ontoggle=()=>{if(!det.open||det.dataset.v106Rendered==='1')return;det.dataset.v106Rendered='1';const family=det.dataset.v106Family,host=det.querySelector('[data-v106-family-host]'),h=det.querySelector(':scope > summary .hint');if(host)host.innerHTML='<div class="v107-note">Calculating descriptive table…</div>';v11Yield(()=>{if(token!==V11_RENDER_SEQ||!host)return;const oldId=host.id;host.id='v106-host';const prev=V106_FAMILY;V106_FAMILY=family;v106Render(games);V106_FAMILY=prev;host.id=oldId;const tabs=host.querySelector('.v106-tabs');if(tabs)tabs.remove();host.querySelectorAll('[data-player]').forEach(el=>el.onclick=()=>DRAWER.open(el.dataset.player));if(h)h.textContent=h.textContent.replace(/^Calculating.*$/,'');});};});
-    const adv=document.getElementById('more-analytics');if(adv){adv.ontoggle=()=>{if(!adv.open||adv.dataset.v11Rendered==='1')return;adv.dataset.v11Rendered='1';const h=adv.querySelector(':scope > summary .hint');if(h)h.textContent='Calculating advanced analytics…';v11Yield(()=>{if(token!==V11_RENDER_SEQ)return;DATA.p4.ratings=v11P4(games,'ratings')||{game:[],round:[]};renderRatings();renderDist();wireLossPicker();renderLossDev();renderLossDevDist();renderMarginDef();renderLuck();renderAnnouncer();renderLastRound();renderLeftover();renderDrinkSplit();if(h)h.textContent=isSingleGameScope()?'distributions · loss depth · expected losses':'ratings · distributions · loss depth · expected losses · phase · drink';});};}
-    // Final weight vs announced target is a nested <details> that starts closed and
-    // renderLeftover() early-returns while it is closed. Without this handler the
-    // section opens empty and stays empty until an unrelated rerender. Re-run it on open.
-    const fwDetail=document.getElementById('final-weight-detail');if(fwDetail){fwDetail.ontoggle=()=>{if(fwDetail.open)renderLeftover();};}
+    const byId=id=>document.getElementById(id),part=k=>root.querySelector(`section[data-adv="${k}"]`);
+    if(!single)once(byId('improvement-section'),()=>{DATA.p4.improvement=v11P4(games,'improvement')||[];renderImprovement();});
+    once(byId('form-section'),()=>{DATA.p4.form=v11P4(games,'form')||{};renderLine();renderFamily('form',games);});
+    once(byId('sip-section'),()=>{DATA.p4.sip=v11P4(games,'sip')||[];renderScatter();renderTargetTbl();});
+    once(byId('phase-section'),()=>{DATA.p4.continuousPhase=v11P4(games,'continuousPhase')||{overall:{bins:[]},perPlayer:{}};renderPhaseGraph();renderTargetTbl();});
+    once(part('distribution'),()=>renderDist());
+    once(part('pressure'),()=>renderClutch());
+    once(part('final-round'),()=>{renderLastRound();renderLeftover();});
+    once(part('skill-fingerprints'),()=>renderRadar());
+    once(part('loss-depth'),()=>{wireLossPicker();renderLossDev();renderLossDevDist();renderMarginDef();renderLuck();});
+    once(part('announcer'),()=>{if(!single)renderAnnouncer();renderFamily('announcer',games);});
+    once(part('ratings'),()=>{DATA.p4.ratings=v11P4(games,'ratings')||{game:[],round:[]};renderRatings();});
+    once(part('drink'),()=>renderDrinkSplit());
+    once(byId('metric-table-wrap'),()=>{wireDescriptivePicker();renderTable();});
+    if(!single)once(byId('v107-analytics'),()=>v107Render(games));
+    root.querySelectorAll('.v106-family-detail').forEach(sec=>once(sec,()=>renderFamily(sec.dataset.v106Family,games)));
+    // The cup comparison is a nested <details>; renderLeftover() skips it while it is closed.
+    const fwDetail=byId('final-weight-detail');if(fwDetail)fwDetail.ontoggle=()=>{if(fwDetail.open)renderLeftover();};
+  }
+  /* One descriptive table in its own place; the shared renderer writes to #v106-host. */
+  function renderFamily(family,games){
+    const host=document.querySelector(`#report-root [data-v106-family-host="${family}"]`);if(!host)return;
+    const prev=V106_FAMILY,oldId=host.id;host.id='v106-host';V106_FAMILY=family;
+    try{v106Render(games);}finally{V106_FAMILY=prev;host.id=oldId;}
+    host.dataset.done='1';const tabs=host.querySelector('.v106-tabs');if(tabs)tabs.remove();wireDescriptivePicker();
   }
 
   /* Filter + head-to-head controls (shared implementation). Hide-from-view and
@@ -8654,62 +8690,54 @@ const RPT = (function(){
 
   /* The most interesting results come first; everything after them is detail. */
   const highlightsShell=()=>'<section class="insight-section" data-section="highlights" aria-label="Highlights"><div id="rpt-highlights"></div></section>';
+  /* Result first, then five folded groups. Each group answers one question; its parts calculate when opened. */
+  const GROUP_OPEN=new Set();
+  const groupHtml=(id,title,hint,inner)=>`<details class="more-analytics rpt-group" id="group-${id}" data-group="${id}"${GROUP_OPEN.has(id)?' open':''}><summary><span>${title}</span><span class="hint">${hint}</span></summary>
+        ${inner}
+    </details>`;
   function bodyHtml(){
+    const single=isSingleGameScope();
+    const improvement=`<section id="improvement-section"><div class="sec-head"><h2 id="improvement-title">Improvement</h2></div>
+      <p class="sec-desc" id="improvement-desc">Where each player beats the others: early or late, small or large sips, steady or erratic.</p>
+      <div id="improvement" class="p4-improve-grid"></div></section>`;
+    const endurance=`<section class="v106-family-detail" data-v106-family="endurance" data-section="family-endurance" data-lazy-heavy="1"><div class="sec-head"><h2>Early, late and after a break</h2></div><p class="sec-desc">Who fades over a long game or a long session?</p><div class="picker desc-pick"></div><div data-v106-family-host="endurance"></div></section>`;
     return `
-    <section class="insight-section" data-section="recap" aria-label="Achievements and records"><div id="rpt-recap"></div></section>
-
     <section data-section="standings"><div class="sec-head"><span class="sec-no">01</span><h2>The standings</h2></div>
       <p class="sec-desc">Ranked by average deviation. Every game counts the same, short or long. Tap a player for their profile.</p>
       <div id="rank-sort-host"></div><div class="rank" id="rank"></div></section>
 
-    <section id="improvement-section"><div class="sec-head"><span class="sec-no">02</span><h2 id="improvement-title">Improvement</h2></div>
-      <p class="sec-desc" id="improvement-desc">Where each player beats the others: early or late, small or large sips, steady or erratic.</p>
-      <div id="improvement" class="p4-improve-grid"></div></section>
+    <section class="insight-section" data-section="recap" aria-label="Achievements and records"><div id="rpt-recap"></div></section>
 
-    <section id="form-section" data-lazy-heavy="1"><div class="sec-head"><span class="sec-no">04</span><h2>Form across games</h2></div>
-      <p class="sec-desc">Average deviation per game, oldest on the left. The dashed line averages three games. Gaps are games a player missed.</p><div class="radar-mode" id="line-mode" style="display:flex;gap:6px;margin:2px 0 12px;flex-wrap:wrap"><button class="pick" data-lmode="both">Both</button><button class="pick" data-lmode="actual">Actual only</button><button class="pick" data-lmode="trend">Trendline only</button></div><div class="picker" id="line-pick"></div><div class="grid"><div class="card full"><div id="line"></div><div id="form-trends" class="p4-trend-list"></div></div></div></section>
+    ${single?improvement:''}
 
-    <section id="sip-section" data-lazy-heavy="1"><div class="sec-head"><span class="sec-no">05</span><h2>Sip size vs accuracy</h2></div>
+    ${single?'':groupHtml('form','Form and improvement','who gets better, who gets worse',improvement.replace('<section ','<section data-lazy-heavy="1" ')+`<section id="form-section" data-lazy-heavy="1"><div class="sec-head"><h2>Form across games</h2></div>
+      <p class="sec-desc">Average deviation per game, oldest on the left. The dashed line averages three games. Gaps are games a player missed.</p><div class="radar-mode" id="line-mode" style="display:flex;gap:6px;margin:2px 0 12px;flex-wrap:wrap"><button class="pick" data-lmode="both">Both</button><button class="pick" data-lmode="actual">Actual only</button><button class="pick" data-lmode="trend">Trendline only</button></div><div class="picker" id="line-pick"></div><div class="grid"><div class="card full"><div id="line"></div><div id="form-trends" class="p4-trend-list"></div></div></div><div class="merged-part"><div class="picker desc-pick"></div><div data-v106-family-host="form"></div></div></section>`+endurance)}
+
+    ${groupHtml('accuracy','Accuracy','sip size, early or late, pressure, Final Round',`<section id="sip-section" data-lazy-heavy="1"><div class="sec-head"><h2>Sip size vs accuracy</h2></div>
       <p class="sec-desc" id="sip-desc">Are big sips harder? Each dot is one sip: how much a player had to drink, and how far off they were. Small is under 30g, medium 30 to 40g, large 40g or more.</p><div class="picker" id="sip-pick"></div><div class="grid"><div class="card full"><div id="scatter"></div><div id="sip-summary" class="p4-sip-summary"></div></div></div>
       <div class="grid" style="margin-top:16px"><div class="card full"><h3>Accuracy by sip size</h3><div class="cap">Average deviation by sip size. 🏆 marks the best player with 10 or more rounds.</div><div class="tbl-scroll"><table id="sip-bucket-tbl"></table></div></div></div></section>
+        <section id="phase-section" data-lazy-heavy="1"><div class="sec-head"><h2>Performance throughout the game</h2></div>
+      <p class="sec-desc">Who warms up, who fades? First rounds on the left, last rounds on the right. A rising line means getting worse.</p><div class="picker" id="phase-pick"></div><div class="grid"><div class="card full"><div id="phase-graph"></div></div></div><details class="more-analytics" id="phase-table-wrap" style="margin-top:14px"><summary><span>Early / Mid / Late table</span><span class="hint">the numbers behind the chart</span></summary><section style="margin-top:4px"><div class="tbl-scroll"><table id="target-tbl"></table></div></section></details></section>
+        <section class="v106-family-detail" data-v106-family="context" data-section="family-context" data-lazy-heavy="1"><div class="sec-head"><h2>Opponents, targets and direction</h2></div><p class="sec-desc">Who is better against strong opponents or high targets, and who tends to drink too much?</p><div class="picker desc-pick"></div><div data-v106-family-host="context"></div></section>
+        <section data-lazy-heavy="1" data-adv="distribution"><div class="sec-head"><h2>Where the misses land</h2></div><p class="sec-desc">Who is reliably close, and who is all over the place? The bars show how many rounds landed how far off. Needs ${A.MIN_DIST_ROUNDS} rounds.</p><div class="picker" id="dist-pick"></div><div class="dist-mode" id="dist-mode" style="display:none"><button data-dist-mode="pct" class="on">Share %</button></div><div class="grid"><div class="card full"><div id="dist"></div></div></div></section>
+        <section data-lazy-heavy="1" data-adv="pressure"><div class="sec-head"><h2>Accuracy under pressure</h2></div><p class="sec-desc">Who holds their nerve? High Pressure means being last, tied for last, or in an open tie. Medium also counts anyone within one Point of last. Needs 10 rounds with pressure and 10 without.</p><div class="rank-sort" id="pressure-mode" style="margin-bottom:12px"><button data-pressure="high">High Pressure</button><button data-pressure="medium">Medium Pressure</button></div><div class="grid"><div class="card full"><div id="clutch"></div></div></div></section>
+        <section data-lazy-heavy="1" data-adv="final-round"><div class="sec-head"><h2>Final Round accuracy</h2></div><p class="sec-desc">Who estimates the weight of their empty cup best? Lower is better.</p><div class="picker" id="final-pick"></div><div id="last-round"></div>
+        <details class="more-analytics" id="final-weight-detail" style="margin-top:16px"><summary><span>Empty cup vs estimate</span><span class="hint">open to compare</span></summary><section style="margin-top:4px"><div class="grid"><div class="card full"><div class="cap" id="leftover-cap"></div><div class="rank-sort" id="fws-pick" style="margin-bottom:12px"></div><div class="radar-mode" id="fws-series" style="display:flex;gap:6px;margin:2px 0 12px;flex-wrap:wrap"><button class="pick on" data-fwseries="weight">Empty cup</button><button class="pick on" data-fwseries="target">Cup estimate</button></div><div id="leftover"></div></div></div></section></details></section>
+        <section data-lazy-heavy="1" data-adv="skill-fingerprints"><div class="sec-head"><h2>Skill fingerprints</h2></div>
+      <p class="sec-desc" id="radar-desc"></p><div class="radar-mode" id="radar-mode" style="display:flex;gap:6px;margin:2px 0 12px;flex-wrap:wrap"><button class="pick" data-mode="pergame">Per-game extremes</button><button class="pick" data-mode="absolute">Absolute floor</button></div><div class="picker" id="radar-pick"></div><div class="grid"><div class="card full"><div id="radar"></div></div></div></section>${single?endurance:''}`)}
 
-    <section id="phase-section" data-lazy-heavy="1"><div class="sec-head"><span class="sec-no">06</span><h2>Performance throughout the game</h2></div>
-      <p class="sec-desc">Who warms up, who fades? First rounds on the left, last rounds on the right. A rising line means getting worse.</p><div class="picker" id="phase-pick"></div><div class="grid"><div class="card full"><div id="phase-graph"></div></div></div><details class="more-analytics" id="phase-table-wrap" style="margin-top:14px"><summary><span>Early / Mid / Late table</span><span class="hint">collapsed by default · same phase values as chart</span></summary><section style="margin-top:4px"><div class="tbl-scroll"><table id="target-tbl"></table></div></section></details></section>
+    ${groupHtml('points','Points and outcomes','bad luck, comebacks, announcing, ratings',`<section data-lazy-heavy="1" data-adv="loss-depth"><div class="sec-head"><h2>Close losses and bad luck</h2></div><p class="sec-desc">How narrowly do players lose, and is it bad luck? The first chart shows how far off the second-worst player was. The second shows how much closer the loser needed to be.</p><div class="picker" id="loss-pick"></div><div class="grid"><div class="card full"><h3>How far off the second-worst player was when you lost</h3><div id="lossdev"></div><div class="cap" style="margin-top:16px">The box holds the middle half of all rounds, the line is the median, ◆ the average.</div><div id="lossdev-dist"></div></div></div><div class="grid" style="margin-top:16px"><div class="card full"><h3>How much closer you would have needed to be on average for someone else to get your Points</h3><div id="margindef"></div></div></div><div class="grid" data-adv-part="luck" style="margin-top:16px"><div class="card full"><h3>Actual vs Expected Losses</h3><div class="luck-model-toggle" id="luck-model-toggle"><button data-luck-model="basic">Basic</button><button data-luck-model="rigorous">Advanced</button></div><div class="cap" id="luck-model-cap"></div><div id="luck"></div></div></div></section>
+        <section class="v106-family-detail" data-v106-family="competitive" data-section="family-competitive" data-lazy-heavy="1"><div class="sec-head"><h2>Comebacks and collapses</h2></div><p class="sec-desc">Who comes back from last place, and who gives a lead away?</p><div class="picker desc-pick"></div><div data-v106-family-host="competitive"></div></section>
+        <section class="v106-family-detail" data-v106-family="sequence" data-section="family-sequence" data-lazy-heavy="1"><div class="sec-head"><h2>What happens next?</h2></div><p class="sec-desc">How players do after a miss, a win, a loss or a tie.</p><div class="picker desc-pick"></div><div data-v106-family-host="sequence"></div></section>
+        <section data-lazy-heavy="1" data-adv="announcer"><div class="sec-head"><h2>Announcing</h2></div><div data-multi-only><p class="sec-desc">Does announcing the target throw you off? Bars to the left: more accurate when announcing. Bars to the right: the curse is real. A bad round is often followed by a better one anyway, so we control for that.</p><div class="picker" id="announcer-pick"></div><div class="qa-eligibility" id="announcer-qual-note"></div><div class="grid"><div class="card full"><div id="announcer"></div></div></div></div><div class="merged-part"><div class="picker desc-pick"></div><div data-v106-family-host="announcer"></div></div></section>
+        <section data-lazy-heavy="1" data-adv="ratings"><div class="sec-head"><h2>Game &amp; round ratings</h2></div><p class="sec-desc">Ratings like in chess: beat the others and yours goes up. One counts whole games, the other single rounds. The ± shrinks the more you play.</p><div id="ratings" class="p4-rating-grid"></div></section>
+        <section data-lazy-heavy="1" data-adv="mario-kart" id="mario-kart-section"><div class="sec-head"><h2>Mario Kart Scoring</h2></div><p class="sec-desc" id="mario-kart-desc"></p><div id="mario-kart-score"></div></section>`)}
 
-    <details class="more-analytics" id="descriptive-metrics"><summary><span>All Metrics</span><span class="hint">master table · context · sequences · target-setting · endurance · outcomes · form</span></summary>
-      <section style="margin-top:8px">
-        <p class="sec-desc">Every number we have on each player.</p>
-        <div class="picker" id="desc-pick"></div>
-        <details class="more-analytics" id="metric-table-wrap"><summary><span>Every Metric</span><span class="hint">collapsed by default · best green, worst red</span></summary>
-          <section style="margin-top:4px"><p class="sec-desc">All players, all numbers. Green is best, red is worst.</p><div class="tbl-scroll"><table id="table"></table></div></section>
-        </details>
-        <div class="v106-staging" id="v106-staging" hidden></div>
-        <details class="more-analytics v106-family-detail" data-v106-family="context"><summary><span>Accuracy by Context</span><span class="hint">opponents · target · reduction · direction</span></summary><section><div data-v106-family-host="context"></div></section></details>
-        <details class="more-analytics v106-family-detail" data-v106-family="sequence"><summary><span>What happens next?</span><span class="hint">after misses · wins · losses · ties</span></summary><section><div data-v106-family-host="sequence"></div></section></details>
-        <details class="more-analytics v106-family-detail" data-v106-family="announcer"><summary><span>Target Setter</span><span class="hint">announcement aggressiveness · field difficulty</span></summary><section><div data-v106-family-host="announcer"></div></section></details>
-        <details class="more-analytics v106-family-detail" data-v106-family="endurance"><summary><span>Endurance & Session</span><span class="hint">early/late · session progression · rest</span></summary><section><div data-v106-family-host="endurance"></div></section></details>
-        <details class="more-analytics v106-family-detail" data-v106-family="competitive"><summary><span>Competitive Outcomes</span><span class="hint">comebacks · collapses · expected rank</span></summary><section><div data-v106-family-host="competitive"></div></section></details>
-        <details class="more-analytics v106-family-detail" data-v106-family="form"><summary><span>Form & Range</span><span class="hint">recent windows · volatility · career range</span></summary><section><div data-v106-family-host="form"></div></section></details>
-      </section>
-    </details>
+    ${groupHtml('drinks','Drinks','can, bottle or glass, and how much',`<section data-lazy-heavy="1" data-adv="drink"><div class="sec-head"><h2>Accuracy by drink</h2></div><p class="sec-desc">Who is better with a can, a bottle or a glass?</p><div class="picker" id="drink-pick"></div><div class="rank-sort" id="drink-metric-host" style="margin-bottom:10px"></div><div class="tbl-scroll"><table id="drink-tbl"></table></div></section>`)}
 
-    <details class="more-analytics" id="more-analytics"><summary><span>Advanced analytics</span><span class="hint">ratings · distributions · loss depth · expected losses · phase · drink</span></summary>
-    <section data-adv="skill-fingerprints"><div class="sec-head"><span class="sec-no">SF</span><h2>Skill fingerprints</h2></div>
-      <p class="sec-desc" id="radar-desc"></p><div class="radar-mode" id="radar-mode" style="display:flex;gap:6px;margin:2px 0 12px;flex-wrap:wrap"><button class="pick" data-mode="pergame">Per-game extremes</button><button class="pick" data-mode="absolute">Absolute floor</button></div><div class="picker" id="radar-pick"></div><div class="grid"><div class="card full"><div id="radar"></div></div></div></section>
-      <section data-adv="mario-kart" id="mario-kart-section"><div class="sec-head"><span class="sec-no">MK</span><h2>Mario Kart Scoring</h2></div><p class="sec-desc" id="mario-kart-desc"></p><div id="mario-kart-score"></div></section>
-      <section data-adv="ratings"><div class="sec-head"><span class="sec-no">08</span><h2>Game &amp; round ratings</h2></div><p class="sec-desc">Ratings like in chess: beat the others and yours goes up. One counts whole games, the other single rounds. The ± shrinks the more you play.</p><div id="ratings" class="p4-rating-grid"></div></section>
-      <section data-adv="distribution"><div class="sec-head"><span class="sec-no">09</span><h2>Where the misses land</h2></div><p class="sec-desc">Who is reliably close, and who is all over the place? The bars show how many rounds landed how far off. Needs ${A.MIN_DIST_ROUNDS} rounds.</p><div class="picker" id="dist-pick"></div><div class="dist-mode" id="dist-mode" style="display:none"><button data-dist-mode="pct" class="on">Share %</button></div><div class="grid"><div class="card full"><div id="dist"></div></div></div></section>
-      <section data-adv="loss-depth"><div class="sec-head"><span class="sec-no">10</span><h2>Loss depth &amp; actual vs expected losses</h2></div><p class="sec-desc">How narrowly do players lose, and is it bad luck? The first chart shows how far off the second-worst player was. The second shows how much closer the loser needed to be.</p><div class="picker" id="loss-pick"></div><div class="grid"><div class="card full"><h3>How far off the second-worst player was when you lost</h3><div id="lossdev"></div><div class="cap" style="margin-top:16px">The box holds the middle half of all rounds, the line is the median, ◆ the average.</div><div id="lossdev-dist"></div></div></div><div class="grid" style="margin-top:16px"><div class="card full"><h3>How much closer you would have needed to be on average for someone else to get your Points</h3><div id="margindef"></div></div></div><div class="grid" data-adv-part="luck" style="margin-top:16px"><div class="card full"><h3>Actual vs Expected Losses</h3><div class="luck-model-toggle" id="luck-model-toggle"><button data-luck-model="basic">Basic</button><button data-luck-model="rigorous">Advanced</button></div><div class="cap" id="luck-model-cap"></div><div id="luck"></div></div></div></section>
-      <section data-adv="announcer"><div class="sec-head"><span class="sec-no">11</span><h2>Announcer effect</h2></div><p class="sec-desc">Does announcing the target throw you off? Bars to the left: more accurate when announcing. Bars to the right: the curse is real. A bad round is often followed by a better one anyway, so we control for that.</p><div class="picker" id="announcer-pick"></div><div class="qa-eligibility" id="announcer-qual-note"></div><div class="grid"><div class="card full"><div id="announcer"></div></div></div></section>
-      <section data-adv="pressure"><div class="sec-head"><span class="sec-no">12</span><h2>Accuracy under pressure</h2></div><p class="sec-desc">Who holds their nerve? High Pressure means being last, tied for last, or in an open tie. Medium also counts anyone within one Point of last. Needs 10 rounds with pressure and 10 without.</p><div class="rank-sort" id="pressure-mode" style="margin-bottom:12px"><button data-pressure="high">High Pressure</button><button data-pressure="medium">Medium Pressure</button></div><div class="grid"><div class="card full"><div id="clutch"></div></div></div></section>
-      <section data-adv="final-round"><div class="sec-head"><span class="sec-no">13</span><h2>Final Round accuracy</h2></div><p class="sec-desc">Who estimates the weight of their empty cup best? Lower is better.</p><div class="picker" id="final-pick"></div><div id="last-round"></div>
-        <details class="more-analytics" id="final-weight-detail" style="margin-top:16px"><summary><span>Empty cup vs estimate</span><span class="hint">open to compare within this scope</span></summary><section style="margin-top:4px"><div class="grid"><div class="card full"><div class="cap" id="leftover-cap"></div><div class="rank-sort" id="fws-pick" style="margin-bottom:12px"></div><div class="radar-mode" id="fws-series" style="display:flex;gap:6px;margin:2px 0 12px;flex-wrap:wrap"><button class="pick on" data-fwseries="weight">Empty cup</button><button class="pick on" data-fwseries="target">Cup estimate</button></div><div id="leftover"></div></div></div></section></details></section>
-      <section data-adv="drink"><div class="sec-head"><span class="sec-no">14</span><h2>Accuracy by drink</h2></div><p class="sec-desc">Who is better with a can, a bottle or a glass?</p><div class="picker" id="drink-pick"></div><div class="rank-sort" id="drink-metric-host" style="margin-bottom:10px"></div><div class="tbl-scroll"><table id="drink-tbl"></table></div></section>
-    </details>
-
-    <details class="more-analytics" id="v107-analytics"><summary><span>Predictions</span><span class="hint">who is likely to be more accurate next time</span></summary>
-      <section style="margin-top:12px"><p class="sec-desc">Estimates, not results: who is likely to be more accurate in the next game. This is about accuracy, not about winning.</p><div id="v107-host"></div></section>
-    </details>`;
+    ${groupHtml('numbers',single?'All numbers':'Predictions and all numbers',single?'the full table':'the next game, and the full table',`<section id="v107-analytics" data-lazy-heavy="1"><div class="sec-head"><h2>Predictions</h2></div><p class="sec-desc">Estimates, not results: who is likely to be more accurate in the next game. This is about accuracy, not about winning.</p><div id="v107-host"></div></section>
+        <section id="metric-table-wrap" data-lazy-heavy="1"><div class="sec-head"><h2>Every number</h2></div><p class="sec-desc">All players, all numbers. Green is best, red is worst.</p><div class="picker desc-pick"></div><div class="tbl-scroll"><table id="table"></table></div></section>`)}
+    <div class="v106-staging" id="v106-staging" hidden></div>`;
   }
 
 
@@ -8773,17 +8801,26 @@ const RPT = (function(){
      ============================================================ */
   function descriptiveSelectedSet(){
     const eligible=(DATA&&DATA.pooled||[]).map(p=>p.label);
-    if(!(DESC_ACTIVE instanceof Set))DESC_ACTIVE=new Set(eligible);
+    /* Large groups start with the eight players who have played most; the picker adds others. */
+    const start=()=>new Set((DATA&&DATA.pooled||[]).slice().sort((a,b)=>b.nGames-a.nGames).slice(0,eligible.length>10?8:eligible.length).map(p=>p.label));
+    if(!(DESC_ACTIVE instanceof Set))DESC_ACTIVE=start();
     DESC_ACTIVE=new Set([...DESC_ACTIVE].filter(n=>eligible.includes(n)));
-    if(!DESC_ACTIVE.size)DESC_ACTIVE=new Set(eligible);
+    if(!DESC_ACTIVE.size)DESC_ACTIVE=start();
     return DESC_ACTIVE;
   }
   function descriptiveRows(){const s=descriptiveSelectedSet();return (DATA&&DATA.pooled||[]).filter(p=>s.has(p.label));}
   function wireDescriptivePicker(){
-    const host=document.getElementById('desc-pick');if(!host||!DATA)return;const sel=descriptiveSelectedSet(),eligible=DATA.pooled.map(p=>p.label),ordered=compactPickerOrder(eligible,sel),shown=DESC_EXPANDED?ordered:ordered.slice(0,10),hidden=Math.max(0,ordered.length-shown.length);
-    host.innerHTML=shown.map(n=>`<button class="pick${sel.has(n)?' on':''}" data-desc-player="${escHtml(n)}"><span class="dot" style="background:${colorOf(n)}"></span>${escHtml(n)}</button>`).join('')+(ordered.length>10?`<button class="pick roster-more" data-desc-more="1">${DESC_EXPANDED?'Show less':`Show more · ${hidden}`}</button>`:'');
-    host.querySelectorAll('[data-desc-player]').forEach(b=>b.onclick=()=>{const n=b.dataset.descPlayer;if(sel.has(n)&&sel.size>1)sel.delete(n);else sel.add(n);DESC_ACTIVE=sel;wireDescriptivePicker();renderTable();document.querySelectorAll('.v106-family-detail[data-v106-rendered="1"]').forEach(d=>{d.dataset.v106Rendered='0';const fh=d.querySelector('[data-v106-family-host]');if(fh)fh.innerHTML='<div class="v107-note">Reopen to recalculate for the selected players.</div>';});});
-    const more=host.querySelector('[data-desc-more]');if(more)more.onclick=()=>{DESC_EXPANDED=!DESC_EXPANDED;wireDescriptivePicker()};
+    const hosts=[...document.querySelectorAll('#report-root .desc-pick')];if(!hosts.length||!DATA)return;const sel=descriptiveSelectedSet(),eligible=DATA.pooled.map(p=>p.label),ordered=compactPickerOrder(eligible,sel),shown=DESC_EXPANDED?ordered:ordered.slice(0,10),hidden=Math.max(0,ordered.length-shown.length);
+    const html=shown.map(n=>`<button class="pick${sel.has(n)?' on':''}" data-desc-player="${escHtml(n)}"><span class="dot" style="background:${colorOf(n)}"></span>${escHtml(n)}</button>`).join('')+(ordered.length>10?`<button class="pick roster-more" data-desc-more="1">${DESC_EXPANDED?'Show less':`Show more · ${hidden}`}</button>`:'');
+    for(const host of hosts){
+      host.innerHTML=html;
+      host.querySelectorAll('[data-desc-player]').forEach(b=>b.onclick=()=>{
+        const n=b.dataset.descPlayer;if(sel.has(n)&&sel.size>1)sel.delete(n);else sel.add(n);DESC_ACTIVE=sel;wireDescriptivePicker();
+        if(document.getElementById('metric-table-wrap')?.dataset.v11Rendered==='1')renderTable();
+        const games=selectedReportGames(sourceGames());document.querySelectorAll('#report-root [data-v106-family-host][data-done="1"]').forEach(h=>renderFamily(h.dataset.v106FamilyHost,games));
+      });
+      const more=host.querySelector('[data-desc-more]');if(more)more.onclick=()=>{DESC_EXPANDED=!DESC_EXPANDED;wireDescriptivePicker();};
+    }
   }
 
   let RECAP=null,FILTER_OPEN=false,RANK_ALL=false;
@@ -8851,10 +8888,11 @@ const RPT = (function(){
   function v106Announcer(games){const rows=v106Rows(games),names=v106PlayerNames(games),baseline=Object.fromEntries(names.map(n=>[n,v106Mean(rows.filter(r=>r.name===n).map(r=>r.dev))]));return names.map(name=>{const a=rows.filter(r=>r.ann&&r.name===name),opp=[];a.forEach(r=>{rows.filter(x=>x.gid===r.gid&&x.ri===r.ri&&x.name!==name).forEach(x=>opp.push(x));});const reductions=a.map(r=>r.reduction).filter(Number.isFinite),byGame={};a.forEach(r=>(byGame[r.gid]=byGame[r.gid]||[]).push(r));const firsts=Object.values(byGame).map(v=>v.sort((x,y)=>x.ri-y.ri)[0]).filter(Boolean).map(x=>x.dev);const fieldDev=v106Mean(opp.map(x=>x.dev)),adjustedDifficulty=v106Mean(opp.map(x=>x.dev-(baseline[x.name]??x.dev))),self=v106Mean(a.map(x=>x.dev));return{name,n:a.length,aggression:v106Mean(reductions),fieldDev,adjustedDifficulty,self,first:v106Mean(firsts),firstN:firsts.length};});}
   function v106Endurance(games){
     const gameRows=v106GameRows(games),bySession={};
-    ordered(games).forEach(g=>{const sk=sessionKeyFor(g);(bySession[sk]||(bySession[sk]=[])).push(g);});
+    const sessionOf=g=>window.__beerscale_sessionKeyFor?String(window.__beerscale_sessionKeyFor(g)):String(g.d||''),mean=v106Mean;
+    [...games].sort(A.byPlayOrder).forEach(g=>{const sk=sessionOf(g);(bySession[sk]||(bySession[sk]=[])).push(g);});
     const pos={};Object.values(bySession).forEach(arr=>arr.forEach((g,i)=>pos[A.analyticsGameId(g)]=i+1));
     const out=[];
-    for(const n of displayedNames()){
+    for(const n of v106PlayerNames(games)){
       const rows=gameRows.filter(r=>r.name===n),vals=a=>a.map(x=>x.avg).filter(Number.isFinite);
       const g1=vals(rows.filter(r=>pos[A.analyticsGameId(r.g)]===1));
       const g35=vals(rows.filter(r=>{const p=pos[A.analyticsGameId(r.g)];return p>=3&&p<=5}));
@@ -8869,7 +8907,7 @@ const RPT = (function(){
     }
     return out;
   }
-  function v106EnduranceHtml(rows){return `<div class="v107-note"><b>Settling in:</b> Games 3–5 minus Game 1. <b>Attrition:</b> Games 6+ minus Games 1–5. <b>Late night:</b> 01:00–08:59 minus 09:00–00:59. Positive values mean wider misses.</div>${v106RowsHtml(rows,[{h:'Settling · G3–5 − G1',f:x=>x.settle==null?'—':`${v106Fmt(x.settle)} <span class="v106-sub">n ${x.g35n} vs ${x.g1n}</span>`},{h:'Attrition · G6+ − G1–5',f:x=>x.attrition==null?'—':`${v106Fmt(x.attrition)} <span class="v106-sub">n ${x.g6n} vs ${x.g15n}</span>`},{h:'After 01:00 − before 01:00',f:x=>x.time==null?'—':`${v106Fmt(x.time)} <span class="v106-sub">n ${x.afterN} vs ${x.beforeN}</span>`}])}`;}
+  function v106EnduranceHtml(rows){return `<div class="v106-card"><div class="v106-cap">A plus means less accurate, a minus more accurate. The small numbers show how many games are compared.</div>${v106RowsHtml(rows,[{h:'Games 3–5 vs game 1',f:x=>x.settle==null?'—':`${v106Fmt(x.settle)} <span class="v106-sub">${x.g35n} vs ${x.g1n}</span>`},{h:'Game 6 on vs games 1–5',f:x=>x.attrition==null?'—':`${v106Fmt(x.attrition)} <span class="v106-sub">${x.g6n} vs ${x.g15n}</span>`},{h:'After 1 am vs before',f:x=>x.time==null?'—':`${v106Fmt(x.time)} <span class="v106-sub">${x.afterN} vs ${x.beforeN}</span>`}])}</div>`;}
 
   function v106Competitive(games){
     const names=v106PlayerNames(games),rows=Object.fromEntries(names.map(n=>[n,{name:n,eligible:0,comebacks:0,leadGames:0,collapses:0,wins:0,losses:0,upsets:0,expectedDiff:[],streakEntries:0,streakContinues:0}]));
@@ -8880,7 +8918,7 @@ const RPT = (function(){
       for(let ri=0;ri<(g.r||[]).length;ri++){const prefix={...g,r:(g.r||[]).slice(0,ri+1),f:null,tb:[]},st=A.gameStandings(prefix);st.forEach(x=>{const rank=Number.isFinite(x.rank)?x.rank:null;if(rank!=null){best[x.name]=Math.min(best[x.name]??rank,rank);worst[x.name]=Math.max(worst[x.name]??rank,rank);}});}
       participants.forEach(n=>{if(!rows[n])return;const fellBehind=(worst[n]||1)>1,heldLead=(best[n]||Infinity)===1,isWin=(out.winners||[]).includes(n);if(fellBehind)rows[n].eligible++;if(isWin&&fellBehind)rows[n].comebacks++;if(heldLead)rows[n].leadGames++;if(out.loser===n&&heldLead)rows[n].collapses++;if(expectedRank[n]!=null&&actualRank[n]!=null)rows[n].expectedDiff.push(actualRank[n]-expectedRank[n]);if(winStreak[n]>0){rows[n].streakEntries++;if(isWin)rows[n].streakContinues++;}});
       if(rated.length>=2){const weakest=rated.reduce((a,b)=>rating[a]<=rating[b]?a:b);if((out.winners||[]).includes(weakest)&&rows[weakest])rows[weakest].upsets++;}
-      participants.forEach(n=>{const isWin=(out.winners||[]).includes(n);if(isWin){rows[n].wins++;winStreak[n]=(winStreak[n]||0)+1;}else{if(out.loser===n)rows[n].losses++;winStreak[n]=0;}});
+      participants.forEach(n=>{if(!rows[n])return;const isWin=(out.winners||[]).includes(n);if(isWin){rows[n].wins++;winStreak[n]=(winStreak[n]||0)+1;}else{if(out.loser===n)rows[n].losses++;winStreak[n]=0;}});
     }
     return Object.values(rows).map(x=>({...x,comebackRate:x.eligible?x.comebacks/x.eligible:null,collapseRate:x.leadGames?x.collapses/x.leadGames:null,expectedVsActual:v106Mean(x.expectedDiff),streakContinuation:x.streakEntries?x.streakContinues/x.streakEntries:null}));
   }
@@ -8897,26 +8935,26 @@ const RPT = (function(){
   function v106Render(games){
     const host=document.getElementById('v106-host');if(!host)return;
     const single=isSingleGameScope(),tabs=[['context','Accuracy by Context'],['sequence','What happens next?'],['announcer','Target Setter'],['endurance','Endurance & Session'],['competitive','Competitive Outcomes'],['form','Form & Range']];let body='';
-    const scopeNote=single?'<div class="p4-improve-omitted" style="margin-bottom:12px"><b>One Game:</b> values below describe this game only. They are evidence, not a stable player tendency.</div>':'';
+    const scopeNote=single?'<div class="p4-improve-omitted" style="margin-bottom:12px"><b>One game only.</b> This says nothing about how someone usually plays.</div>':'';
     if(V106_FAMILY==='context'){
       const r=v106Context(games);
-      const biasCards=r.map(x=>`<div class="v106-card"><h3>${escHtml(x.name)} · direction bias</h3><div class="v106-cap">Signed deviation: negative = drank too much / finished below target; positive = drank too little.</div><div class="v106-row"><span>By game phase</span><b>Early ${v106Fmt(x.phase.early)} · Mid ${v106Fmt(x.phase.mid)} · Late ${v106Fmt(x.phase.late)}</b></div><div class="v106-row"><span>By sip size</span><b>Small ${v106Fmt(x.sip.small)} · Medium ${v106Fmt(x.sip.medium)} · Large ${v106Fmt(x.sip.large)}</b></div><div class="v106-row"><span>By drink</span><b>${['Can','Bottle','Glass'].filter(d=>x.drink[d]!=null).map(d=>`${d} ${v106Fmt(x.drink[d])}`).join(' · ')||'—'}</b></div></div>`).join('');
-      body=`${scopeNote}<div class="v106-card"><h3>Accuracy by Context</h3><div class="v106-cap"><b>Vs opponents</b> compares each sip with the opponents in that same round, automatically controlling for that round's target and shared conditions. Reduction and target splits remain raw descriptive comparisons.</div>${v106RowsHtml(r,[{h:'Round-context adjusted',f:x=>v106Fmt(x.opponentAdj),cls:x=>v106MetricClass(x.opponentAdj)},{h:'Strength-of-field adjusted',f:x=>v106Fmt(x.strengthAdj),cls:x=>v106MetricClass(x.strengthAdj)},{h:'Target-difficulty adjusted',f:x=>v106Fmt(x.targetAdj),cls:x=>v106MetricClass(x.targetAdj)},{h:'Large − small reduction',f:x=>v106Fmt(x.reductionDelta),cls:x=>v106MetricClass(x.reductionDelta)},{h:'High − low target',f:x=>v106Fmt(x.targetDelta),cls:x=>v106MetricClass(x.targetDelta)}])}</div><div class="v106-family-grid" style="margin-top:14px">${biasCards}</div>`;
+      const biasCards=r.map(x=>`<div class="v106-card"><h3>${escHtml(x.name)}: too much or too little?</h3><div class="v106-cap">Minus: drank too much. Plus: drank too little.</div><div class="v106-row"><span>By game phase</span><b>Early ${v106Fmt(x.phase.early)} · Mid ${v106Fmt(x.phase.mid)} · Late ${v106Fmt(x.phase.late)}</b></div><div class="v106-row"><span>By sip size</span><b>Small ${v106Fmt(x.sip.small)} · Medium ${v106Fmt(x.sip.medium)} · Large ${v106Fmt(x.sip.large)}</b></div><div class="v106-row"><span>By drink</span><b>${['Can','Bottle','Glass'].filter(d=>x.drink[d]!=null).map(d=>`${d} ${v106Fmt(x.drink[d])}`).join(' · ')||'—'}</b></div></div>`).join('');
+      body=`${scopeNote}<div class="v106-card"><div class="v106-cap">A minus means more accurate. The first three columns compare each sip with what was to be expected there; the last two compare big with small sips and high with low targets.</div>${v106RowsHtml(r,[{h:'Vs others in the round',f:x=>v106Fmt(x.opponentAdj),cls:x=>v106MetricClass(x.opponentAdj)},{h:'Given the opponents',f:x=>v106Fmt(x.strengthAdj),cls:x=>v106MetricClass(x.strengthAdj)},{h:'Given the target',f:x=>v106Fmt(x.targetAdj),cls:x=>v106MetricClass(x.targetAdj)},{h:'Large vs small sips',f:x=>v106Fmt(x.reductionDelta),cls:x=>v106MetricClass(x.reductionDelta)},{h:'High vs low target',f:x=>v106Fmt(x.targetDelta),cls:x=>v106MetricClass(x.targetDelta)}])}</div><div class="v106-family-grid" style="margin-top:14px">${biasCards}</div>`;
     }else if(V106_FAMILY==='sequence'){
       const r=v106Sequential(games);
-      body=`${scopeNote}<div class="v106-card"><h3>What happens next?</h3><div class="v106-cap">After >7.5g and Bad-game rebound are changes versus the preceding bad observation; negative means a rebound toward better accuracy. Other columns are the next-round average deviation.</div>${v106RowsHtml(r,[{h:'After >7.5g',f:x=>`${v106Fmt(x.bad)} <span class="v106-sub">n=${x.badN}</span>`,cls:x=>v106MetricClass(x.bad)},{h:'After exact',f:x=>`${v106Fmt(x.afterExact).replace('+','')} <span class="v106-sub">n=${x.exactN}</span>`},{h:'After Horse',f:x=>`${v106Fmt(x.afterHorse).replace('+','')} <span class="v106-sub">n=${x.horseN}</span>`},{h:'After ⚡',f:x=>`${v106Fmt(x.afterLightning).replace('+','')} <span class="v106-sub">n=${x.lightN}</span>`},{h:'After loss',f:x=>`${v106Fmt(x.afterLoss).replace('+','')} <span class="v106-sub">n=${x.lossN}</span>`},{h:'After win',f:x=>`${v106Fmt(x.afterWin).replace('+','')} <span class="v106-sub">n=${x.winN}</span>`},{h:'After tie',f:x=>`${v106Fmt(x.afterTie).replace('+','')} <span class="v106-sub">n=${x.tieN}</span>`},{h:'Bad-game rebound',f:x=>`${v106Fmt(x.badGameRebound)} <span class="v106-sub">n=${x.badGameN}</span>`,cls:x=>v106MetricClass(x.badGameRebound)},{h:'Immediate rematch Δ',f:x=>`${v106Fmt(x.rematchDelta)} <span class="v106-sub">${x.rematchN} rematches</span>`,cls:x=>v106MetricClass(x.rematchDelta)}])}</div>`;
+      body=`${scopeNote}<div class="v106-card"><div class="v106-cap">Average deviation in the next round. Columns with a plus or minus show the change instead: a minus means the player got better. The small number counts the cases.</div>${v106RowsHtml(r,[{h:'After a fiasco',f:x=>`${v106Fmt(x.bad)} <span class="v106-sub">×${x.badN}</span>`,cls:x=>v106MetricClass(x.bad)},{h:'After a Dead Centre',f:x=>`${v106Fmt(x.afterExact).replace('+','')} <span class="v106-sub">×${x.exactN}</span>`},{h:'After Horse',f:x=>`${v106Fmt(x.afterHorse).replace('+','')} <span class="v106-sub">×${x.horseN}</span>`},{h:'After a Lightning',f:x=>`${v106Fmt(x.afterLightning).replace('+','')} <span class="v106-sub">×${x.lightN}</span>`},{h:'After loss',f:x=>`${v106Fmt(x.afterLoss).replace('+','')} <span class="v106-sub">×${x.lossN}</span>`},{h:'After win',f:x=>`${v106Fmt(x.afterWin).replace('+','')} <span class="v106-sub">×${x.winN}</span>`},{h:'After tie',f:x=>`${v106Fmt(x.afterTie).replace('+','')} <span class="v106-sub">×${x.tieN}</span>`},{h:'Game after a bad game',f:x=>`${v106Fmt(x.badGameRebound)} <span class="v106-sub">×${x.badGameN}</span>`,cls:x=>v106MetricClass(x.badGameRebound)},{h:'Immediate rematch',f:x=>`${v106Fmt(x.rematchDelta)} <span class="v106-sub">${x.rematchN} rematches</span>`,cls:x=>v106MetricClass(x.rematchDelta)}])}</div>`;
     }else if(V106_FAMILY==='announcer'){
       const r=v106Announcer(games);
-      body=`${scopeNote}<div class="v106-card"><h3>Announcer & Target-Setter Skill</h3><div class="v106-cap">Aggressiveness = average announced reduction. Adjusted difficulty measures how much wider opponents poured than their own selected-scope baseline on this player's calls. This is descriptive association, not proof that the call caused the miss.</div>${v106RowsHtml(r,[{h:'Avg reduction',f:x=>v106Fmt(x.aggression).replace('+','')},{h:'Field deviation',f:x=>v106Fmt(x.fieldDev).replace('+','')},{h:'Adjusted field difficulty',f:x=>v106Fmt(x.adjustedDifficulty),cls:x=>v106MetricClass(x.adjustedDifficulty,true)},{h:'Own announcing',f:x=>v106Fmt(x.self).replace('+','')},{h:'First announcement / game',f:x=>`${v106Fmt(x.first).replace('+','')} <span class="v106-sub">n=${x.firstN||0}</span>`}])}</div>`;
+      body=`${scopeNote}<div class="v106-card"><h3>Who announces the nastiest targets?</h3><div class="v106-cap">How big the announced sips are, and how the others do on them. A plus under "Others vs usual" means they missed by more than usual.</div>${v106RowsHtml(r,[{h:'Announced sip',f:x=>v106Fmt(x.aggression).replace('+','')},{h:'Others off by',f:x=>v106Fmt(x.fieldDev).replace('+','')},{h:'Others vs usual',f:x=>v106Fmt(x.adjustedDifficulty),cls:x=>v106MetricClass(x.adjustedDifficulty,true)},{h:'Off by themselves',f:x=>v106Fmt(x.self).replace('+','')},{h:'First target of a game',f:x=>`${v106Fmt(x.first).replace('+','')} <span class="v106-sub">×${x.firstN||0}</span>`}])}</div>`;
     }else if(V106_FAMILY==='endurance'){
       const r=v106Endurance(games);
-      body=`${scopeNote}<div class="v106-card"><h3>Endurance & Session Effects</h3><div class="v106-cap">Positive deltas mean accuracy widened in the later/harder comparison. Session slope is grams per successive game number within sessions. Time compares the later half of the 09:00→09:00 session clock with the earlier half; rest compares ≥60 min gaps with ≤30 min gaps.</div>${v106RowsHtml(r,[{h:'Opening',f:x=>v106Fmt(x.opening).replace('+','')},{h:'Late − early',f:x=>v106Fmt(x.lateDelta),cls:x=>v106MetricClass(x.lateDelta)},{h:'Final Round',f:x=>v106Fmt(x.final).replace('+','')},{h:'Session slope',f:x=>x.sessionSlope==null?'—':`${x.sessionSlope>0?'+':''}${x.sessionSlope.toFixed(2)}g/game`,cls:x=>v106MetricClass(x.sessionSlope)},{h:'Game 5+ − Game 1',f:x=>v106Fmt(x.game5Delta),cls:x=>v106MetricClass(x.game5Delta)},{h:'Late-clock − early',f:x=>v106Fmt(x.timeDelta),cls:x=>v106MetricClass(x.timeDelta)},{h:'Long-rest − short-rest',f:x=>`${v106Fmt(x.restDelta)} <span class="v106-sub">${x.longGapN}/${x.shortGapN} samples</span>`,cls:x=>v106MetricClass(x.restDelta)}])}</div>`;
+      body=`${scopeNote}${v106EnduranceHtml(r)}`;
     }else if(V106_FAMILY==='competitive'){
       const r=v106Competitive(games);
-      body=`${scopeNote}<div class="v106-card"><h3>Competitive Behaviour</h3><div class="v106-cap">Expected rank uses pre-game Game Rating; negative Actual−Expected means the player finished better than rating order predicted. “Upsets” counts wins when entering as the lowest-rated qualified player. Streak continuation asks how often a win was followed by another win.</div>${v106RowsHtml(r,[{h:'Comeback rate',f:x=>v106Pct(x.comebackRate)},{h:'Collapse rate',f:x=>v106Pct(x.collapseRate)},{h:'Rating rank Δ',f:x=>x.expectedVsActual==null?'—':`${x.expectedVsActual>0?'+':''}${x.expectedVsActual.toFixed(2)} places`,cls:x=>x.expectedVsActual==null?'':x.expectedVsActual<0?'v106-good':x.expectedVsActual>0?'v106-bad':'v106-neutral'},{h:'Lowest-rated wins',f:x=>x.upsets},{h:'Win-streak continuation',f:x=>`${v106Pct(x.streakContinuation)} <span class="v106-sub">n=${x.streakEntries}</span>`}])}</div>`;
+      body=`${scopeNote}<div class="v106-card"><div class="v106-cap">Comebacks: won after being behind. Collapses: lost after leading. Places: a minus means finishing higher than the rating predicted.</div>${v106RowsHtml(r,[{h:'Comebacks',f:x=>v106Pct(x.comebackRate)},{h:'Collapses',f:x=>v106Pct(x.collapseRate)},{h:'Places vs rating',f:x=>x.expectedVsActual==null?'—':`${x.expectedVsActual>0?'+':''}${x.expectedVsActual.toFixed(2)} places`,cls:x=>x.expectedVsActual==null?'':x.expectedVsActual<0?'v106-good':x.expectedVsActual>0?'v106-bad':'v106-neutral'},{h:'Wins as the underdog',f:x=>x.upsets},{h:'Won again after a win',f:x=>`${v106Pct(x.streakContinuation)} <span class="v106-sub">×${x.streakEntries}</span>`}])}</div>`;
     }else{
       const r=v106Form(games);
-      body=`${scopeNote}<div class="v106-card"><h3>Form & Performance Range</h3><div class="v106-cap">Recent windows use each player's most recent appearances in this Report scope. Player Profiles always use full career history. Latest percentile is the share of this player's games that were at least as wide as the latest game—higher therefore means a stronger recent game.</div>${r.map(x=>`<div class="v106-row"><span><b style="text-align:left">${escHtml(x.name)}</b><span class="v106-sub">between-game σ ${x.gameVolatility==null?'—':x.gameVolatility.toFixed(2)+'g'} · mean within-game σ ${x.withinGame==null?'—':x.withinGame.toFixed(2)+'g'} · latest percentile ${x.latestPercentile==null?'—':(100*x.latestPercentile).toFixed(0)+'%'}</span></span><div><div class="v106-window">${[5,10,20].map(n=>{const w=x.windows[n];return `<div class="v106-window-card"><span>Last ${n}</span><b>${w.avg==null?'—':w.avg.toFixed(2)+'g'}</b><small>${w.n} played · ${w.wins}W/${w.losses}L</small></div>`;}).join('')}<div class="v106-window-card"><span>Career range</span><b>${x.ceiling==null?'—':x.ceiling.toFixed(2)+'–'+x.floor.toFixed(2)+'g'}</b><small>best to worst game</small></div></div><span class="v106-sub" style="margin-top:7px">Rolling z (last 5 vs career): ${x.z==null?'—':x.z.toFixed(2)} · 10-game change check: ${x.changeLabel}${x.change==null?'':` (${v106Fmt(x.change)})`} · best 5-game period: ${x.best5==null?'—':x.best5.toFixed(2)+'g'}${x.best5End?` ending appearance ${x.best5End}`:''}</span></div></div>`).join('')}</div>`;
+      body=`${scopeNote}<div class="v106-card"><h3>Last 5, 10 and 20 games</h3><div class="v106-cap">Average deviation in each player's most recent games here, and their best and worst game.</div>${r.map(x=>`<div class="v106-row"><span><b style="text-align:left">${escHtml(x.name)}</b><span class="v106-sub">${x.latestPercentile==null?'':`latest game as good as or better than ${(100*x.latestPercentile).toFixed(0)}% of their games`}</span></span><div><div class="v106-window">${[5,10,20].map(n=>{const w=x.windows[n];return `<div class="v106-window-card"><span>Last ${n}</span><b>${w.avg==null?'—':w.avg.toFixed(2)+'g'}</b><small>${w.n} played · ${w.wins}W/${w.losses}L</small></div>`;}).join('')}<div class="v106-window-card"><span>Best to worst</span><b>${x.ceiling==null?'—':x.ceiling.toFixed(2)+'–'+x.floor.toFixed(2)+'g'}</b><small>game averages</small></div></div><span class="v106-sub" style="margin-top:7px">${x.change==null?'':`Last 5 games vs the 5 before: ${v106Fmt(x.change)} · `}${x.best5==null?'':`best run of 5 games: ${x.best5.toFixed(2)}g`}</span></div></div>`).join('')}</div>`;
     }
     host.innerHTML=`<div class="v106-tabs">${tabs.map(([k,l])=>`<button data-v106="${k}" class="${V106_FAMILY===k?'on':''}">${l}</button>`).join('')}</div>${body}`;
     host.querySelectorAll('[data-v106]').forEach(b=>b.onclick=()=>{V106_FAMILY=b.dataset.v106;v106Render(games);});host.querySelectorAll('[data-player]').forEach(el=>el.onclick=()=>DRAWER.open(el.dataset.player));
@@ -8961,7 +8999,7 @@ const RPT = (function(){
     wireLocalPicker('v107-pick','v107',eligible,()=>{V107_CACHE_KEY='';v107Render(games)},4);
     host.querySelectorAll('[data-v107]').forEach(b=>b.onclick=()=>{V107_FAMILY=b.dataset.v107;v107Render(games);});host.querySelectorAll('[data-player]').forEach(el=>el.onclick=()=>DRAWER.open(el.dataset.player));
   }
-  function renderV107(){const det=document.getElementById('v107-analytics'),games=selectedReportGames(sourceGames());if(!det)return;if(isSingleGameScope()){det.style.display='none';return;}det.style.display='';det.ontoggle=()=>{if(det.open)v107Render(games);};if(det.open)v107Render(games);else{const h=document.getElementById('v107-host');if(h)h.innerHTML='<div class="v107-note">Open this section to calculate multi-game model estimates.</div>';}}
+  function renderV107(){const sec=document.getElementById('v107-analytics');if(!sec)return;const single=isSingleGameScope();sec.style.display=single?'none':'';if(single)return;if(sec.dataset.v11Rendered==='1')v107Render(selectedReportGames(sourceGames()));else{const h=document.getElementById('v107-host');if(h)h.innerHTML='<div class="v107-note">Calculating…</div>';}}
 
   function renderMarioKart(){
     const sec=document.getElementById('mario-kart-section'),host=document.getElementById('mario-kart-score'),desc=document.getElementById('mario-kart-desc');
@@ -8986,38 +9024,30 @@ const RPT = (function(){
     renderRatings(); renderMarioKart(); renderDist(); renderLossDev(); renderLossDevDist(); renderMarginDef(); renderLuck(); renderAnnouncer(); renderPhaseGraph(); renderTargetTbl(); renderLastRound(); renderDrinkSplit(); renderV106(); renderV107(); applyScopePresentation();
     if(window.__beerscale_finalizeSections)window.__beerscale_finalizeSections(document.getElementById('report-root'),true); }
   function applyScopePresentation(){
-    const single=isSingleGameScope(),adv=document.getElementById('more-analytics');
-    const impSection=document.getElementById('improvement-section'),recapSection=document.querySelector('[data-section="recap"]');
-    const impTitle=document.getElementById('improvement-title'),impDesc=document.getElementById('improvement-desc');
-    const rankSection=document.getElementById('rank')?.closest('section');
-    // One game: highlights, result, achievements and records, then round by round.
-    if(single&&impSection&&recapSection&&rankSection&&recapSection.parentNode){recapSection.parentNode.insertBefore(rankSection,recapSection);recapSection.parentNode.insertBefore(impSection,recapSection.nextSibling);}
+    const single=isSingleGameScope(),root=document.getElementById('report-root');if(!root)return;
+    const recapSection=root.querySelector('[data-section="recap"]'),impTitle=document.getElementById('improvement-title'),impDesc=document.getElementById('improvement-desc');
     if(recapSection)recapSection.style.display=(single||scope==='session')?'':'none';
-    const impNo=impSection&&impSection.querySelector('.sec-no'),rankNo=rankSection&&rankSection.querySelector('.sec-no');
-    if(impNo)impNo.textContent='02';if(rankNo)rankNo.textContent='01';
-    if(impTitle)impTitle.textContent=single?'How the game unfolded':'Improvement';
+    if(impTitle)impTitle.textContent=single?'How the game unfolded':'Strengths and weaknesses';
     if(impDesc)impDesc.innerHTML=single
-      ? 'A chronological reconstruction of the selected game. The round-by-round standings are directly to the right of every round-card; on mobile, swipe the card sideways to reveal them.'
+      ? 'Round by round. On a phone, swipe a round sideways to see the standings after it.'
       : 'Where each player beats the others: early or late, small or large sips, steady or erratic.';
-    const rankDesc=rankSection?.querySelector('.sec-desc');
-    if(rankDesc) rankDesc.innerHTML=single
-      ? 'Switch between <b>Game result</b>, which follows effective points and the unconverted horse/lightning remainders, and <b>Accuracy</b>, ranked at the displayed 0.01g precision. Equal results share a rank; a recorded <b>⚔️ Decisive Tiebreaker</b> separates only the player it actually decided.'
-      : 'Ranked by average deviation. Every game counts the same, short or long. Tap a player for their profile.';
-    if(!adv)return;
-    const allowed=new Set(['mario-kart','distribution','loss-depth']);
-    adv.querySelectorAll(':scope > section[data-adv]').forEach(sec=>{if(sec.dataset.adv==='mario-kart'){sec.style.display=(single||scope==='session'||scope==='group')?'':'none';}else sec.style.display=single&&!allowed.has(sec.dataset.adv)?'none':'';});
-    const luck=adv.querySelector('[data-adv-part="luck"]');if(luck)luck.style.display='';
-    const luckTitle=luck&&luck.querySelector('h3');if(luckTitle)luckTitle.textContent='Actual vs Expected Losses';
-    const hint=adv.querySelector(':scope > summary .hint');if(hint)hint.textContent=single?'Mario Kart scoring · distributions · loss depth · expected losses':((scope==='session'||scope==='group')?'Mario Kart standings · ratings · distributions · loss depth · expected losses · phase · drink':'ratings · distributions · loss depth · expected losses · phase · drink');
-    const distSec=adv.querySelector('[data-adv="distribution"]'),distDesc=distSec&&distSec.querySelector('.sec-desc');
-    if(distDesc)distDesc.innerHTML=single?'Every miss from this game is shown, without a minimum-round threshold. Bars are each player’s raw share of sips in the displayed deviation bands.':`Who is reliably close, and who is all over the place? The bars show how many rounds landed how far off. Needs ${A.MIN_DIST_ROUNDS} rounds.`;
+    const rankDesc=root.querySelector('section[data-section="standings"] .sec-desc');
+    if(rankDesc&&single)rankDesc.innerHTML='<b>Game result</b> ranks by Points, then by spare Horses and Lightnings. <b>Accuracy</b> ranks by average deviation. Equal results share a place.';
+    /* One game: only the parts that say something about a single game. */
+    const oneGame=new Set(['mario-kart','distribution','loss-depth','announcer']);
+    root.querySelectorAll('section[data-adv]').forEach(sec=>{
+      const k=sec.dataset.adv;sec.style.display=k==='mario-kart'?((single||scope==='session'||scope==='group')?'':'none'):(single&&!oneGame.has(k)?'none':'');
+    });
+    root.querySelectorAll('[data-multi-only]').forEach(el=>{el.style.display=single?'none':'';});
+    root.querySelectorAll('.rpt-group').forEach(g=>{g.style.display=[...g.querySelectorAll(':scope > section')].some(x=>x.style.display!=='none')?'':'none';});
+    const distDesc=root.querySelector('[data-adv="distribution"] .sec-desc');
+    if(distDesc)distDesc.innerHTML=single?'Every miss from this game. The bars show how many rounds landed how far off.':`Who is reliably close, and who is all over the place? The bars show how many rounds landed how far off. Needs ${A.MIN_DIST_ROUNDS} rounds.`;
     const sipDesc=document.getElementById('sip-desc');
     if(sipDesc)sipDesc.innerHTML=single
-      ? 'Does drinking more in one go make you less accurate? Each dot is a round: sip size versus absolute deviation. The line shows the raw slope for this game. Buckets are fixed — Small &lt;30g, Medium 30–&lt;40g, Large ≥40g — and the table reports the unadjusted bucket averages.'
+      ? 'Were big sips harder? Each dot is one sip. Small is under 30g, medium 30 to 40g, large 40g or more.'
       : 'Are big sips harder? Each dot is one sip: how much a player had to drink, and how far off they were. Small is under 30g, medium 30 to 40g, large 40g or more.';
     const sipCap=document.querySelector('#sip-bucket-tbl')?.closest('.card')?.querySelector('.cap');
-    if(sipCap)sipCap.textContent=single?'Average deviation in each sip-size bucket for this game. The number in brackets is the number of rounds; 🏆 marks the lowest bucket average.':'Average deviation by sip size. 🏆 marks the best player with 10 or more rounds.';
-    for(const id of ['radar','line']){const el=document.getElementById(id),sec=el&&el.closest('section');if(sec)sec.style.display=single?'none':'';}
+    if(sipCap)sipCap.textContent=single?'Average deviation by sip size, with the number of rounds in brackets. 🏆 marks the best.':'Average deviation by sip size. 🏆 marks the best player with 10 or more rounds.';
   }
 
   function renderRank(){
@@ -9029,14 +9059,14 @@ const RPT = (function(){
     const rankDesc=document.querySelector('#report-root section[data-section="standings"] .sec-desc');
     if(rankDesc&&!single){
       rankDesc.innerHTML=RANK_SORT==='gameslost'
-        ? 'Ranked by <b>games-lost percentage</b>: the share of games in which each player finished as the recorded loser. Tap a player for player profile & further detail.'
+        ? 'Ranked by the share of games lost. Tap a player for their profile.'
         : RANK_SORT==='roundslost'
-        ? 'Ranked by <b>rounds-lost percentage</b>: the share of scored rounds in which each player took the loss. Tap a player for player profile & further detail.'
+        ? 'Ranked by the share of rounds lost. Tap a player for their profile.'
         : 'Ranked by average deviation. Every game counts the same, short or long. Tap a player for their profile.';
     }
     const sortHost=$('#rank-sort-host');if(sortHost){sortHost.innerHTML=single
       ?`<div class="rank-sort"><span class="rank-sort-lbl">Standings</span><button data-rsort="result" class="${RANK_SORT==='result'?'on':''}">Game result</button><button data-rsort="dev" class="${RANK_SORT==='dev'?'on':''}">Accuracy</button></div>`
-      :`<div class="rank-sort"><span class="rank-sort-lbl">Sort by</span><button data-rsort="dev" class="${RANK_SORT==='dev'?'on':''}">Game-weighted accuracy</button><button data-rsort="gameslost" class="${RANK_SORT==='gameslost'?'on':''}">Games-lost %</button><button data-rsort="roundslost" class="${RANK_SORT==='roundslost'?'on':''}">Rounds-lost %</button></div>`;sortHost.querySelectorAll('[data-rsort]').forEach(b=>b.onclick=()=>{RANK_SORT=b.dataset.rsort;renderRank();});}
+      :`<div class="rank-sort"><span class="rank-sort-lbl">Sort by</span><button data-rsort="dev" class="${RANK_SORT==='dev'?'on':''}">Accuracy</button><button data-rsort="gameslost" class="${RANK_SORT==='gameslost'?'on':''}">Games lost</button><button data-rsort="roundslost" class="${RANK_SORT==='roundslost'?'on':''}">Rounds lost</button></div>`;sortHost.querySelectorAll('[data-rsort]').forEach(b=>b.onclick=()=>{RANK_SORT=b.dataset.rsort;renderRank();});}
 
     let rows,standingBy={};
     if(single&&RANK_SORT==='result'){
@@ -9063,6 +9093,8 @@ const RPT = (function(){
     }else{
       const keyVal=p=>RANK_SORT==='gameslost'?gamesLostPct(p):RANK_SORT==='roundslost'?roundsLostPct(p):(gw(p).avg??Infinity);
       rows=DATA.pooled.slice().sort((a,b)=>keyVal(a)-keyVal(b)||(gw(a).avg??99)-(gw(b).avg??99)||a.label.localeCompare(b.label));
+      /* Few games say little: those players follow after the ranked ones. */
+      if(!single&&scope==='all'&&rows.some(p=>p.nGames>=PROVISIONAL_GAMES))rows=[...rows.filter(p=>p.nGames>=PROVISIONAL_GAMES),...rows.filter(p=>p.nGames<PROVISIONAL_GAMES)];
       // In a one-game Accuracy view, displayed equality is real equality: values
       // that both render to the same 0.01g share a competitive rank (1,1,3).
       if(single&&RANK_SORT==='dev'){
@@ -9081,22 +9113,22 @@ const RPT = (function(){
       const c=gw(p),st=standingBy[p.label],pos=st?st.pos:i+1,tied=!!(st&&st.tied),prov=!single&&scope==='all'&&p.nGames<PROVISIONAL_GAMES;
       let big,sub,ci='',rightExtra='';
       if(single&&RANK_SORT==='result'){
-        big={v:st.effPts,u:'effective points'};
-        sub=`${p.nRounds} scored rounds · ${fmt(c.avg)}g accuracy${tied?' · shared position':''}`;
+        big={v:st.effPts,u:Number(st.effPts)===1?'Point':'Points'};
+        sub=`${p.nRounds} rounds · ${fmt(c.avg)}g off on average${tied?' · shared place':''}`;
         const tb=st.tbRole==='loss'?'<span class="rank-decider loss">⚔️ Lost Decisive Tiebreaker</span>':st.tbRole==='win'?'<span class="rank-decider win">⚔️ Cleared Decisive Tiebreaker</span>':st.tbRole==='tie'?'<span class="rank-decider tied">⚔️ Tiebreaker still tied</span>':'';
         const converted=[];if(st.horses>=3)converted.push(`🐎 ${st.horses%3}`);if(st.lightnings>=3)converted.push(`⚡ ${st.lightnings%3}`);
-        rightExtra=`<div class="rank-result-counters"><span>🐎 ×${st.horses}</span><span>⚡ ×${st.lightnings}</span></div>${converted.length?`<div class="rank-result-rem">remaining after conversion · ${converted.join(' · ')}</div>`:''}${tb}`;
+        rightExtra=`<div class="rank-result-counters"><span>🐎 ×${st.horses}</span><span>⚡ ×${st.lightnings}</span></div>${converted.length?`<div class="rank-result-rem">left over · ${converted.join(' · ')}</div>`:''}${tb}`;
       }
-      else if(RANK_SORT==='gameslost'){big={v:pct(gamesLostPct(p),0),u:`games lost · ${gamesLost(p.label)}/${p.nGames}`};sub=`${fmt(c.avg)}g game-weighted · ${p.nGames} games`;}
-      else if(RANK_SORT==='roundslost'){big={v:pct(roundsLostPct(p),0),u:`rounds lost · ${roundsLost(p)}/${p.nRounds}`};sub=`${fmt(c.avg)}g game-weighted · ${p.nGames} games`;}
-      else{big={v:fmt(c.avg),u:single?'g in this game':'g game-weighted'};sub=`${p.nGames} game${p.nGames!==1?'s':''} · ${p.nRounds} rounds · ${pct(p.pctWithin2,0)} within 2g · ${pct(p.horseRate,0)} horse${tied?' · shared position':''}`;}
-      if(!single&&c.lo!=null&&c.hi!=null){
+      else if(RANK_SORT==='gameslost'){big={v:pct(gamesLostPct(p),0),u:`games lost · ${gamesLost(p.label)}/${p.nGames}`};sub=`${fmt(c.avg)}g off on average · ${p.nGames} games`;}
+      else if(RANK_SORT==='roundslost'){big={v:pct(roundsLostPct(p),0),u:`rounds lost · ${roundsLost(p)}/${p.nRounds}`};sub=`${fmt(c.avg)}g off on average · ${p.nGames} games`;}
+      else{big={v:fmt(c.avg),u:'g off on average'};sub=`${p.nGames} game${p.nGames!==1?'s':''} · ${p.nRounds} rounds · ${pct(p.pctWithin2,0)} within 2g · ${pct(p.horseRate,0)} Horses${tied?' · shared place':''}`;}
+      if(!single&&scope!=='all'&&c.lo!=null&&c.hi!=null){
         const left=(c.lo-minCI)/span*100,width=Math.max(1,(c.hi-c.lo)/span*100),point=(c.avg-minCI)/span*100;
         const means=rows.map(q=>gw(q)).filter(q=>q.avg!=null).map(q=>`<span class="p4-ci-peer" style="left:${Math.max(0,Math.min(100,(q.avg-minCI)/span*100))}%"></span>`).join('');
-        ci=`<div class="p4-ci"><span>95% range</span><span class="p4-ci-track">${means}<span class="p4-ci-range" style="left:${left}%;width:${width}%"></span><span class="p4-ci-point" style="left:${point}%"></span></span></div>`;
+        ci=`<div class="p4-ci"><span>Likely range</span><span class="p4-ci-track">${means}<span class="p4-ci-range" style="left:${left}%;width:${width}%"></span><span class="p4-ci-point" style="left:${point}%"></span></span></div>`;
       }
-      const medal=medals[pos]?`<span class="medal">${medals[pos]}</span>`:'';
-      return `<div class="rank-row${pos===1&&!prov?' top':''}${prov?' provisional':''}${tied?' result-tie':''}" data-player="${escHtml(p.label)}"><div class="rank-pos">${pos}${tied?'<span class="rank-tie">tie</span>':''}</div><div><div class="rank-name">${escHtml(p.label)} ${medal}${prov?` <span class="prov-tag">provisional</span>`:''}</div><div class="rank-sub">${sub}</div>${ci}</div><div class="rank-stat"><div class="rank-big">${big.v}</div><div class="rank-unit">${big.u}</div>${rightExtra}</div></div>`;
+      const medal=medals[pos]&&!prov?`<span class="medal">${medals[pos]}</span>`:'';
+      return `<div class="rank-row${pos===1&&!prov?' top':''}${prov?' provisional':''}${tied?' result-tie':''}" data-player="${escHtml(p.label)}"><div class="rank-pos">${prov?'–':pos}${tied?'<span class="rank-tie">tie</span>':''}</div><div><div class="rank-name">${escHtml(p.label)} ${medal}${prov?` <span class="prov-tag">under ${PROVISIONAL_GAMES} games</span>`:''}</div><div class="rank-sub">${sub}</div>${ci}</div><div class="rank-stat"><div class="rank-big">${big.v}</div><div class="rank-unit">${big.u}</div>${rightExtra}</div></div>`;
     }).join('');
     if(single&&RANK_SORT==='result'&&resultGames[0])$('#rank').insertAdjacentHTML('beforeend',resultExplanation(resultGames[0]));
     $('#rank').querySelectorAll('.rank-row').forEach(row=>row.onclick=()=>DRAWER.open(row.dataset.player));
@@ -9412,7 +9444,7 @@ const RPT = (function(){
     const robust=Object.fromEntries(DATA.p4.sip.map(x=>[x.name,x])),single=isSingleGameScope();for(const p of DATA.pooled){if(!ACTIVE.has(p.label)||!p.scatter.length)continue;const col=colorOf(p.label),r=robust[p.label];for(const d of p.scatter)svg+=`<circle cx="${X(d.x).toFixed(1)}" cy="${Y(d.y).toFixed(1)}" r="3.4" fill="${col}" fill-opacity=".5" data-t="${escHtml(p.label)}: sip ${d.x.toFixed(1)}g → off ${d.y.toFixed(1)}g"/>`;if(single){const fit=A.olsSlope(p.scatter.map(d=>d.x),p.scatter.map(d=>d.y));if(fit[0]!=null)svg+=`<line x1="${X(0)}" y1="${Y(fit[1])}" x2="${X(xmax)}" y2="${Y(fit[1]+fit[0]*xmax)}" stroke="${col}" stroke-width="1.8" stroke-dasharray="2 5"/>`;}else if(r&&r.slope!=null){svg+=`<line x1="${X(0)}" y1="${Y(r.intercept)}" x2="${X(xmax)}" y2="${Y(r.intercept+r.slope*xmax)}" stroke="${col}" stroke-width="2.2" stroke-dasharray="7 4"/>`;}}
     svg+='</svg>';const host=$('#scatter');host.innerHTML=svg;wireTips(host);const sum=$('#sip-summary');if(sum){
       if(single)sum.innerHTML=DATA.pooled.filter(p=>ACTIVE.has(p.label)&&p.scatter.length).map(p=>{const fit=A.olsSlope(p.scatter.map(d=>d.x),p.scatter.map(d=>d.y)),v=fit[0];return `<div class="p4-sip-chip"><b>${escHtml(p.label)}</b> · slope ${v==null?'—':(v>0?'+':'')+v.toFixed(3)+'g deviation per sip-g'}</div>`;}).join('');
-      else sum.innerHTML=DATA.p4.sip.filter(r=>ACTIVE.has(r.name)).map(r=>`<div class="p4-sip-chip"><b>${escHtml(r.name)}</b> · robust slope ${r.slope==null?'—':(r.slope>0?'+':'')+r.slope.toFixed(3)+'g per sip-g'}</div>`).join('');
+      else sum.innerHTML=DATA.p4.sip.filter(r=>ACTIVE.has(r.name)).map(r=>`<div class="p4-sip-chip"><b>${escHtml(r.name)}</b> · ${r.slope==null?'too few sips':`${Math.abs(r.slope*10).toFixed(2)}g ${r.slope>0?'less':'more'} accurate for every extra 10g`}</div>`).join('');
     }
     renderSipBuckets();
   }
@@ -9427,14 +9459,14 @@ const RPT = (function(){
     const X=i=>m.l+(gids.length<=1?iw/2:iw*i/(gids.length-1)),Y=y=>m.t+ih-y/AXMAX*ih;
     let svg=`<svg viewBox="0 0 ${W} ${H}">`;yax.ticks.forEach(gv=>{const gy=Y(gv);svg+=`<line x1="${m.l}" y1="${gy}" x2="${W-m.r}" y2="${gy}" class="axis-soft"/><text x="${m.l-8}" y="${gy+4}" text-anchor="end" class="glabel">${gv%1===0?gv:gv.toFixed(1)}</text>`;});
     const xiv=xTickInterval(gids.length,20);gids.forEach((g,i)=>{const n=i+1;if(n!==1&&n!==gids.length&&((n-1)%xiv!==0))return;svg+=`<text x="${X(i)}" y="${H-m.b+18}" text-anchor="middle" class="glabel">${n}</text>`;});
-    svg+=`<text x="${m.l+iw/2}" y="${H-8}" text-anchor="middle" class="vlabel">${one?'player appearance number':'selected-set game number'}</text><text transform="translate(13,${m.t+ih/2}) rotate(-90)" text-anchor="middle" class="vlabel">avg deviation (g)</text><line x1="${m.l}" y1="${m.t}" x2="${m.l}" y2="${m.t+ih}" class="axis"/><line x1="${m.l}" y1="${m.t+ih}" x2="${W-m.r}" y2="${m.t+ih}" class="axis"/>`;
+    svg+=`<text x="${m.l+iw/2}" y="${H-8}" text-anchor="middle" class="vlabel">${one?'game number of this player':'game number'}</text><text transform="translate(13,${m.t+ih/2}) rotate(-90)" text-anchor="middle" class="vlabel">avg deviation (g)</text><line x1="${m.l}" y1="${m.t}" x2="${m.l}" y2="${m.t+ih}" class="axis"/><line x1="${m.l}" y1="${m.t+ih}" x2="${W-m.r}" y2="${m.t+ih}" class="axis"/>`;
     for(const p of active){const col=colorOf(p.label),f=DATA.p4.form[p.label],showA=LINE_MODE!=='trend',showT=LINE_MODE!=='actual';let segments=[],cur='',dots='',appearance=0;
       gids.forEach((g,i)=>{const v=p.perGameAvg[g];if(v==null){if(cur){segments.push(cur);cur='';}return;}appearance++;const x=X(i),y=Y(v);cur+=(cur?'L':'M')+x.toFixed(1)+' '+y.toFixed(1)+' ';const selectedN=i+1;dots+=`<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="3.4" fill="${col}" data-t="${escHtml(p.label)} · ${one?'appearance '+appearance:'selected-set game '+selectedN+' · appearance '+appearance}: ${v.toFixed(2)}g"/>`;});if(cur)segments.push(cur);
       if(showA)svg+=segments.map(d=>`<path d="${d}" fill="none" stroke="${col}" stroke-width="1.5" opacity=".45"/>`).join('')+dots;
       if(f&&showT){const by=Object.fromEntries(f.rows.map((r,i)=>[r.gid,f.rolling[i]]));let parts=[],rp='';gids.forEach((g,i)=>{const v=by[g];if(v==null){if(rp){parts.push(rp);rp='';}return;}rp+=(rp?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1)+' ';});if(rp)parts.push(rp);svg+=parts.map(d=>`<path d="${d}" fill="none" stroke="${col}" stroke-width="3" stroke-dasharray="7 4"/>`).join('');}
     }
     svg+='</svg>';const host=$('#line');host.innerHTML=svg;wireTips(host);document.querySelectorAll('#line-mode .pick').forEach(b=>b.classList.toggle('on',b.dataset.lmode===LINE_MODE));
-    const summary=$('#form-trends');if(summary)summary.innerHTML=Object.values(DATA.p4.form).filter(f=>ACTIVE.has(f.name)&&f.nGames>=5).map(f=>{const v=f.adjustedSlope;return `<span class="p4-trend-chip">${escHtml(f.name)}: ${v==null?'—':v<-.05?'improving':v>.05?'worsening':'stable'} (${v==null?'—':(v>0?'+':'')+v.toFixed(2)}g/appearance adjusted)</span>`;}).join('')||'<span class="p4-mini">Adjusted direction appears from five appearances.</span>';
+    const summary=$('#form-trends');if(summary)summary.innerHTML=Object.values(DATA.p4.form).filter(f=>ACTIVE.has(f.name)&&f.nGames>=5).map(f=>{const v=f.adjustedSlope;return `<span class="p4-trend-chip">${escHtml(f.name)}: ${v==null?'—':v<-.05?'improving':v>.05?'worsening':'stable'} (${v==null?'—':(v>0?'+':'')+v.toFixed(2)}g per game)</span>`;}).join('')||'<span class="p4-mini">Adjusted direction appears from five appearances.</span>';
   }
 
 
@@ -9649,7 +9681,7 @@ const RPT = (function(){
     if(toggle){toggle.querySelectorAll('[data-luck-model]').forEach(b=>{b.classList.toggle('on',b.dataset.luckModel===LUCK_MODEL);b.onclick=()=>{LUCK_MODEL=b.dataset.luckModel;localStorage.setItem('beerscale.luckModel.v107',LUCK_MODEL);renderLuck();};});}
     let rows;
     if(LUCK_MODEL==='rigorous'&&window.V107){rows=V107.rigorousLuck(games).filter(r=>keep.has(r.name));if(cap)cap.innerHTML='<b>Advanced:</b> conditional simulation uses player skill plus game phase, sip size, target/reduction and drink context, then resamples player residuals.';}
-    else{rows=A.luckVsSkill(games).filter(r=>keep.has(r.name));if(cap)cap.innerHTML='<b>Basic:</b> Opponent-aware model samples each player’s miss distribution against the opponents they actually faced.';}
+    else{rows=A.luckVsSkill(games).filter(r=>keep.has(r.name));if(cap)cap.innerHTML='<b>Basic:</b> how often each player should have lost, given their usual accuracy and that of their opponents.';}
     if(!rows.length){ host.innerHTML=`<p class="cap">${single?'No comparable round-loss data in this game.':'Not enough rounds to model expected losses yet.'}</p>`; return; }
     const W=700,rowH=46,H=rows.length*rowH+62,m={l:125,r:135,t:18,b:34},iw=W-m.l-m.r,fmtL=v=>`${v>0?'+':''}${(v*100).toFixed(0)}pp`,maxAbs=Math.max(...rows.map(r=>Math.abs(r.luck)),0.05)*1.15,cx=m.l+iw/2,half=barLane(rows.map(r=>fmtL(r.luck)),iw),X=v=>cx+v/maxAbs*half;
     let svg=`<svg viewBox="0 0 ${W} ${H}"><line x1="${cx}" y1="${m.t}" x2="${cx}" y2="${H-m.b}" class="axis"/><text x="${m.l}" y="${H-8}" text-anchor="start" class="glabel">◀ lost fewer than expected${single?'':' (lucky)'}</text><text x="${W-m.r}" y="${H-8}" text-anchor="end" class="glabel">lost more than expected${single?'':' (unlucky)'} ▶</text>`;
@@ -10026,7 +10058,7 @@ const RPT = (function(){
     const rfSessKey=g=>{ if(!g)return null; if(g.ss)return String(g.ss); if(__rfSessMap){ for(const k of [g.id,g.sid]){ if(k!=null&&String(k).trim()!==''){ const v=__rfSessMap.get(String(k)); if(v)return v; } } } return (typeof sessionDateFor==='function'?sessionDateFor(g):g.d)||g.d||null; };
     const rfSessDate=g=>(typeof sessionDateFor==='function'?sessionDateFor(g):g&&g.d)||(g&&g.d)||'';
     const sessions={};for(const g of games){const d=rfSessKey(g);(sessions[d]=sessions[d]||[]).push(g)}for(const metric of ['wins','losses','horses','lights']){let best=0,hs=[];for(const [d,gs] of Object.entries(sessions)){const ns=[...new Set(gs.flatMap(g=>g.p||[]))];for(const n of ns){const rows=playerGameRows(n,gs),v=metric==='wins'?rows.filter(x=>x.win).length:metric==='losses'?rows.filter(x=>x.loss).length:rows.reduce((a,x)=>a+(metric==='horses'?x.horses:x.lights),0);if(v>best){best=v;hs=[{n,d,dt:rfSessDate(gs[0])}]}else if(v===best&&v>0)hs.push({n,d,dt:rfSessDate(gs[0])})}}if(best)add(performance,metric==='wins'?'🏆 Most wins in a session':metric==='losses'?'🍺 Most losses in a session':metric==='horses'?'🐎 Most Horses in a session':'⚡ Most Lightnings in a session',String(best),hs.map(x=>x.n).join(' & '),hs[0].dt||hs[0].d);}
-    for(const drink of ['Can','Bottle','Glass']){const xs=gameRows.filter(x=>String(x.drinkType).toLowerCase()===drink.toLowerCase()&&x.avg!=null);if(xs.length){const b=xs.reduce((a,x)=>x.avg<a.avg?x:a),w=xs.reduce((a,x)=>x.avg>a.avg?x:a);add(single,`🥇 Best ${drink} game`,b.avg.toFixed(2)+'g',b.g.p[b.i],'Lowest numbered-round average',gid(b.g));add(single,`💥 Worst ${drink} game`,w.avg.toFixed(2)+'g',w.g.p[w.i],'Highest numbered-round average',gid(w.g));}}
+    for(const drink of ['Can','Bottle','Glass']){const xs=gameRows.filter(x=>String(x.drinkType).toLowerCase()===drink.toLowerCase()&&x.avg!=null);if(xs.length){const b=xs.reduce((a,x)=>x.avg<a.avg?x:a),w=xs.reduce((a,x)=>x.avg>a.avg?x:a);add(single,`🥇 Best ${drink} game`,b.avg.toFixed(2)+'g',b.g.p[b.i],'Lowest average of a game',gid(b.g));add(single,`💥 Worst ${drink} game`,w.avg.toFixed(2)+'g',w.g.p[w.i],'Highest numbered-round average',gid(w.g));}}
     // rating records: replay prefix to get pre-game ratings
     const rated=[];for(let k=0;k<games.length;k++){const g=games[k],prior=games.slice(0,k),r=A.glickoRatings(prior).game||[],map=Object.fromEntries(r.map(x=>[x.name,x.rating]));const o=outcome(g);for(const w of o.winners){if(map[w]!=null){const opp=(g.p||[]).filter(n=>n!==w&&map[n]!=null);const maxOpp=opp.length?Math.max(...opp.map(n=>map[n])):null;rated.push({w,g,r:map[w],up:maxOpp==null?null:maxOpp-map[w]})}}}if(rated.length){const hi=rated.reduce((a,x)=>x.r>a.r?x:a);add(single,'📈 Highest-rated win',Math.round(hi.r),hi.w,'Pre-game Game Rating',gid(hi.g));const ups=rated.filter(x=>x.up!=null&&x.up>0);if(ups.length){const u=ups.reduce((a,x)=>x.up>a.up?x:a);add(single,'🗿 Lowest-rated upset','+'+Math.round(u.up),u.w,'Rating gap to strongest rated opponent',gid(u.g));}}
     return{single,performance};
@@ -12495,7 +12527,7 @@ BeerScale.Insights=(function(A){
     }
     const st=o.st||A.gameStandings(g),li=st.findIndex(x=>x.name===o.loser),prev=li>0?st[li-1]:null,loser=li>=0?st[li]:null;
     if(!prev||!loser)return{key:'game result',label:'game result'};
-    if(loser.effPts!==prev.effPts)return{key:'effective points',label:'effective points'};
+    if(loser.effPts!==prev.effPts)return{key:'effective points',label:'Points'};
     if((loser.horses%3)!==(prev.horses%3))return{key:'remaining horses',label:'remaining horses'};
     if((loser.lightnings%3)!==(prev.lightnings%3))return{key:'remaining lightnings',label:'remaining lightnings'};
     return{key:'game result',label:'game result'};
@@ -13418,8 +13450,8 @@ window.BeerScaleChangelog["V10.8.9"]={
     // Dedupe identical milestones while preserving first occurrence.
     const seen=new Set();return events.filter(e=>{const k=[e.kind,e.who,e.title,e.value].join('|');if(seen.has(k))return false;seen.add(k);return true})}
   function eventList(events,empty){if(!events.length)return `<div class="v1013-empty">${esc(empty)}</div>`;return `<div class="v1013-event-list">${events.map(e=>`<div class="v1013-event"><div class="v1013-event-ico">${e.icon}</div><div><b>${esc(e.who)}</b>${e.who?' · ':''}<strong>${esc(e.title)}</strong>${e.value?`<div class="v1013-event-value">${esc(e.value)}</div>`:''}${e.detail?`<small>${esc(e.detail)}</small>`:''}</div></div>`).join('')}</div>`}
-  function recapHtml(games,session){const ev=milestoneEvents(games),ach=ev.filter(x=>x.kind==='achievement'),rec=ev.filter(x=>x.kind!=='achievement');if(session)return `<div class="v1013-session-recap"><div class="v1013-session-head"><div class="insight-label">Session milestones</div><h2>Achievements, records & worsts</h2><p>The session recap only shows milestones that changed history; standings and session leaders remain in the dashboard above.</p></div><div class="v1013-session-grid"><div class="v1013-milestone-card"><h3>🏅 Achievements</h3>${eventList(ach,'No achievements or tier upgrades were reached during this session.')}</div><div class="v1013-milestone-card"><h3>🏆 Records & personal extremes</h3>${eventList(rec,'No personal or global best/worst changed during this session.')}</div></div></div>`;return `<div class="v1013-game-addendum"><h3>🏅 Achievements & new records</h3>${eventList(ev,'No new achievements or personal/global bests or worsts in this game.')}</div>`}
-  function moveConsumption(){const dash=document.getElementById('session-dashboard');if(!dash)return;document.getElementById('v1013-session-consumption')?.remove();const panels=[...dash.querySelectorAll('.session-grid>.session-panel')],cons=panels.find(p=>/Consumption per player/i.test(p.querySelector('h3')?.textContent||'')),alc=dash.querySelector('.alcohol-panel'),perf=dash.querySelector('.alcohol-performance');if(!cons&&!alc&&!perf)return;const section=document.createElement('section');section.id='v1013-session-consumption';section.className='section-tab collapsed';section.innerHTML='<div class="sec-head"><span class="sec-no">02</span><h2>Consumption & Alcohol</h2></div><p class="sec-desc">Session consumption, beverage ABV, estimated alcohol exposure and ABV-performance analysis.</p><div class="session-grid"></div>';section.querySelector('.sec-head').onclick=()=>section.classList.toggle('collapsed');const grid=section.querySelector('.session-grid');[cons,alc,perf].filter(Boolean).forEach(x=>grid.appendChild(x));const phase=document.getElementById('phase-section'),desc=document.getElementById('descriptive-metrics');if(phase)phase.insertAdjacentElement('afterend',section);else if(desc)desc.insertAdjacentElement('beforebegin',section);const table=dash.querySelector('.session-score table');if(table){const hs=[...table.querySelectorAll('thead th')],idx=hs.findIndex(x=>/Consumed/i.test(x.textContent||''));if(idx>=0)for(const tr of table.querySelectorAll('tr')){const cells=[...tr.children];if(cells[idx])cells[idx].remove()}}const recapPanel=[...dash.querySelectorAll('.session-grid>.session-panel')].find(p=>/End-of-session recap/i.test(p.querySelector('h3')?.textContent||''));if(recapPanel)recapPanel.remove()}
+  function recapHtml(games,session){const ev=milestoneEvents(games),ach=ev.filter(x=>x.kind==='achievement'),rec=ev.filter(x=>x.kind!=='achievement');if(session)return `<div class="v1013-session-recap"><div class="v1013-session-head"><div class="insight-label">Session milestones</div><h2>Achievements, records & worsts</h2><p>Everything that was new in this session.</p></div><div class="v1013-session-grid"><div class="v1013-milestone-card"><h3>🏅 Achievements</h3>${eventList(ach,'No achievements or tier upgrades were reached during this session.')}</div><div class="v1013-milestone-card"><h3>🏆 Records & personal extremes</h3>${eventList(rec,'No personal or global best/worst changed during this session.')}</div></div></div>`;return `<div class="v1013-game-addendum"><h3>🏅 Achievements & new records</h3>${eventList(ev,'No new achievements or personal/global bests or worsts in this game.')}</div>`}
+  function moveConsumption(){const dash=document.getElementById('session-dashboard');if(!dash)return;document.getElementById('v1013-session-consumption')?.remove();const panels=[...dash.querySelectorAll('.session-grid>.session-panel')],cons=panels.find(p=>/Consumption per player/i.test(p.querySelector('h3')?.textContent||'')),alc=dash.querySelector('.alcohol-panel'),perf=dash.querySelector('.alcohol-performance');if(!cons&&!alc&&!perf)return;const section=document.createElement('section');section.id='v1013-session-consumption';section.className='section-tab collapsed';section.innerHTML='<div class="sec-head"><h2>Consumption and alcohol</h2></div><p class="sec-desc">How much everyone drank, and whether it showed.</p><div class="session-grid"></div>';section.querySelector('.sec-head').onclick=()=>section.classList.toggle('collapsed');const grid=section.querySelector('.session-grid');[cons,alc,perf].filter(Boolean).forEach(x=>grid.appendChild(x));const drinks=document.getElementById('group-drinks');if(drinks){drinks.appendChild(section);drinks.style.display='';}const table=dash.querySelector('.session-score table');if(table){const hs=[...table.querySelectorAll('thead th')],idx=hs.findIndex(x=>/Consumed/i.test(x.textContent||''));if(idx>=0)for(const tr of table.querySelectorAll('tr')){const cells=[...tr.children];if(cells[idx])cells[idx].remove()}}const recapPanel=[...dash.querySelectorAll('.session-grid>.session-panel')].find(p=>/End-of-session recap/i.test(p.querySelector('h3')?.textContent||''));if(recapPanel)recapPanel.remove()}
   function renumber(){let n=1;for(const sec of document.querySelectorAll('#report-root section')){if(sec.closest('#session-dashboard'))continue;const badge=sec.querySelector(':scope>.sec-head>.sec-no');if(badge)badge.textContent=String(n++).padStart(2,'0')}}
   function afterReportRender(games,scope){try{const host=document.getElementById('rpt-recap');if(!host)return;if(scope==='session'){moveConsumption();host.innerHTML=recapHtml(games,true);renumber()}else if(scope==='onegame'||scope==='lastgame'){host.querySelector('.v1013-game-addendum')?.remove();host.insertAdjacentHTML('beforeend',recapHtml(games,false))}}catch(e){console.warn('[V10.13] report milestones skipped',e)}}
   window.V1013={version:'10.13',logicalDefs,achievementsHtml,honoursHtml,milestoneEvents,afterReportRender,EXPERIENCE};
@@ -14725,13 +14757,13 @@ window.BeerScaleChangelog["V10.8.9"]={
       const mine=before.filter(x=>(x.p||[]).includes(name)),avg=gameAvg(g,name),fin=finalDev(g,name),avgs=mine.map(x=>gameAvg(x,name)).filter(Number.isFinite),fins=mine.map(x=>finalDev(x,name)).filter(Number.isFinite);
       if(Number.isFinite(avg)){
         const br=rankAmong(avgs,avg,'low',2),wr=rankAmong(avgs,avg,'high',2);
-        if(br<=3)out.push({kind:'personal-best',icon:personalMedals[br-1],who:name,title:'Best Game Average',value:`${ordinal(br)} best ever · ${fmt(avg,2)}g`,detail:'Personal Hall of Fame addition',rank:br});
-        if(wr<=3)out.push({kind:'personal-worst',icon:personalWorstIcons[wr-1],who:name,title:'Worst Game Average',value:`${ordinal(wr)} worst ever · ${fmt(avg,2)}g`,detail:'Personal Hall of Shame addition',rank:wr});
+        if(br<=3)out.push({kind:'personal-best',icon:personalMedals[br-1],who:name,title:'Best Game Average',value:`${ordinal(br)} best ever · ${fmt(avg,2)}g`,detail:'Personal top 3',rank:br});
+        if(wr<=3)out.push({kind:'personal-worst',icon:personalWorstIcons[wr-1],who:name,title:'Worst Game Average',value:`${ordinal(wr)} worst ever · ${fmt(avg,2)}g`,detail:'Personal bottom 3',rank:wr});
       }
       if(Number.isFinite(fin)){
         const br=rankAmong(fins,fin,'low',1),wr=rankAmong(fins,fin,'high',1);
-        if(br<=3)out.push({kind:'personal-best',icon:personalMedals[br-1],who:name,title:'Best Final Round',value:`${ordinal(br)} best ever · ${fmt(fin,1)}g`,detail:'Personal Hall of Fame addition',rank:br});
-        if(wr<=3)out.push({kind:'personal-worst',icon:personalWorstIcons[wr-1],who:name,title:'Worst Final Round',value:`${ordinal(wr)} worst ever · ${fmt(fin,1)}g`,detail:'Personal Hall of Shame addition',rank:wr});
+        if(br<=3)out.push({kind:'personal-best',icon:personalMedals[br-1],who:name,title:'Best Final Round',value:`${ordinal(br)} best ever · ${fmt(fin,1)}g`,detail:'Personal top 3',rank:br});
+        if(wr<=3)out.push({kind:'personal-worst',icon:personalWorstIcons[wr-1],who:name,title:'Worst Final Round',value:`${ordinal(wr)} worst ever · ${fmt(fin,1)}g`,detail:'Personal bottom 3',rank:wr});
       }
     }return out;
   }
@@ -15607,7 +15639,7 @@ BeerScaleChangelog["Scaling-Step2"]={
       add('Target-sip record exists',String(BeerScale.Analytics.normalizeGame||'').includes('targetSip'));
       add('Robust sip analysis uses target sip',String(BeerScale.Analytics.robustSipAnalysis||'').includes('targetSip'));
       add('Phase table restored',!!document.querySelector('#phase-table-wrap #target-tbl'));
-      add('Skill fingerprints moved to Advanced',!!document.querySelector('#more-analytics [data-adv="skill-fingerprints"]'));
+      add('Skill fingerprints moved to Advanced',!!document.querySelector('#group-accuracy [data-adv="skill-fingerprints"]'));
     }catch(e){add('Step 6 checks execute',false)}
     return {pass:c.every(x=>x.pass),checks:c};
   };
@@ -15643,9 +15675,8 @@ BeerScaleChangelog["Scaling-Step2"]={
 
 
 <style id="beerscale-scaling-step8-css">
-#descriptive-metrics>.v106-family-detail{margin:12px 0 0}
-#descriptive-metrics .v106-tabs{display:none!important}
-#desc-pick{margin:12px 0 6px}
+#report-root .v106-tabs{display:none!important}
+.desc-pick{margin:12px 0 10px}
 </style>
 <script id="beerscale-scaling-step8-v106-consolidation">
 (function(){
