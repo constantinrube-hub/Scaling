@@ -15248,7 +15248,8 @@ BeerScaleChangelog["Scaling-Step2"]={
     const addGameToBaseline=(g)=>{ for(let i=0;i<(g.p||[]).length;i++)for(const r of (g.r||[])){const d=Array.isArray(r.dv)&&r.dv[i]!=null?Math.abs(Number(r.dv[i])):NaN;if(Number.isFinite(d))(asOfDev[g.p[i]]=asOfDev[g.p[i]]||[]).push(d);} };
 
     let puppetGames=0,mercifulGames=0,sabFiascos=0,immobile=0,notHorse=0,mirror=0,rollerLevel=0,groupLevel=0;
-    let photo=false,mercy=false,sixseven=false,postcredits=false;
+    let photo=false,mercy=false,sixseven=false,postcredits=false,tiebreaksSurvived=0;
+    const signed10=(r,i)=>{const t=Array.isArray(r.pt)&&r.pt[i]!=null?r.pt[i]:r.tg,w=Array.isArray(r.w)?r.w[i]:null;return t==null||w==null?0:Math.round((Number(w)-Number(t))*10)||0;};
 
     for(const g of gs){
       const pi=(g.p||[]).indexOf(name);
@@ -15274,8 +15275,8 @@ BeerScaleChangelog["Scaling-Step2"]={
         if(inds.includes(pi)&&r.h){
           const noHorse=inds.filter(i=>!r.h[i]);if(noHorse.length===1&&noHorse[0]===pi)immobile++;
         }
-        const sv=inds.map(i=>Array.isArray(r.sv)&&Number.isFinite(Number(r.sv[i]))?Number(r.sv[i]):NaN);
-        for(let a=0;a<inds.length;a++)for(let b=a+1;b<inds.length;b++){const ia=inds[a],ib=inds[b],da=Math.abs(Number(r.dv[ia])),db=Math.abs(Number(r.dv[ib]));if(ia===pi||ib===pi){const other=ia===pi?ib:ia;if(Math.round(da*10)===Math.round(db*10)&&Number.isFinite(sv[a])&&Number.isFinite(sv[b])&&Math.round(sv[a]*10)===-Math.round(sv[b]*10))mirror++;}}
+        // Normal rounds store no signed deviation, so the side comes from target and weight. Counts once per round.
+        const mine10=inds.includes(pi)?signed10(r,pi):0;if(mine10&&inds.some(i=>i!==pi&&signed10(r,i)===-mine10))mirror++;
         const vals=inds.map(i=>Math.abs(Number(r.dv[i])));if(inds.includes(pi)&&vals.length){
           const mine=Math.abs(Number(r.dv[pi])),mn=Math.min(...vals);
           if(Math.abs(mine-mn)<1e-9&&vals.every(x=>x>=5))groupLevel=Math.max(groupLevel,1);
@@ -15288,6 +15289,9 @@ BeerScaleChangelog["Scaling-Step2"]={
       // Rollercoaster family is a per-game maximum level.
       const myRounds=(g.r||[]).filter((_,ri)=>Array.isArray(g.r[ri].dv)&&g.r[ri].dv[pi]!=null),h=myRounds.reduce((s,r)=>s+(r.h&&r.h[pi]?1:0),0),l=myRounds.reduce((s,r)=>s+(r.lt===pi?1:0)+(Array.isArray(r.mli)?Number(r.mli[pi])||0:0),0),dead=myRounds.filter(r=>Number(r.dv[pi])===0).length;
       if(h>=1&&l>=1)rollerLevel=Math.max(rollerLevel,1);if(dead>=1&&l>=1)rollerLevel=Math.max(rollerLevel,2);if(dead>=2&&l>=2)rollerLevel=Math.max(rollerLevel,3);
+
+      // Tiebreak Titan: a tiebreaker decides who finishes last, so surviving means taking part and not losing the game.
+      if(o?.decided&&!lost&&Array.isArray(g.tb)&&g.tb.some(t=>Array.isArray(t.idx)&&t.idx.includes(pi)))tiebreaksSurvived++;
 
       // Photo Finish: player must actually be in the decisive tiebreak and survive it,
       // with the entire pre-tiebreak field tied.
@@ -15325,12 +15329,18 @@ BeerScaleChangelog["Scaling-Step2"]={
     setTier(st,'roller',rollerLevel,S?.roller);
     setTier(st,'groupchaos',groupLevel,[[1,'Group Project'],[2,'Nobody Saw That'],[3,'I Meant To Do That']]);
 
+    // New Year's Resolution: the player's own first game of a year, from 2027 on. Years follow the session date, so a game before 9:00 on 1 January still belongs to the old year.
+    const firstOfYear=new Map();for(const g of gs){const y=gameYear(g);if(y>='2027'&&(g.p||[]).includes(name)&&!firstOfYear.has(y))firstOfYear.set(y,g);}
+    const newYear=[...firstOfYear.values()].filter(g=>A.gameOutcome(g)?.winners?.includes(name)).length;
+
     const b=(id,v)=>v?st.unlocked.add(id):st.unlocked.delete(id);
+    st.progress.tbtitan=[tiebreaksSurvived,5];b('tbtitan',tiebreaksSurvived>=5);b('newyearsresolution',newYear>0);
     b('photo',photo);b('mercyrule',mercy);b('sixseven',sixseven);b('postcredits',postcredits);
 
     // Keep occurrence counters coherent for new/redefined achievements.
     st.occurrences=st.occurrences||{};
-    for(const id of ['puppet','merciful','sab','immobileknight','notenoughhorsepower','mirrormatch'])st.occurrences[id]=Number(st.progress?.[id]?.[0])||0;
+    for(const id of ['puppet','merciful','sab','immobileknight','notenoughhorsepower','mirrormatch','tbtitan'])st.occurrences[id]=Number(st.progress?.[id]?.[0])||0;
+    st.occurrences.newyearsresolution=newYear;
     return st;
   };
 
@@ -16414,7 +16424,7 @@ const ACHIEVEMENT_TEXT={
   giantslayer:"Win against someone rated at least 150 points above you.",
   dominator:"Win a game with 4+ players by a clear margin, without sharing it. 🥉 2 · 🥈 4 · 🥇 6 Points",
   survivor:"Win a game despite the rounds you lost. 🥉 3 · 🥈 5 · 🥇 8 Points taken",
-  tbtitan:"Come out of five Decisive Tiebreakers as a winner.",
+  tbtitan:"Survive five Decisive Tiebreakers: take part and don't finish last.",
   defib:"Be alone in last place for five rounds in a row and still not lose the game.",
   pressurespecialist:"Be more accurate under High Pressure than in your other rounds. Needs 20 High Pressure rounds.",
   icepressure:"Land within 2g under High Pressure. 🥉 10 · 🥈 50 · 🥇 100 times",
