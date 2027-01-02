@@ -10330,7 +10330,7 @@ const RPT = (function(){
     const v1085SessionKeys=Object.keys(v1085Sessions).sort((a,b)=>(v1085SessionDate[a]||'').localeCompare(v1085SessionDate[b]||'')||a.localeCompare(b)),v1085Latest=v1085SessionKeys.at(-1);
     let v1085Mvp=0,v1085Podium=0,v1085Improved=0;
     for(const sd of v1085SessionKeys){
-      const sg=v1085Sessions[sd],meta=window.__beerscale_sessionMeta?window.__beerscale_sessionMeta(sd):{},complete=sd!==v1085Latest||!!(meta&&meta.endedAt);
+      const sg=v1085Sessions[sd],meta=window.__beerscale_sessionMeta?window.__beerscale_sessionMeta(sd):{},complete=true;/* the running session is already left out by the session filter further down */
       if(!complete||!sg.some(g=>(g.p||[]).includes(name)))continue;
       const ns=[...new Set(sg.flatMap(g=>g.p||[]))];
       const sdDate=v1085SessionDate[sd]||'';
@@ -10352,7 +10352,7 @@ const RPT = (function(){
       const topM=Math.max(...sr.map(x=>x.mvp));if(sr.some(x=>x.name===name&&Math.abs(x.mvp-topM)<1e-9))v1085Mvp++;
       const iq=sr.filter(x=>x.delta!=null);if(iq.length){const topI=Math.min(...iq.map(x=>x.delta));if(iq.some(x=>x.name===name&&Math.abs(x.delta-topI)<1e-9))v1085Improved++;}
       const ranked=sr.slice().sort((a,b)=>b.wins-a.wins||a.losses-b.losses||(a.avg??999)-(b.avg??999)||a.name.localeCompare(b.name));
-      let rank=0,last=null;for(let i=0;i<ranked.length;i++){const r=ranked[i],key=`${r.wins}|${r.losses}|${Number.isFinite(r.avg)?r.avg.toFixed(9):'na'}`;if(key!==last)rank=i+1;last=key;if(r.name===name&&rank<=3){v1085Podium++;break;}}
+      let rank=0,last=null;for(let i=0;i<ranked.length;i++){const r=ranked[i],key=`${r.wins}|${r.losses}|${Number.isFinite(r.avg)?r.avg.toFixed(9):'na'}`;if(key!==last)rank=i+1;last=key;if(r.name===name&&rank<=3){if(ns.length>=4)v1085Podium++;break;}}
     }
     progress.sessionmvp3=[v1085Mvp,3];progress.podiumregular=[v1085Podium,5];progress.mostimproved3=[v1085Improved,3];
     if(v1085Mvp>=3)hit('sessionmvp3');if(v1085Podium>=5)hit('podiumregular');if(v1085Improved>=3)hit('mostimproved3');
@@ -13239,7 +13239,7 @@ window.BeerScaleChangelog["V10.8.9"]={
   ]};
   function logicalDefs(){let used=false,out=[];for(const d of V.DEF||[]){if(EXPERIENCE.members.includes(d[0])){if(!used){out.push(['experience','🏅','Experience','Bronze · Expert at 100 games · Silver · Veteran at 250 games · Gold · Alcoholic at 500 games.',d[4]]);used=true}}else out.push(d)}return out}
   function expState(st){let hi=null;for(const t of EXPERIENCE.tiers)if(st.unlocked.has(t.id))hi=t;const games=st.progress&&st.progress.expert?Number(st.progress.expert[0])||0:0;return{hi,games,next:EXPERIENCE.tiers.find(t=>games<t.threshold)||null}}
-  function logicalCount(st){const n=EXPERIENCE.members.filter(x=>st.unlocked.has(x)).length;return st.unlocked.size-(n? n-1:0)}
+  function logicalCount(st){return V.DEF.filter(d=>st.unlocked.has(d[0])).length}/* removed achievements can still sit in st.unlocked */
   /* Achievements whose card shows no "obtained N×". Kept as ids so that descriptions can be reworded freely. */
   const NO_COUNT=new Set(['sniper','lasergame','onesided','centergravity','biggulp','smallgulp','magnet','roller','horsewhisper','shockproof','grounded','nodrama','statdisaster','giantslayer','dominator','survivor','defib','pressurespecialist','icepressure','brick','fire','redemption','phoenix','personalbest','backtobackpb','metronome','cold','onegram','sab','backseat','nem','knot','revenge','everyone','bottle','glass','can','mixedmaster','heavylifter','finemotor','sessionsweep','kingnight','surgicalsession','mostimproved3','modelcitizen','winstreak','horserace','stormshelter','stairway','highwayhell','dejavu','lightningtwice','highnoon','hivemind','statanomaly','hp10horses','hpdead','punchingbag','boomerang','royalflush','overcorrection','copycat','nemesisprotocol','onepercent','escapevelocity','ettubrute','skillissue','serverlag','controller','wrongneighbourhood','independent','alreadydead','mercyrule','seasonfinale','lastman','whoinvited']);
   function suppressCount(d,st){const id=d[0];if(id==='experience'||EXPERIENCE.members.includes(id))return true;if(st.progress&&st.progress[id])return true;return NO_COUNT.has(id)}
@@ -13338,7 +13338,7 @@ window.BeerScaleChangelog["V10.8.9"]={
 
   function tierCardHtml(card,st,id){const tier=st.tiers&&st.tiers[id],p=st.progress&&st.progress[id];if(!card)return;const title=card.querySelector('.achievement-name'),meta=card.querySelector('.achievement-meta'),bar=card.querySelector('.achievement-progress>i'),emoji=card.querySelector('.achievement-emoji');if(tier){card.classList.add('unlocked');card.classList.remove('locked');if(title)title.textContent=(id==='winstreak'?'Winning Streak':'Container Crown')+' · '+tier.level+' — '+tier.name;if(emoji)emoji.textContent=tier.medal;if(meta)meta.textContent=tier.medal+' '+tier.level+' · '+tier.name+(tier.level==='Gold'?' · maximum tier':'');}if(bar&&p)bar.style.width=Math.min(100,100*p[0]/p[1])+'%'}
   const baseProfileExtras=V.profileExtras.bind(V);
-  V.profileExtras=function(name,games){const result=baseProfileExtras(name,games),st=V.achievementState(name,games||[]);let raw=window.V1013&&V1013.achievementsHtml?V1013.achievementsHtml(name,games||[]):result.achievements||'';try{const root=document.createElement('div');root.innerHTML=raw;for(const id of ['winstreak','containercrown']){const def=V.DEF.find(d=>d[0]===id);if(!def)continue;for(const nm of root.querySelectorAll('.achievement-name'))if(nm.textContent.trim()===def[2])tierCardHtml(nm.closest('.achievement-card'),st,id)}raw=root.innerHTML}catch(_){}return Object.assign({},result,{achievements:raw,unlocked:st.unlocked.size,total:V.DEF.length})};
+  V.profileExtras=function(name,games){const result=baseProfileExtras(name,games),st=V.achievementState(name,games||[]);let raw=window.V1013&&V1013.achievementsHtml?V1013.achievementsHtml(name,games||[]):result.achievements||'';try{const root=document.createElement('div');root.innerHTML=raw;for(const id of ['winstreak','containercrown']){const def=V.DEF.find(d=>d[0]===id);if(!def)continue;for(const nm of root.querySelectorAll('.achievement-name'))if(nm.textContent.trim()===def[2])tierCardHtml(nm.closest('.achievement-card'),st,id)}raw=root.innerHTML}catch(_){}return Object.assign({},result,{achievements:raw,unlocked:V.DEF.filter(d=>st.unlocked.has(d[0])).length,total:V.DEF.length})};
   V.achievementsHtml=(name,games)=>V.profileExtras(name,games).achievements;
   window.V1014={version:'10.14',removed:[...removed],additions:additions.map(x=>x[0])};
   window.BeerScaleChangelog=window.BeerScaleChangelog||{};window.BeerScaleChangelog['V10.14']={date:'2026-08-10',title:'Profile & Achievement Refresh',changes:['Player Profile replaces Deviation per sip with Lightning Rate','Accuracy and Results combined into Performance; Achievements moved to their own profile tab','Removed Horsepower, Reduction Specialist and Feather Touch','Winning Streak tiers: Heater 3, Hot Hand 5, Ten Game Streak 10','Container Crown tiers: Shape Shifter 1 each, Triple Crown 10 each, Grand Slam 50 each','Added Devil’s Number, Schnapszahl, Horse Race, Storm Shelter, Shutout, Quick Draw and Dark Horse']};
@@ -13824,7 +13824,7 @@ window.BeerScaleChangelog["V10.8.9"]={
   // Generic tier-aware profile cards layered on the current V10.13/V10.14 renderer.
   const baseExtras=V.profileExtras.bind(V);
   V.profileExtras=function(name,games){const r=baseExtras(name,games),st=V.achievementState(name,games||[]);let html=r.achievements||'';try{const root=document.createElement('div');root.innerHTML=html;for(const d of V.DEF){const tier=st.tiers&&st.tiers[d[0]],p=st.progress&&st.progress[d[0]];if(!tier&&!p)continue;for(const n of root.querySelectorAll('.achievement-name')){if(n.textContent.trim()!==d[2])continue;const card=n.closest('.achievement-card');if(!card)continue;card.classList.add('tiered-achievement');const meta=card.querySelector('.achievement-meta'),bar=card.querySelector('.achievement-progress>i'),ico=card.querySelector('.achievement-emoji');if(tier){n.textContent=`${d[2]} · ${tier.level} — ${tier.name}`;if(ico)ico.textContent=tier.medal;if(meta)meta.textContent=`${tier.medal} ${tier.level} · ${tier.name}${tier.level==='Gold'?' · maximum tier':''}`;}if(bar&&p)bar.style.width=Math.min(100,100*p[0]/p[1])+'%';}}
-      html=root.innerHTML;}catch(_){}return Object.assign({},r,{achievements:html,unlocked:st.unlocked.size,total:V.DEF.length})};
+      html=root.innerHTML;}catch(_){}return Object.assign({},r,{achievements:html,unlocked:V.DEF.filter(d=>st.unlocked.has(d[0])).length,total:V.DEF.length})};
   V.achievementsHtml=(name,games)=>V.profileExtras(name,games).achievements;
 
   // Keep global honours renderer using the updated definitions and categories.
@@ -14539,7 +14539,7 @@ window.BeerScaleChangelog["V10.8.9"]={
   V.achievementState=function(name,games){
     const gs=ordered(games),st=priorAchievementState(name,gs),ids=sessionIds();
     const by={};for(const g of gs){const d=sessionDate(g);if(d)(by[d]=by[d]||[]).push(g)}
-    const dates=Object.keys(by).sort(),globalDates=[...new Set(ordered(V.allGames?V.allGames():gs).map(sessionDate).filter(Boolean))].sort(),latest=globalDates.at(-1)||dates.at(-1)||'';
+    const dates=Object.keys(by).sort(),newest=ordered(V.allGames?V.allGames():gs).at(-1)||gs.at(-1),latest=newest?sessionDate(newest):'';/* by play order: session ids are random, so sorting them says nothing about time */
     const eligibleDates=new Set(dates.filter(d=>by[d].length>=5&&(d!==latest||!!sessionMeta(d).endedAt)));
     const eligible=gs.filter(g=>eligibleDates.has(sessionDate(g)));
     let eligibleState=null;
@@ -14714,7 +14714,7 @@ BeerScaleChangelog['V12.6']={date:'2026-08-13',title:'Milestone Report Expansion
       closer:[[5,'Closer'],[10,'Closer'],[25,'Closer']],
       onegram:[[5,'One Gram Club'],[10,'One Gram Club'],[25,'One Gram Club']],
       podiumregular:[[5,'Podium Regular'],[10,'Podium Regular'],[25,'Podium Regular']],
-      sessionmvp3:[[3,'MVP'],[10,'MVP'],[25,'King of the Night']],
+      sessionmvp3:[[3,'MVP'],[10,'MVP'],[25,'MVP']],
       flush:[[1,'Flush'],[10,'Flush'],[50,'Flush']],
       royalflush:[[1,'Royal Flush'],[5,'Royal Flush'],[10,'Royal Flush']],
       skillissue:[[10,'Skill Issue'],[15,'Skill Issue'],[20,'Skill Issue']],
@@ -15249,6 +15249,8 @@ BeerScaleChangelog["Scaling-Step2"]={
 
     let puppetGames=0,mercifulGames=0,sabFiascos=0,immobile=0,notHorse=0,mirror=0,rollerLevel=0,groupLevel=0;
     let photo=false,mercy=false,sixseven=false,postcredits=false,tiebreaksSurvived=0;
+    // A tiebreaker decides who finishes last, so surviving means taking part and not losing the game.
+    const survivedTiebreak=g=>{const pi=(g.p||[]).indexOf(name),o=pi<0?null:A.gameOutcome(g);return !!o?.decided&&o.loser!==name&&(g.tb||[]).some(t=>Array.isArray(t.idx)&&t.idx.includes(pi));};
     const signed10=(r,i)=>{const t=Array.isArray(r.pt)&&r.pt[i]!=null?r.pt[i]:r.tg,w=Array.isArray(r.w)?r.w[i]:null;return t==null||w==null?0:Math.round((Number(w)-Number(t))*10)||0;};
 
     for(const g of gs){
@@ -15290,8 +15292,7 @@ BeerScaleChangelog["Scaling-Step2"]={
       const myRounds=(g.r||[]).filter((_,ri)=>Array.isArray(g.r[ri].dv)&&g.r[ri].dv[pi]!=null),h=myRounds.reduce((s,r)=>s+(r.h&&r.h[pi]?1:0),0),l=myRounds.reduce((s,r)=>s+(r.lt===pi?1:0)+(Array.isArray(r.mli)?Number(r.mli[pi])||0:0),0),dead=myRounds.filter(r=>Number(r.dv[pi])===0).length;
       if(h>=1&&l>=1)rollerLevel=Math.max(rollerLevel,1);if(dead>=1&&l>=1)rollerLevel=Math.max(rollerLevel,2);if(dead>=2&&l>=2)rollerLevel=Math.max(rollerLevel,3);
 
-      // Tiebreak Titan: a tiebreaker decides who finishes last, so surviving means taking part and not losing the game.
-      if(o?.decided&&!lost&&Array.isArray(g.tb)&&g.tb.some(t=>Array.isArray(t.idx)&&t.idx.includes(pi)))tiebreaksSurvived++;
+      if(survivedTiebreak(g))tiebreaksSurvived++;
 
       // Photo Finish: player must actually be in the decisive tiebreak and survive it,
       // with the entire pre-tiebreak field tied.
@@ -15311,13 +15312,17 @@ BeerScaleChangelog["Scaling-Step2"]={
       }
     }
 
+    // Good Morning: any win in a game that starts from 4:00 to 8:59, however short the session.
+    const mornings=gs.filter(g=>{const h=parseGameHour(g.tm);return h>=4&&h<9&&!!A.gameOutcome(g)?.winners?.includes(name);}).length;
+
     // Two-player session Six-Seven: 13 decisive games, any number of tied games.
     const by={},skm=window.__beerscale_sessionKeysForList?window.__beerscale_sessionKeysForList(gs):null;for(const g of gs){let key='';if(skm){for(const k of [g&&g.id,g&&g.sid]){if(k!=null&&skm.get(String(k))){key=skm.get(String(k));break}}}if(!key)try{key=window.__beerscale_sessionKeyFor?(window.__beerscale_sessionKeyFor(g)||''):(g.ss||g.d||'')}catch(_){key=g.ss||g.d||''}(by[key]=by[key]||[]).push(g)};
     for(const sg of Object.values(by)){
+      // Post-Credits Scene: a tiebreaker decides who finishes last, so surviving one is what counts.
+      if(sg.slice(10).some(survivedTiebreak))postcredits=true;
       const ps=[...new Set(sg.flatMap(g=>g.p||[]))];if(ps.length!==2||!ps.includes(name))continue;let w=0,l=0;
       for(const g of sg){const o=A.gameOutcome(g);if(!o||o.winners?.length!==1)continue;if(o.winners[0]===name)w++;else l++;}
       if(w===6&&l===7)sixseven=true;
-      for(let j=10;j<sg.length;j++){const g=sg[j],pi=(g.p||[]).indexOf(name),o=A.gameOutcome(g);if(pi<0||!o?.decided||!o.winners?.includes(name)||!Array.isArray(g.tb)||!g.tb.length)continue;const last=g.tb[g.tb.length-1];if(Array.isArray(last.idx)&&last.idx.includes(pi)&&Number(last.l)!==pi)postcredits=true;}
     }
 
     setTier(st,'puppet',puppetGames,S?.puppet||[[10,'Puppet Master'],[50,'String Puller'],[100,'Grand Puppeteer']]);
@@ -15334,13 +15339,13 @@ BeerScaleChangelog["Scaling-Step2"]={
     const newYear=[...firstOfYear.values()].filter(g=>A.gameOutcome(g)?.winners?.includes(name)).length;
 
     const b=(id,v)=>v?st.unlocked.add(id):st.unlocked.delete(id);
-    st.progress.tbtitan=[tiebreaksSurvived,5];b('tbtitan',tiebreaksSurvived>=5);b('newyearsresolution',newYear>0);
+    st.progress.tbtitan=[tiebreaksSurvived,5];b('tbtitan',tiebreaksSurvived>=5);b('newyearsresolution',newYear>0);b('goodmorning',mornings>0);
     b('photo',photo);b('mercyrule',mercy);b('sixseven',sixseven);b('postcredits',postcredits);
 
     // Keep occurrence counters coherent for new/redefined achievements.
     st.occurrences=st.occurrences||{};
     for(const id of ['puppet','merciful','sab','immobileknight','notenoughhorsepower','mirrormatch','tbtitan'])st.occurrences[id]=Number(st.progress?.[id]?.[0])||0;
-    st.occurrences.newyearsresolution=newYear;
+    st.occurrences.newyearsresolution=newYear;st.occurrences.goodmorning=mornings;
     return st;
   };
 
@@ -16466,12 +16471,12 @@ const ACHIEVEMENT_TEXT={
   emptythreat:"Have the lightest glass in a round and still not lose it. 🥉 1 · 🥈 25 · 🥇 100 times",
   heavylifter:"Win rounds with a large sip (40g or more). Ties count. 🥉 20 · 🥈 100 · 🥇 250",
   finemotor:"Win rounds with a small sip (under 30g). Ties count. 🥉 20 · 🥈 100 · 🥇 250",
-  sessionsweep:"Win several games in a session without losing one. 🥉 5 · 🥈 8 · 🥇 10",
-  kingnight:"Be Night Champion: most wins of the session, then fewest losses. 🥉 3 · 🥈 10 · 🥇 25 sessions",
+  sessionsweep:"Win several games in a session with 5+ games without losing one. 🥉 5 · 🥈 8 · 🥇 10",
+  kingnight:"Be Night Champion of a session with 5+ games: most wins, then fewest losses. 🥉 3 · 🥈 10 · 🥇 25 sessions",
   surgicalsession:"Keep your average low over a session of 5+ games. Stay below 🥉 3.0g · 🥈 2.5g · 🥇 2.0g",
-  sessionmvp3:"Be the MVP of a session. 🥉 3 · 🥈 10 · 🥇 25 times",
-  podiumregular:"Finish a session in the top three. 🥉 5 · 🥈 10 · 🥇 25 times",
-  mostimproved3:"Be the most improved player of a session, compared with your usual form. Do it three times.",
+  sessionmvp3:"Be the MVP of a session with 5+ games. 🥉 3 · 🥈 10 · 🥇 25 times",
+  podiumregular:"Finish in the top three of a session with 4+ players and 5+ games. 🥉 5 · 🥈 10 · 🥇 25 times",
+  mostimproved3:"Be the most improved player of a session with 5+ games, compared with your usual form. Do it three times.",
   marathon:"Play a very long game. 🥉 15 · 🥈 20 · 🥇 25 rounds",
   chaostheory:"In one game, see a Dead Centre, a Horse, a Lightning, a tie, a fiasco (more than 7.5g off) and a Decisive Tiebreaker.",
   modelcitizen:"After 30+ games, have at least a 75% chance of being the most accurate player, according to our model.",
@@ -16547,7 +16552,7 @@ const ACHIEVEMENT_TEXT={
   alreadydead:"Be last, then lose three rounds in a row.",
   mercyrule:"Finish at least 10 Points ahead of the loser.",
   seasonfinale:"Win the last game of a session with 10+ games.",
-  postcredits:"Win a Decisive Tiebreaker after 10 or more games in the same session.",
+  postcredits:"Survive a Decisive Tiebreaker after 10 or more games in the same session.",
   goodmorning:"Win a game that starts between 4 and 9 am.",
   lastman:"Be the only one to play every game of a session with 10+ games.",
   whoinvited:"Play just one game of a session, the ninth or later, and win it.",

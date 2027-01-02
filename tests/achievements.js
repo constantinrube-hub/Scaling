@@ -34,4 +34,26 @@ module.exports = function achievementTests(check, w) {
   check('New Year\'s Resolution looks at your own first game of the year',
     has([other, game('y', '2027-01-04', '20:00')], 'C') && !has([game('z', '2026-12-30', '20:00')], 'C'));
   check('A game before 9:00 on 1 January belongs to the old year', !has([game('n', '2027-01-01', '02:00')], 'C') && has([game('m', '2027-01-01', '09:00')], 'C'));
+
+  // Good Morning: one short session is enough. 9:00 is too late.
+  const morning = tm => run([game(`e${tm}`, '2026-10-02', tm)], 'C').un.includes('goodmorning');
+  check('Good Morning counts in short sessions too', morning('04:00') && morning('08:59') && !morning('03:59') && !morning('09:00'));
+
+  // Post-Credits Scene: the tiebreaker has to be in game 11 or later of the session.
+  const night = k => Array.from({ length: 11 }, (_, j) => game(`n${k}-${10 + j}`, '2026-10-02', `${10 + j}:00`, j === k ? { tb: tied[0].tb } : {}));
+  const credits = (k, n) => run(night(k), n).un.includes('postcredits');
+  check('Post-Credits Scene needs a survived tiebreaker after 10 games', credits(10, 'A') && !credits(10, 'B') && !credits(10, 'C') && !credits(9, 'A'));
+
+  // Podium Regular: with three players everybody would be on it.
+  const sessions = players => Array.from({ length: 6 }, (_, d) => Array.from({ length: 5 }, (_, j) => {
+    const g = game(`p${players}-${d}-${j}`, `2026-10-0${d + 1}`, `${15 + j}:00`);
+    if (players === 4) { g.p.push('D'); g.sw.push(600); g.r.forEach(r => { r.w.push(r.tg + 2); r.dv.push(2); r.h.push(false); }); g.f.dv.push(1); g.f.fe.push(300); g.f.fw.push(301); }
+    return g;
+  })).flat();
+  const podium = k => run(sessions(k), 'C').pr.podiumregular[0];
+  check('Podium Regular needs four players in the session', podium(3) === 0 && podium(4) === 5, `${podium(3)}, ${podium(4)}`);
+
+  const totals = names.map(n => { w.__name = n; return JSON.parse(w.eval(`(()=>{const gs=BeerScale.Analytics.canonicalizeNames(DB,canonicalNameMap()),s=V105.achievementState(__name,gs),d=document.createElement('div');
+    const e=V105.profileExtras(__name,gs);d.innerHTML=e.achievements;return JSON.stringify([e.unlocked,V105.DEF.filter(x=>s.unlocked.has(x[0])).length,s.unlocked.size])})()`)); });
+  check('The profile total leaves out removed achievements', totals.every(([shown, real]) => shown === real) && totals.some(([, real, raw]) => raw > real));
 };
