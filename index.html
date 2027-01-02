@@ -8164,7 +8164,7 @@ function resultExplanation(slimOrGame,opts){
   const l=st.find(x=>x.name===loser),others=st.filter(x=>x.name!==loser),minOther=others.length?Math.max(...others.map(x=>x.effPts)):null;
   let reason='';const tb=slim.tb&&slim.tb.length?A.tiebreakStatus(slim,A.gameStandings(slim)):null;
   if(tb&&tb.applies&&tb.loser===loser)reason=`${escHtml(loser)} was level on Points and remaining 🐎/⚡ with the other bottom player(s), then lost the Decisive Tiebreaker.`;
-  else if(l&&others.length&&others.every(x=>l.effPts>x.effPts))reason=`${escHtml(loser)} finished alone in last place on ${l.effPts} effective point${l.effPts===1?'':'s'}.`;
+  else if(l&&others.length&&others.every(x=>l.effPts>x.effPts))reason=`${escHtml(loser)} finished alone in last place on ${l.effPts} Point${l.effPts===1?'':'s'}.`;
   else if(l){const peers=others.filter(x=>BeerScale.Rules.fullyLevel(l,x)).map(x=>x.name);reason=peers.length?`${escHtml(loser)} remained level with ${escHtml(peers.join(' & '))}; the stored deciding factor separated the result.`:`${escHtml(loser)} is the recorded loser after Points and remaining 🐎/⚡ were applied.`;}
   else reason=`${escHtml(loser)} is the recorded loser.`;
   const mode=slim._officialOutcome?'Recorded result':'Result';
