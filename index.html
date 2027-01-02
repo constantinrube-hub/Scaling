@@ -3284,9 +3284,9 @@ function renamePlayer(playerId,newName){
 /* Merge demographic profile state together with the stable player identity.
    Non-empty fields survive; when both identities contain conflicting non-empty
    values, the more recently edited profile wins field-by-field. */
+const present=v=>v!=null&&v!=='';
 function mergePlayerProfileValues(srcRaw,dstRaw,stamp){
   const src=normalizePlayerProfile(srcRaw),dst=normalizePlayerProfile(dstRaw),st=Date.parse(src.updatedAt||0)||0,dt=Date.parse(dst.updatedAt||0)||0,srcNewer=st>dt;
-  const present=v=>v!=null&&v!=='';
   const pick=(dv,sv)=>{if(!present(dv))return sv;if(!present(sv))return dv;return srcNewer?sv:dv;};
   return normalizePlayerProfile({age:pick(dst.age,src.age),sex:pick(dst.sex,src.sex),height:pick(dst.height,src.height),weight:pick(dst.weight,src.weight),nationality:pick(dst.nationality,src.nationality),updatedAt:stamp||nowIso()});
 }
@@ -7758,7 +7758,8 @@ const A = (function(){
      caching collapses the dominant O(games^2 * players) rating cost. */
   const _glickoCache = BeerScaleMemo.makeCache(160);
   function glickoRatings(slimGames){
-    const key = BeerScaleMemo.gamesKey(slimGames);
+    // Names are part of the key: a merge or rename changes the ratings before the revision moves.
+    const key = BeerScaleMemo.gamesKey(slimGames)+'#'+slimGames.map(g=>(g&&g.p||[]).join('~')).join(';');
     const hit = _glickoCache.get(key);
     if(hit!==undefined) return hit;
     return _glickoCache.set(key, glickoRatingsRaw(slimGames));
