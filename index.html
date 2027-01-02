@@ -14799,8 +14799,10 @@ BeerScaleChangelog['V12.6']={date:'2026-08-13',title:'Milestone Report Expansion
       // Phoenix only becomes eligible after the 10th personal career game.
       const personal=gs.slice(0,gi+1).filter(x=>(x.p||[]).includes(name));if(personal.length>=10&&personal.length>=2){const av=personal.map(x=>{const i=(x.p||[]).indexOf(name),v=(x.r||[]).map(r=>Array.isArray(r.dv)&&r.dv[i]!=null?Math.abs(Number(r.dv[i])):NaN).filter(Number.isFinite);return mean(v)}).filter(Number.isFinite);if(av.length>=10){const prev=av.at(-2),cur=av.at(-1),sorted=[...av].sort((a,b)=>a-b),lo=sorted[Math.max(0,Math.ceil(sorted.length*.1)-1)],hi=sorted[Math.min(sorted.length-1,Math.floor(sorted.length*.9))];if(prev>=hi&&cur<=lo)phoenix=true}}
     }
-    // Slump Buster is session-local.
-    const by={};for(const g of gs){const d=g.d||'';(by[d]=by[d]||[]).push(g)}for(const sg of Object.values(by)){let drought=0;for(const g of sg){if(!(g.p||[]).includes(name))continue;const o=outcome(g),w=!!(o&&o.winners&&o.winners.includes(name));if(w){if(drought>=5)slump=true;drought=0}else drought++}}
+    // Slump Buster is session-local, so a session that runs past midnight stays in one piece.
+    const by={};for(const g of gs){const d=g.d||'';(by[d]=by[d]||[]).push(g)}
+    const keyOf=window.__beerscale_sessionKeysForList?window.__beerscale_sessionKeysForList(gs):new Map(),evenings={};for(const g of gs){const k=keyOf.get(String(g.id))||keyOf.get(String(g.sid))||g.d||'';(evenings[k]=evenings[k]||[]).push(g)}
+    for(const sg of Object.values(evenings)){let drought=0;for(const g of sg){if(!(g.p||[]).includes(name))continue;const o=outcome(g),w=!!(o&&o.winners&&o.winners.includes(name));if(w){if(drought>=5)slump=true;drought=0}else drought++}}
     // Everyone's Problem uses globally qualified 10+ game opponents.
     const qualified=Object.keys(gameCounts).filter(n=>n!==name&&gameCounts[n]>=10);everyone=qualified.length>=5&&qualified.every(n=>(beat[n]||0)>=1);
     // Six-Seven: session with exactly two players and 13 resolved games, player loses 6 to 7.

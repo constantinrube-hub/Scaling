@@ -75,4 +75,12 @@ module.exports = function achievementTests(check, w) {
     return [Object.assign(duel('x', 3 * k, 'B')), solo, duel('x', 3 * k + 2, 'A')].map((g, j) => ({ ...g, id: `x${10 + 3 * k + j}`, sid: `x${10 + 3 * k + j}` }));
   });
   check('Revenge Tour waits for the next shared game', run(apart, 'A').un.includes('revenge'));
+
+  // Slump Buster: five games without a win before midnight, the win after it.
+  const late = (id, date, tm) => ['BBBBB', 'A'].flatMap((part, half) => [...part].map((winner, k) => {
+    const g = duel(id, half * 5 + k, winner);
+    return half ? { ...g, d: date, tm } : { ...g, tm: `${19 + k}:00` };
+  }));
+  check('Slump Buster follows the session past midnight, not the calendar day',
+    run(late('l', '2026-10-03', '00:30'), 'A').un.includes('slumpbuster') && !run(late('k', '2026-10-03', '20:00'), 'A').un.includes('slumpbuster'));
 };
