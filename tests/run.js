@@ -4,7 +4,7 @@
 const fs = require('fs'), os = require('os'), path = require('path');
 const { execFileSync } = require('child_process');
 const { boot, html, sleep } = require('./app');
-const syncTests = require('./sync'), scaleTests = require('./scale'), yearTests = require('./years');
+const syncTests = require('./sync'), scaleTests = require('./scale'), yearTests = require('./years'), achievementTests = require('./achievements');
 
 const games = JSON.parse(fs.readFileSync(path.join(__dirname, 'fixtures/games.json'), 'utf8'));
 const expectedFile = path.join(__dirname, 'fixtures/expected.json');
@@ -49,6 +49,8 @@ function syntax() {
   const expected = JSON.parse(fs.readFileSync(expectedFile, 'utf8'));
   const diff = Object.keys({ ...expected, ...results }).filter(k => JSON.stringify(expected[k]) !== JSON.stringify(results[k]));
   check('Winners, losers and points are unchanged', !diff.length, diff.join(', '));
+
+  achievementTests(check, w);
 
   for (const gate of ['finalQaCore', 'finalReadyToShip', 'scalingReleaseGate']) {
     let r, detail = '';
