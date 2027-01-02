@@ -83,4 +83,36 @@ module.exports = function achievementTests(check, w) {
   }));
   check('Slump Buster follows the session past midnight, not the calendar day',
     run(late('l', '2026-10-03', '00:30'), 'A').un.includes('slumpbuster') && !run(late('k', '2026-10-03', '20:00'), 'A').un.includes('slumpbuster'));
+
+  // Standings during a game, scored here on their own: Points, Lightnings and Horses from the stored rounds.
+  const standings = (g, n) => {
+    const rows = g.p.map(() => [0, 0, 0]);
+    g.r.slice(0, n).forEach(r => {
+      if (r.l != null) rows[r.l][0]++;
+      if (r.ta && r.ta.length) r.ta.forEach(([i, k]) => { rows[i][0] += k; }); else if (r.rt != null) rows[r.rt][0] += Math.max(1, r.rtn || 1);
+      (r.h || []).forEach((h, i) => { if (h) rows[i][1]++; });
+      if (r.lt != null) rows[r.lt][2]++;
+      (r.mli || []).forEach((m, i) => { rows[i][2] += m || 0; });
+    });
+    const key = rows.map(([p, h, l]) => (p + Math.floor(l / 3) - Math.floor(h / 3)) * 100 - (h % 3) * 10 + (l % 3));
+    return key.map(k => 1 + key.filter(o => o < k).length);
+  };
+  const plain = db.filter(g => { const c = g.cfg || {}; return [c.horseConversion, c.lightningConversion].every(v => v == null || +v === 3) && !c.startPointHandicap && !c.startHorseHandicap
+    && (!(g.ml || []).some(Number) || [...g.r, g.f].some(r => r && (r.mli || []).some(Number))); });
+  w.__plain = JSON.stringify(plain);
+  const appRanks = JSON.parse(w.eval('JSON.stringify(JSON.parse(__plain).map(g=>g.r.map((_,n)=>g.p.map(p=>__beerscale_standingsAfter(g,n+1).find(x=>x.name===p).rank))))'));
+  const offRanks = plain.filter((g, k) => JSON.stringify(appRanks[k]) !== JSON.stringify(g.r.map((_, n) => standings(g, n + 1))));
+  check('Standings during a game follow the rounds', plain.length > 0 && !offRanks.length && appRanks.some(g => g.some(r => Math.max(...r) > 1)), `${offRanks.length} of ${plain.length} games differ`);
+
+  // Escape Artist and Wire to Wire on hand-made games: A never loses a round, B loses two, C one.
+  const clear = (id, losers, final) => { const g = game(id, '2026-10-05', '20:00'); g.r.forEach((r, k) => { r.l = losers[k]; }); g.f = { l: final, dv: [1, 1, 1].map((x, i) => x + (i === final ? 4 : 0)), fe: [300, 300, 300], fw: [1, 1, 1].map((x, i) => 300 + x + (i === final ? 4 : 0)) }; return g; };
+  check('Wire to Wire needs first place after every round', run([clear('wa', [1, 1, 2], 2)], 'A').un.includes('wire') && !run([clear('wb', [0, 1, 1], 2)], 'A').un.includes('wire'));
+  check('Escape Artist needs last place before the Final Round', run([clear('ea', [1, 2, 1], 2)], 'C').un.includes('escape') === false
+    && run([clear('eb', [1, 2, 1], 0)], 'A').un.includes('escape') === false);
+
+  // Containers: the older label and mixed games count.
+  const sip = (id, more) => ({ ...clear(id, [1, 1, 2], 2), ...more });
+  const crown = run([sip('ca', { dt: 'Glass' }), sip('cb', { dk: 'Beer (Can)' }), sip('cc', { dk: 'Bottle' })], 'A');
+  check('Container Crown counts games with the older container label', crown.un.includes('containercrown'));
+  check('Mixed Master counts mixed games', run([sip('cd', { mm: 1, pdt: ['Can', 'Glass', 'Glass'] })], 'A').pr.mixedmaster[0] === 1);
 };

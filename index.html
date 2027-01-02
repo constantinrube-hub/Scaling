@@ -9971,7 +9971,22 @@ const RPT = (function(){
     return canon(g.dk||slimDrinkLabel(g));
   }
   function playerGameRows(name,games){return ordered(games).filter(g=>(g.p||[]).includes(name)).map(g=>{const i=g.p.indexOf(name),ds=(g.r||[]).map(r=>Array.isArray(r.dv)&&r.dv[i]!=null?Number(r.dv[i]):NaN).filter(Number.isFinite).map(Math.abs),signed=(g.r||[]).map(r=>{if(Array.isArray(r.sv)&&Number.isFinite(Number(r.sv[i])))return Number(r.sv[i]);const w=Array.isArray(r.w)&&r.w[i]!=null?Number(r.w[i]):NaN;let t=Array.isArray(r.tgs)?Number(r.tgs[i]):Array.isArray(r.pt)?Number(r.pt[i]):Number.isFinite(Number(r.tg))?Number(r.tg):Number.isFinite(Number(r.t))?Number(r.t):Number(r.target);return Number.isFinite(w)&&Number.isFinite(t)?w-t:NaN;}).filter(Number.isFinite),o=outcome(g),st=o.st.find(x=>x.name===name);return{g,i,o,st,avg:mean(ds),signed:mean(signed),win:o.winners.includes(name),loss:o.loser===name,horses:(g.r||[]).reduce((a,r)=>a+(r.h&&r.h[i]?1:0),0)+(finalHorseEligible(g,i)===true?1:0),lights:(g.r||[]).reduce((a,r)=>a+(r.lt===i?1:0)+(Array.isArray(r.mli)?Number(r.mli[i])||0:0),0)+(g.f&&Array.isArray(g.f.mli)?Number(g.f.mli[i])||0:0),rounds:ds.length,drink:slimDrinkLabel(g),drinkType:canonicalPlayerDrinkType(g,i)}})}
-  function rankAfter(g,n){const rr=(g.r||[]).slice(0,n);return BeerScale.Rules.computeStandings(g.p,rr,null,g.ml||null,g.cfg||g.settings||{});}
+  /* Standings after the first n rounds, before the Final Round. Games are stored in the compact form, so they have to go through compactStandings:
+     computeStandings does not read compact rounds and would report everybody level on 0 Points.
+     Early games know only the total of manual Lightnings, not the round, so those join once all rounds are played. */
+  const standingsCache=new WeakMap();
+  function rankAfter(g,n){
+    const rr=g.r||[],count=Math.max(0,Math.min(n,rr.length));let byRound=standingsCache.get(g);if(!byRound)standingsCache.set(g,byRound=new Map());
+    if(!byRound.has(count)){
+      const played=rr.slice(0,count),dated=[...rr,g.f].some(r=>r&&Array.isArray(r.mli)&&r.mli.some(Number));
+      const ml=(g.p||[]).map((_,i)=>dated?played.reduce((sum,r)=>sum+(Array.isArray(r.mli)&&Number(r.mli[i])||0),0):count===rr.length&&Number((g.ml||[])[i])||0);
+      byRound.set(count,BeerScale.Rules.compactStandings({...g,r:played,f:null,tb:null,ml}));
+    }
+    return byRound.get(count);
+  }
+  /* Last or tied for last, with somebody ahead. */
+  function lastIn(st,name){const row=(st||[]).find(x=>x.name===name),worst=Math.max(...(st||[]).map(x=>Number(x.rank)||0));return !!row&&worst>1&&row.rank===worst;}
+  window.__beerscale_standingsAfter=rankAfter;window.__beerscale_lastIn=lastIn;window.__beerscale_drinkTypeFor=canonicalPlayerDrinkType;
   function rankOf(st,name){const x=st.find(x=>x.name===name);return x&&Number.isFinite(x.rank)?x.rank:null}
   function comebackCollapse(g){const o=outcome(g),final=o.st,res=[];for(const name of g.p||[]){let worst=1,best=(g.p||[]).length;for(let n=2;n<=(g.r||[]).length;n++){const r=rankOf(rankAfter(g,n),name);if(r!=null){worst=Math.max(worst,r);best=Math.min(best,r)}}const fr=rankOf(final,name);if(fr!=null)res.push({name,comeback:worst-fr,collapse:fr-best,worst,best,final:fr,win:o.winners.includes(name),loss:o.loser===name})}return res}
   function longestRun(seq,pred){let cur=0,best=0;for(const x of seq){if(pred(x)){cur++;best=Math.max(best,cur)}else cur=0}return best}
@@ -10194,7 +10209,7 @@ const RPT = (function(){
     // Exact/horse/lightning/tie/large-miss + decisive tiebreak in one game.
     for(const r of rows){const gs=perGameSeq.get(gid(r.g))||[],hasTie=(r.g.r||[]).some(x=>x.l==null&&Array.isArray(x.td)&&x.td.length>1);if(r.o.decided&&gs.some(x=>x.d===0)&&r.horses>0&&r.lights>0&&gs.some(x=>x.d>7.5)&&hasTie)hit('chaostheory',r.g);}
     // Wire-to-wire, basement comeback, five-round Defibrillator, Final escape.
-    for(const r of rows){const g=r.g,idx=pidx(g),nr=(g.r||[]).length;if(nr){let wire=true,soleLastRun=0,maxSoleLastRun=0,basement=false;for(let n=1;n<=nr;n++){const stx=rankAfter(g,n),rx=rankOf(stx,name),maxRank=Math.max(...stx.map(x=>x.rank||1)),atLast=rx===maxRank,sole=atLast&&stx.filter(x=>(x.rank||1)===maxRank).length===1;if(rx!==1)wire=false;if(n>=3&&sole)basement=true;if(sole){soleLastRun++;maxSoleLastRun=Math.max(maxSoleLastRun,soleLastRun)}else soleLastRun=0;}if(wire&&r.win)hit('wire',g);if(basement&&r.o.winners.length===1&&r.win)hit('basement',g);if(maxSoleLastRun>=5&&!r.loss)hit('defib',g);const pre=rankAfter(g,nr),pr=rankOf(pre,name),mx=Math.max(...pre.map(x=>x.rank||1));if(g.f&&pr===mx&&!r.loss)hit('escape',g);if(g.f&&clutchHorseCausal(g,idx,name))hit('clutchhorse',g);}}
+    for(const r of rows){const g=r.g,idx=pidx(g),nr=(g.r||[]).length;if(nr){let wire=true,soleLastRun=0,maxSoleLastRun=0,basement=false;for(let n=1;n<=nr;n++){const stx=rankAfter(g,n),rx=rankOf(stx,name),maxRank=Math.max(...stx.map(x=>x.rank||1)),atLast=lastIn(stx,name),sole=atLast&&stx.filter(x=>(x.rank||1)===maxRank).length===1;if(rx!==1)wire=false;if(n>=3&&sole)basement=true;if(sole){soleLastRun++;maxSoleLastRun=Math.max(maxSoleLastRun,soleLastRun)}else soleLastRun=0;}if(wire&&r.win)hit('wire',g);if(basement&&r.o.winners.length===1&&r.win)hit('basement',g);if(maxSoleLastRun>=5&&!r.loss)hit('defib',g);if(g.f&&lastIn(rankAfter(g,nr),name)&&!r.loss)hit('escape',g);if(g.f&&clutchHorseCausal(g,idx,name))hit('clutchhorse',g);}}
     // Competitive pre-game achievements and personal-best/form sequences.
     let noWin=0,heaterRun=0,heaterBest=0;const resultSeq=rows.map(r=>r.win?'W':r.loss?'L':'N');for(let i=0;i<rows.length;i++){const r=rows[i],g=r.g,priorGames=games.slice(0,games.indexOf(g)),idx=pidx(g);if(r.win){heaterRun++;heaterBest=Math.max(heaterBest,heaterRun);if(noWin>=5)hit('slumpbuster',g);noWin=0}else{heaterRun=0;noWin++;}
       if(r.win&&(g.p||[]).length>=4&&r.o.winners.length===1&&window.V107&&V107.preGameWinProb){const probs=V107.preGameWinProb(g,priorGames);if(Number.isFinite(probs[name])&&probs[name]<=.15)hit('againstodds',g)}
@@ -10218,7 +10233,7 @@ const RPT = (function(){
     const beat={},sharedGames={},rev={};for(let i=0;i<rows.length;i++){const r=rows[i];for(const opp of r.g.p||[]){if(opp===name)continue;sharedGames[opp]=(sharedGames[opp]||0)+1;if(r.win&&!r.o.winners.includes(opp))beat[opp]=(beat[opp]||0)+1;}if(i>0){const a=rows[i-1],b=r,common=(a.g.p||[]).filter(o=>o!==name&&(b.g.p||[]).includes(o));for(const opp of common)if(a.loss&&a.o.winners.includes(opp)&&b.win&&!b.o.winners.includes(opp))rev[opp]=(rev[opp]||0)+1;}}
     if(Math.max(0,...Object.values(beat))>=10)hit('nemesis10');if(Math.max(0,...Object.values(sharedGames))>=50)hit('frenemies');if(Object.values(rev).reduce((a,b)=>a+b,0)>=5)hit('revenge');const qualified=Object.keys(sharedGames).filter(o=>sharedGames[o]>=5);if(qualified.length>=5&&qualified.every(o=>(beat[o]||0)>=1))hit('everyone');let knotN=0;for(const r of rows)for(const c of tieStats(r.g).chains)if(c.length>=2&&c.participants.includes(name))knotN++;progress.knotcollector=[knotN,5];if(knotN>=5)hit('knotcollector');
     // Containers and mixed mode.
-    const drinkGames={Can:0,Bottle:0,Glass:0},drinkWins={Can:0,Bottle:0,Glass:0};let mixedWins=0;for(const r of rows){for(const d of ['Can','Bottle','Glass'])if(String(r.drink).toLowerCase()===d.toLowerCase()){drinkGames[d]++;if(r.win)drinkWins[d]++;}if((r.g.mm===true||String(r.drink).toLowerCase()==='mixed')&&r.win)mixedWins++;}if(Math.max(...Object.values(drinkGames))>=25)hit('monogamist');if(['Can','Bottle','Glass'].every(d=>drinkWins[d]>=1))hit('shapeshifter');progress.triplecrown=[Math.min(...Object.values(drinkWins)),10];if(['Can','Bottle','Glass'].every(d=>drinkWins[d]>=10))hit('triplecrown');progress.mixedmaster=[mixedWins,10];if(mixedWins>=10)hit('mixedmaster');
+    const drinkGames={Can:0,Bottle:0,Glass:0},drinkWins={Can:0,Bottle:0,Glass:0};let mixedWins=0;for(const r of rows){for(const d of ['Can','Bottle','Glass'])if(String(r.drink).toLowerCase()===d.toLowerCase()){drinkGames[d]++;if(r.win)drinkWins[d]++;}if((r.g.mm||String(r.drink).toLowerCase()==='mixed')&&r.win)mixedWins++;}if(Math.max(...Object.values(drinkGames))>=25)hit('monogamist');if(['Can','Bottle','Glass'].every(d=>drinkWins[d]>=1))hit('shapeshifter');progress.triplecrown=[Math.min(...Object.values(drinkWins)),10];if(['Can','Bottle','Glass'].every(d=>drinkWins[d]>=10))hit('triplecrown');progress.mixedmaster=[mixedWins,10];if(mixedWins>=10)hit('mixedmaster');
     // Empty Threat and Photo Negative use actual measured weights / signed misses.
     const signedAt=(g,r,pi)=>{if(Array.isArray(r.sv)&&Number.isFinite(Number(r.sv[pi])))return Number(r.sv[pi]);const w=Array.isArray(r.w)&&r.w[pi]!=null?Number(r.w[pi]):NaN,t=targetFor(g,r,pi);return Number.isFinite(w)&&Number.isFinite(t)?w-t:null};
     for(const r of rows){const idx=pidx(r.g);for(let ri=0;ri<(r.g.r||[]).length;ri++){const rr=r.g.r[ri],w=Array.isArray(rr.w)?rr.w.map(Number):[];if(w.length&&(w.every(Number.isFinite))&&w[idx]===Math.min(...w)){const sx=(perGameSeq.get(gid(r.g))||[]).find(x=>x.ri===ri);if(sx&&!sx.loss)hit('emptythreat',r.g)}const sv=signedAt(r.g,rr,idx);if(!Number.isFinite(sv)||Math.abs(sv)<1e-12)continue;for(let pi=0;pi<(r.g.p||[]).length;pi++){if(pi===idx)continue;const ov=signedAt(r.g,rr,pi);if(Number.isFinite(ov)&&Math.sign(ov)===-Math.sign(sv)&&Math.abs(Math.abs(ov)-Math.abs(sv))<1e-9){hit('photoneg',r.g);break;}}}}
@@ -13317,7 +13332,7 @@ window.BeerScaleChangelog["V10.8.9"]={
   const mean=a=>{const v=(a||[]).filter(Number.isFinite);return v.length?v.reduce((s,x)=>s+x,0)/v.length:null};
   function gameAvg(g,name){const i=(g.p||[]).indexOf(name);if(i<0)return null;const v=(g.r||[]).map(r=>Array.isArray(r.dv)&&r.dv[i]!=null?Math.abs(Number(r.dv[i])):NaN).filter(Number.isFinite);return mean(v)}
   function outcome(g){try{return A.gameOutcome(g)}catch(_){return null}}
-  function drinkType(g,i){try{return A.drinkTypeForPlayer?A.drinkTypeForPlayer(g,i):null}catch(_){return null}}
+  function drinkType(g,i){try{return window.__beerscale_drinkTypeFor(g,i)}catch(_){return null}}
   function addHit(st,id,g){st.unlocked.add(id);if(g&&!st.unlock[id])st.unlock[id]={gid:gid(g),date:g.d||''}}
   V.achievementState=function(name,games){
     const gs=[...(games||[])].sort(A.byPlayOrder),st=baseState(name,gs);
@@ -13429,22 +13444,11 @@ window.BeerScaleChangelog["V10.8.9"]={
   function outcome(g){try{return A.gameOutcome(g)}catch(_){return null}}
   function addHit(st,id,g){st.unlocked.add(id);if(g&&!st.unlock[id])st.unlock[id]={gid:gid(g),date:g.d||''}}
 
-  function roundFull(r){
-    return {target:r.tg,weights:r.w,devs:r.dv,loserIdx:r.l,horses:r.h||[],lightningTo:r.lt,
-      resolvesTie:r.rt,resolvesTieCount:r.rtn!=null?r.rtn:1,tied:r.td||null,
-      manualLightnings:Array.isArray(r.mli)?r.mli:[]};
-  }
   function prefixStandings(g,n){
-    const rounds=(g.r||[]).slice(0,n).map(roundFull);
-    const ml=Array((g.p||[]).length).fill(0);
-    for(const r of (g.r||[]).slice(0,n)){
-      if(Array.isArray(r.mli))r.mli.forEach((v,i)=>ml[i]+=Number(v)||0);
-    }
-    return Rules.computeStandings(g.p||[],rounds,null,ml,g.cfg||{});
+    return window.__beerscale_standingsAfter(g,n);
   }
   function isLast(st,name){
-    const row=(st||[]).find(x=>x.name===name);if(!row||!st.length)return false;
-    return row.rank===Math.max(...st.map(x=>Number(x.rank)||0));
+    return window.__beerscale_lastIn(st,name);
   }
 
   function earnedHorseCounts(g,o){
@@ -14066,8 +14070,8 @@ window.BeerScaleChangelog["V10.8.9"]={
   const outcome=g=>{try{return A.gameOutcome(g)}catch(_){return null}};
   const closest=(r,i)=>{const ds=(r.dv||[]).filter(x=>x!=null).map(x=>Math.abs(Number(x))).filter(Number.isFinite);const d=Array.isArray(r.dv)&&r.dv[i]!=null?Math.abs(Number(r.dv[i])):NaN;return Number.isFinite(d)&&ds.length&&Math.abs(d-Math.min(...ds))<1e-9};
   const groups=gs=>{const m={},keys=window.__beerscale_sessionKeysForList?window.__beerscale_sessionKeysForList(gs):null;for(const g of gs){let d='';if(keys){for(const k of [g&&g.id,g&&g.sid]){if(k!=null&&keys.get(String(k))){d=keys.get(String(k));break}}}if(!d)try{d=window.__beerscale_sessionKeyFor?window.__beerscale_sessionKeyFor(g):((typeof sessionDateFor==='function'?sessionDateFor(g):g.d)||g.d||'')}catch(_){d=g&&g.d||''}(m[d]=m[d]||[]).push(g)}for(const k of Object.keys(m))m[k].sort(A.byPlayOrder);return m};
-  const standingsBefore=(g,n)=>{try{return R.computeStandings(g.p,(g.r||[]).slice(0,n),null,g.ml||null,g.cfg||g.settings||{})}catch(_){return[]}};
-  const isLast=(st,name)=>{if(!st.length)return false;const r=st.find(x=>x.name===name);const max=Math.max(...st.map(x=>Number(x.rank)||0));return !!r&&Number(r.rank)===max};
+  const standingsBefore=(g,n)=>{try{return window.__beerscale_standingsAfter(g,n)}catch(_){return[]}};
+  const isLast=window.__beerscale_lastIn;
   function setTier(st,id,value,spec){st.progress[id]=[Math.min(value,spec[2][0]),spec[2][0]];st.tiers=st.tiers||{};let ix=-1;for(let j=0;j<spec.length;j++)if(value>=spec[j][0])ix=j;if(ix>=0){st.unlocked.add(id);st.tiers[id]={level:['Bronze','Silver','Gold'][ix],name:spec[ix][1],medal:['🥉','🥈','🥇'][ix],value:spec[ix][0]}}else{st.unlocked.delete(id);st.tiers[id]=null}}
   V.achievementState=function(name,games){
     const gs=[...(games||[])].sort(A.byPlayOrder),st=base(name,gs);let horse09=0,cigar=0;
@@ -14075,7 +14079,7 @@ window.BeerScaleChangelog["V10.8.9"]={
       const dev=rr.map(r=>Array.isArray(r.dv)&&r.dv[pi]!=null?Math.abs(Number(r.dv[pi])):NaN),sig=rr.map(r=>signedAt(r,pi));
       for(let j=0;j<rr.length;j++){const r=rr[j],d=dev[j];if(Number.isFinite(d)&&r.h&&r.h[pi]&&eq1(d,.9))horse09++;if(Number.isFinite(d)&&eq1(d,.1)&&!(r.h&&r.h[pi]))cigar++;if(r.l===pi){directRun++;directLossN++;bestDirect=Math.max(bestDirect,directRun)}else directRun=0;if(closest(r,pi))roundWins++;if(Number.isFinite(d)&&d>=20)addHit(st,'controller',g);if(j&&Number.isFinite(dev[j-1])&&Number.isFinite(d)&&d-dev[j-1]>=10)addHit(st,'serverlag',g);if(j&&Number.isFinite(sig[j-1])&&Number.isFinite(sig[j])&&Math.abs(sig[j-1])>=10&&Math.abs(sig[j])>=10&&Math.sign(sig[j-1])===-Math.sign(sig[j]))addHit(st,'overcorrection',g);if(j&&r.l===pi&&rr[j-1]&&rr[j-1].h&&rr[j-1].h[pi])addHit(st,'instantkarma',g);if(j&&Number.isFinite(sig[j-1])&&Number.isFinite(sig[j])&&eq1(sig[j-1],sig[j]))deja++;
         const all=(r.dv||[]).map(x=>x==null?NaN:Math.abs(Number(x))),activeAll=all.filter(Number.isFinite);if(Number.isFinite(d)&&activeAll.length>=2){if(activeAll.every(x=>x<=2))addHit(st,'full2g',g);const sorted=[...all].sort((a,b)=>b-a);if(sorted.length>=2&&pi===all.indexOf(sorted[0])&&sorted[0]-sorted[1]>=10&&all.filter(x=>Math.abs(x-sorted[0])<1e-9).length===1)addHit(st,'skillissue',g);if(d>=10&&all.every((x,k)=>k===pi||x<=3))addHit(st,'wrongneighbourhood',g);const shown=all.map(round1),freq={};shown.forEach(x=>freq[x]=(freq[x]||0)+1);const keys=Object.keys(freq);if(keys.length===1)addHit(st,'schrodinger',g);else if((g.p||[]).length>=3){const common=keys.find(k=>freq[k]===shown.length-1);if(common!=null&&round1(d)!==Number(common))addHit(st,'onlyone',g)}const min=Math.min(...all);const win=Math.abs(d-min)<1e-9;if(win){const noHorse=!(r.h||[]).some(Boolean),noLight=r.lt==null&&!(r.mli||[]).some(x=>Number(x)>0),noTie=r.l!=null;if(all.every(x=>x>=5)){let lvl=5;if(all.every(x=>x>7.5))lvl=7.5;if(all.every(x=>x>=10))lvl=10;st.tierValues=st.tierValues||{};st.tierValues.groupchaos=Math.max(st.tierValues.groupchaos||0,lvl)}if(all.every(x=>x>5)&&noHorse&&noLight&&noTie)addHit(st,'email',g);}}
-        if(r.h&&r.h[pi]&&j>0){const before=standingsBefore(g,j),me=before.find(x=>x.name===name);if(me&&Number(me.rank)===1)leadHorse++;}
+        if(r.h&&r.h[pi]&&j>0){const before=standingsBefore(g,j),me=before.find(x=>x.name===name);if(me&&Number(me.rank)===1&&before.some(x=>Number(x.rank)>1))leadHorse++;}
         const w=Array.isArray(r.w)&&r.w[pi]!=null?Number(r.w[pi]):NaN,ownT=targetAt(r,pi);if(Number.isFinite(w)&&Number.isFinite(ownT)&&Math.abs(w-ownT)>=1){for(let oi=0;oi<(g.p||[]).length;oi++){if(oi===pi)continue;const ot=targetAt(r,oi);if(Number.isFinite(ot)&&Math.abs(ot-ownT)>.0001&&Math.abs(w-ot)<1){addHit(st,'wrongglass',g);break}}}
       }
       if(bestDirect>=5)addHit(st,'punchingbag',g);if(rr.length&&dev.filter(Number.isFinite).length===rr.length&&directLossN===0&&finalD(g,pi)===0)addHit(st,'cleansweep',g);if(rr.length&&wins&&A.announcerIdxForRound(g,rr.length-1)===pi)addHit(st,'lastword',g);if(rr.length&&rr[0].l===pi&&wins)addHit(st,'barfirst',g);if(rr.length>=8&&dev.filter(Number.isFinite).length&&dev.filter(x=>Number.isFinite(x)&&x<=2).length/dev.filter(Number.isFinite).length>=.9)addHit(st,'onepercent',g);if(leadHorse>=3)addHit(st,'richricher',g);if(deja>=2)addHit(st,'dejajeja',g);
@@ -14221,7 +14225,7 @@ window.BeerScaleChangelog["V10.8.9"]={
       }
       tripleMax=Math.max(tripleMax,exacts);if(rr.length>=8){const finite=dev.filter(Number.isFinite);if(finite.length===rr.length){const avg=finite.reduce((a,b)=>a+b,0)/finite.length;bestLaser=Math.min(bestLaser,avg);bestOnePct=Math.max(bestOnePct,100*finite.filter(x=>x<=2).length/finite.length)}}
       if(g.f&&Array.isArray(g.f.dv)&&Number.isFinite(Number(g.f.dv[pi]))){const fd=Math.abs(Number(g.f.dv[pi]));if(r1(fd)===0)iceN++;coldRun=fd<=1?coldRun+1:0;coldBest=Math.max(coldBest,coldRun)}else coldRun=0;
-      if(win){if((g.mm===true||String(g.drink||g.dt||'').toLowerCase()==='mixed'))mixedWins++;for(const opp of g.p||[])if(opp!==name)winsVs[opp]=(winsVs[opp]||0)+1;if(o&&o.st){const me=o.st.find(x=>x.name===name);if(me&&Number.isFinite(Number(me.effPts))){bestWinScore=Math.min(bestWinScore,Number(me.effPts));if((g.p||[]).length>=4&&o.winners.length===1){const others=o.st.filter(x=>x.name!==name).map(x=>Number(x.effPts)).filter(Number.isFinite);if(others.length)maxDom=Math.max(maxDom,Math.min(...others)-Number(me.effPts))}}}maxSurvive=Math.max(maxSurvive,gameLossPts)}
+      if(win){if((g.mm||String(g.drink||g.dt||'').toLowerCase()==='mixed'))mixedWins++;for(const opp of g.p||[])if(opp!==name)winsVs[opp]=(winsVs[opp]||0)+1;if(o&&o.st){const me=o.st.find(x=>x.name===name);if(me&&Number.isFinite(Number(me.effPts))){bestWinScore=Math.min(bestWinScore,Number(me.effPts));if((g.p||[]).length>=4&&o.winners.length===1){const others=o.st.filter(x=>x.name!==name).map(x=>Number(x.effPts)).filter(Number.isFinite);if(others.length)maxDom=Math.max(maxDom,Math.min(...others)-Number(me.effPts))}}}maxSurvive=Math.max(maxSurvive,gameLossPts)}
       const sk=sessionKey(g);(sessions[sk]=sessions[sk]||[]).push(g);
     }
     let maxSweep=0,bestSession=Infinity;for(const sg of Object.values(sessions)){const mine=sg.filter(g=>(g.p||[]).includes(name));if(!mine.length)continue;let w=0,l=0;const av=[];for(const g of mine){const o=outcome(g);if(o&&o.winners&&o.winners.includes(name))w++;if(o&&o.loser===name)l++;const pi=(g.p||[]).indexOf(name),ds=(g.r||[]).map(r=>Array.isArray(r.dv)&&r.dv[pi]!=null?Math.abs(Number(r.dv[pi])):NaN).filter(Number.isFinite);if(ds.length)av.push(ds.reduce((a,b)=>a+b,0)/ds.length)}if(l===0)maxSweep=Math.max(maxSweep,w);if(av.length>=5)bestSession=Math.min(bestSession,av.reduce((a,b)=>a+b,0)/av.length)}
@@ -14778,7 +14782,7 @@ BeerScaleChangelog['V12.6']={date:'2026-08-13',title:'Milestone Report Expansion
       const vals=rr.map(r=>Array.isArray(r.dv)&&r.dv[pi]!=null?Math.abs(Number(r.dv[pi])):NaN).filter(Number.isFinite),bands=[0,0,0,0,0],dec=new Set();for(const d of vals){bands[d<1?0:d<2?1:d<4?2:d<7.5?3:4]=1;dec.add((Math.round(d*10)/10).toFixed(1))}if(bands.every(Boolean))flushN++;if(['0.0','0.1','0.2','0.3','0.4'].every(x=>dec.has(x)))royalN++;
       const signed=rr.map(r=>signedAt(r,pi)).filter(Number.isFinite);const bm=mean(signed);if(Number.isFinite(bm))bestBalance=Math.min(bestBalance,Math.abs(bm));
       // Comeback: sole last after Round 2, then win.
-      if(wins&&rr.length>=3){for(let n=3;n<=rr.length;n++){let s=[];try{s=BeerScale.Rules.computeStandings(g.p,rr.slice(0,n),null,g.ml||null,g.cfg||g.settings||{})}catch(_){}const me=s.find(x=>x.name===name),max=s.length?Math.max(...s.map(x=>Number(x.rank)||0)):0;if(me&&Number(me.rank)===max&&s.filter(x=>Number(x.rank)===max).length===1){comeback=true;break}}}
+      if(wins&&rr.length>=3){for(let n=3;n<=rr.length;n++){let s=[];try{s=window.__beerscale_standingsAfter(g,n)}catch(_){}const me=s.find(x=>x.name===name),max=s.length?Math.max(...s.map(x=>Number(x.rank)||0)):0;if(me&&max>1&&Number(me.rank)===max&&s.filter(x=>Number(x.rank)===max).length===1){comeback=true;break}}}
       // Photo Finish only if this player actually wins the decisive tiebreak and that decides the game.
       if(wins&&o&&o.decided&&o.winners.length===1&&o.winners[0]===name)photo=true;
       // Boomerang: A/B/A/B/A with achievement player B.
