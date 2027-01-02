@@ -115,4 +115,14 @@ module.exports = function achievementTests(check, w) {
   const crown = run([sip('ca', { dt: 'Glass' }), sip('cb', { dk: 'Beer (Can)' }), sip('cc', { dk: 'Bottle' })], 'A');
   check('Container Crown counts games with the older container label', crown.un.includes('containercrown'));
   check('Mixed Master counts mixed games', run([sip('cd', { mm: 1, pdt: ['Can', 'Glass', 'Glass'] })], 'A').pr.mixedmaster[0] === 1);
+
+  // Clutch Horse: A and B go into the Final Round level, one Point each. A's Horse there decides it.
+  const clutch = (id, more = {}) => { const g = game(id, '2026-10-06', '20:00');
+    g.r.forEach((r, k) => { r.l = [0, 1, null][k]; });
+    g.f = { l: null, dv: [0, 3, 1], fe: [300, 300, 300], fw: [300, 303, 301], ...more }; return g; };
+  const lostAnyway = { ...clutch('cz'), r: clutch('cz').r.map((r, k) => ({ ...r, h: [false, k === 0, false] })), tb: [{ l: 0, idx: [0, 1], act: 100, est: [150, 110], obj: 'Key' }] };
+  w.__g = JSON.stringify(lostAnyway);
+  const lostBy = w.eval('BeerScale.Analytics.gameOutcome(JSON.parse(__g)).loser');
+  check('Clutch Horse is not awarded for a game lost in the tiebreaker',
+    run([clutch('cy')], 'A').un.includes('clutchhorse') && lostBy === 'A' && !run([lostAnyway], 'A').un.includes('clutchhorse'), String(lostBy));
 };

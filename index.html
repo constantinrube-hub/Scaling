@@ -9924,6 +9924,8 @@ const RPT = (function(){
     try{
       if(!g||!g.f)return false;
       if(finalHorseEligible(g,idx)!==true)return false;
+      // Saving yourself means starting from last place and not losing after all, tiebreaker included.
+      if(!lastIn(rankAfter(g,(g.r||[]).length),name)||outcome(g).loser===name)return false;
       const actual=BeerScale.Rules.compactStandings(g);
       const actualLoser=isGameLoserByStandings(actual);
       // With the horse, the player must NOT be the sole game loser.
@@ -16477,7 +16479,7 @@ const ACHIEVEMENT_TEXT={
   closer:"Be the closest in the Final Round. Ties count. 🥉 5 · 🥈 10 · 🥇 25 times",
   escape:"Go into the Final Round last or tied for last, and don't lose the game.",
   onegram:"Land within 1g in the Final Round. 🥉 5 · 🥈 10 · 🥇 25 times",
-  clutchhorse:"Go into the Final Round tied for last and save yourself with a Horse.",
+  clutchhorse:"Go into the Final Round last or tied for last and save yourself with a Horse.",
   prof:"Announce targets within the bounds. 🥉 20 · 🥈 100 · 🥇 500",
   sab:"Cause fiascos: others end up more than 7.5g off on targets you announced. 🥉 10 · 🥈 50 · 🥇 100",
   boundary:"Announce the smallest or largest sip the bounds allow. 🥉 10 · 🥈 100 · 🥇 250 times",
