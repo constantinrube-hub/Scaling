@@ -15198,6 +15198,13 @@ BeerScaleChangelog["Scaling-Step2"]={
     if(Array.isArray(f.fe)&&Array.isArray(f.fw)&&Number.isFinite(Number(f.fe[i]))&&Number.isFinite(Number(f.fw[i])))return Math.floor(Number(f.fe[i]))===Math.floor(Number(f.fw[i]));
     return false;
   };
+  // Who wins a game between just these two players: a name, null for a tie, undefined if it cannot be told.
+  const duelCache=new WeakMap();
+  const duelWinner=(g,a,b)=>{
+    let m=duelCache.get(g);
+    if(!m){m=new Map();for(const c of A.headToHeadMatrix([g]).cells||[])if(c.shared){const w=c.ties?null:c.aWins?c.a:c.b;m.set(c.a+'\u0000'+c.b,w);m.set(c.b+'\u0000'+c.a,w);}duelCache.set(g,m);}
+    return m.get(a+'\u0000'+b);
+  };
   const fullPreTbTie=g=>{
     const st=A.gameStandings(g)||[];if(st.length<2)return false;
     const x=st[0];return st.every(s=>Number(s.effPts)===Number(x.effPts)&&Number(s.horseRemainder??(s.horses%3))===Number(x.horseRemainder??(x.horses%3))&&Number(s.lightningRemainder??(s.lightnings%3))===Number(x.lightningRemainder??(x.lightnings%3)));
@@ -15334,12 +15341,29 @@ BeerScaleChangelog["Scaling-Step2"]={
     setTier(st,'roller',rollerLevel,S?.roller);
     setTier(st,'groupchaos',groupLevel,[[1,'Group Project'],[2,'Nobody Saw That'],[3,'I Meant To Do That']]);
 
+    // Nemesis Slayer and Revenge Tour, opponent by opponent. The nemesis is the worst duel record (below 50%) among opponents with 5+ shared games,
+    // as it stood when the winning streak began. Revenge looks at the next game the two play together.
+    const duels={},nemesisSlain=[];let revenges=0;
+    for(const g of gs){
+      if(!(g.p||[]).includes(name))continue;
+      const o=A.gameOutcome(g),record=d=>(d.won+d.tied/2)/d.shared,rivals=Object.values(duels).filter(d=>d.shared>=5&&record(d)<.5),worst=Math.min(...rivals.map(record));
+      const isNemesis=new Set(rivals.filter(d=>record(d)-worst<1e-9));
+      for(const opp of g.p){
+        if(opp===name)continue;
+        const d=duels[opp]=duels[opp]||{shared:0,won:0,tied:0,streak:0,fromNemesis:false,lostTo:false};
+        const beatOpp=!!o?.winners?.includes(name)&&!o.winners.includes(opp);
+        if(beatOpp){if(!d.streak)d.fromNemesis=isNemesis.has(d);if(++d.streak===3&&d.fromNemesis)nemesisSlain.push(g);if(d.lostTo)revenges++;}else d.streak=0;
+        d.lostTo=o?.loser===name&&!!o.winners?.includes(opp);
+        const w=duelWinner(g,name,opp);if(w!==undefined){d.shared++;if(w===name)d.won++;else if(w===null)d.tied++;}
+      }
+    }
+
     // New Year's Resolution: the player's own first game of a year, from 2027 on. Years follow the session date, so a game before 9:00 on 1 January still belongs to the old year.
     const firstOfYear=new Map();for(const g of gs){const y=gameYear(g);if(y>='2027'&&(g.p||[]).includes(name)&&!firstOfYear.has(y))firstOfYear.set(y,g);}
     const newYear=[...firstOfYear.values()].filter(g=>A.gameOutcome(g)?.winners?.includes(name)).length;
 
     const b=(id,v)=>v?st.unlocked.add(id):st.unlocked.delete(id);
-    st.progress.tbtitan=[tiebreaksSurvived,5];b('tbtitan',tiebreaksSurvived>=5);b('newyearsresolution',newYear>0);b('goodmorning',mornings>0);
+    st.progress.tbtitan=[tiebreaksSurvived,5];b('tbtitan',tiebreaksSurvived>=5);b('newyearsresolution',newYear>0);b('goodmorning',mornings>0);b('nem',nemesisSlain.length>0);b('revenge',revenges>=5);
     b('photo',photo);b('mercyrule',mercy);b('sixseven',sixseven);b('postcredits',postcredits);
 
     // Keep occurrence counters coherent for new/redefined achievements.

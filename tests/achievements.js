@@ -56,4 +56,23 @@ module.exports = function achievementTests(check, w) {
   const totals = names.map(n => { w.__name = n; return JSON.parse(w.eval(`(()=>{const gs=BeerScale.Analytics.canonicalizeNames(DB,canonicalNameMap()),s=V105.achievementState(__name,gs),d=document.createElement('div');
     const e=V105.profileExtras(__name,gs);d.innerHTML=e.achievements;return JSON.stringify([e.unlocked,V105.DEF.filter(x=>s.unlocked.has(x[0])).length,s.unlocked.size])})()`)); });
   check('The profile total leaves out removed achievements', totals.every(([shown, real]) => shown === real) && totals.some(([, real, raw]) => raw > real));
+
+  // Nemesis Slayer and Revenge Tour: B wins while A is far off, then A wins.
+  const duel = (id, k, winner) => {
+    const good = [1, 1, 1], bad = [9, 9, 9], a = winner === 'A' ? good : bad, b = winner === 'A' ? bad : good;
+    return { id: `${id}${10 + k}`, sid: `${id}${10 + k}`, d: '2026-10-02', tm: '20:00', n: k + 1, p: ['A', 'B'], mn: 20, mx: 50, sw: [600, 600], ai: 0,
+      r: a.map((x, j) => ({ tg: 570 - 30 * j, w: [570 - 30 * j + x, 570 - 30 * j + b[j]], dv: [x, b[j]], h: [false, false], l: winner === 'A' ? 1 : 0, lt: null, td: null, rt: null })),
+      f: { l: winner === 'A' ? 1 : 0, dv: winner === 'A' ? [1, 5] : [5, 1], fe: [300, 300], fw: winner === 'A' ? [301, 305] : [305, 301] } };
+  };
+  const series = (id, results) => run([...results].map((x, k) => duel(id, k, x)), 'A').un;
+  check('Nemesis Slayer needs 5 shared games before the three wins',
+    series('q', 'BBBBBAAA').includes('nem') && !series('r', 'BBBBAAA').includes('nem') && !series('s', 'BBBBBAABA').includes('nem'));
+  check('Nemesis Slayer stays after a later loss', series('u', 'BBBBBAAAB').includes('nem'));
+  check('Revenge Tour counts five answered losses', series('v', 'BABABABABA').includes('revenge') && !series('w', 'BABABABAA').includes('revenge'));
+  // A game without the opponent in between does not end the chance for revenge.
+  const apart = [0, 1, 2, 3, 4].flatMap(k => {
+    const solo = duel('y', 30 + k, 'B'); solo.p = ['A', 'Z'];
+    return [Object.assign(duel('x', 3 * k, 'B')), solo, duel('x', 3 * k + 2, 'A')].map((g, j) => ({ ...g, id: `x${10 + 3 * k + j}`, sid: `x${10 + 3 * k + j}` }));
+  });
+  check('Revenge Tour waits for the next shared game', run(apart, 'A').un.includes('revenge'));
 };
