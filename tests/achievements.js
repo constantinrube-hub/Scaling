@@ -125,4 +125,26 @@ module.exports = function achievementTests(check, w) {
   const lostBy = w.eval('BeerScale.Analytics.gameOutcome(JSON.parse(__g)).loser');
   check('Clutch Horse is not awarded for a game lost in the tiebreaker',
     run([clutch('cy')], 'A').un.includes('clutchhorse') && lostBy === 'A' && !run([lostAnyway], 'A').un.includes('clutchhorse'), String(lostBy));
+
+  // Medals have to follow the numbers in the description.
+  const defs = JSON.parse(w.eval('JSON.stringify(V105.DEF)')), num = t => Number(t.replace('−', '-'));
+  const mismatch = [];
+  for (const n of names) {
+    w.__name = n;
+    const s = JSON.parse(w.eval('JSON.stringify((({progress,tiers})=>({progress,tiers}))(V105.achievementState(__name,BeerScale.Analytics.canonicalizeNames(DB,canonicalNameMap()))))'));
+    for (const [id, , title, text] of defs) {
+      const steps = ['🥉', '🥈', '🥇'].map(m => (text.match(new RegExp(`${m} (?:over )?([−-]?[0-9.]+)`, 'u')) || [])[1]);
+      const value = s.progress[id] && s.progress[id][0];
+      // These two store the medal reached, not the measured value.
+      if (['untouch', 'groupchaos'].includes(id) || steps.some(x => x == null) || value == null) continue;
+      const [a, , c] = steps.map(num), down = a > c, got = steps.map(num).filter(x => (down ? value <= x : value >= x)).length;
+      const level = ['Bronze', 'Silver', 'Gold'].indexOf((s.tiers[id] || {}).level) + 1;
+      if (level !== got) mismatch.push(`${title}: ${value} gives ${level}, text says ${got}`);
+    }
+  }
+  check('Medals match the numbers in the description', !mismatch.length, [...new Set(mismatch)].slice(0, 12).join('\n      '));
+
+  // Student: the third target leaves the bounds of 20 to 50g.
+  const calls = Array.from({ length: 10 }, (_, k) => { const g = clear(`st${k}`, [0, 0, 1], 1); g.r.forEach((r, j) => { r.an = 0; r.tg = [570, 540, 480][j]; r.w = r.dv.map(x => r.tg + x); }); return g; });
+  check('Student leaves out targets outside the bounds', run(calls, 'A').pr.prof[0] === 20, String(run(calls, 'A').pr.prof[0]));
 };

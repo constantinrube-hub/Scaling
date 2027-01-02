@@ -13796,7 +13796,7 @@ window.BeerScaleChangelog["V10.8.9"]={
     setTier(st,'prof',inBoundsN,T([20,'Student'],[100,'Teacher'],[500,'Professor']));
     setTier(st,'boundary',boundaryN,T([10,'Boundary Pusher'],[100,'Boundary Master'],[250,'Boundary Legend']));
     setTier(st,'goldilocks',goldN,T([10,'Goldilocks'],[100,'Just Right'],[250,'Perfect Temperature']));
-    setTier(st,'poison',poisonN,T([5,'Poisoned Chalice'],[10,'Toxic Cup'],[25,'Hemlock']));
+    setTier(st,'poison',poisonN,T([5,'Poisoned Chalice'],[25,'Toxic Cup'],[50,'Hemlock']));
     /* Puppet Master is computed once, opponent-adjusted and game-based, in the
        Scaling Step-3 layer (as-of baselines). The earlier round-count version is
        superseded; setting it here only to overwrite it later wastes work and
@@ -14450,7 +14450,7 @@ window.BeerScaleChangelog["V10.8.9"]={
         // Announcing is independent from pouring. A benched announcer still made the call.
         if(announcedBy(g,ri,pi)){
           const b=legalBoundedCall(g,ri,pi);
-          if(b){inBounds++;if(inBounds===20)profGame=g;if(Math.abs(b.red-b.lo)<1e-9||Math.abs(b.red-b.hi)<1e-9){boundary++;if(boundary===10)boundaryGame=g;}if(b.red>=b.lo+(b.hi-b.lo)*.25&&b.red<=b.lo+(b.hi-b.lo)*.75){gold++;if(gold===10)goldGame=g;}}
+          if(b){if(b.red>=b.lo-1e-9&&b.red<=b.hi+1e-9){inBounds++;if(inBounds===20)profGame=g;}if(Math.abs(b.red-b.lo)<1e-9||Math.abs(b.red-b.hi)<1e-9){boundary++;if(boundary===10)boundaryGame=g;}if(b.red>=b.lo+(b.hi-b.lo)*.25&&b.red<=b.lo+(b.hi-b.lo)*.75){gold++;if(gold===10)goldGame=g;}}
           if(Number.isInteger(r.l)&&r.l!==pi){puppet++;if(puppet===10)puppetGame=g;}
         }
       }
