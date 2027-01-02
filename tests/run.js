@@ -69,6 +69,47 @@ function syntax() {
         rows.length > 0 && rows.every(r => r.querySelector('.player-link') && !r.querySelector('details') && !/others tied/.test(r.textContent)));
     }
   }
+  const tabs = [...w.document.querySelectorAll('.nav-tab')].map(b => b.dataset.tab);
+  check('Honours and Database come before the other tabs, Modes is last', tabs.join() === 'play,report,honours,db,import,settings,modes', tabs.join());
+
+  w.document.querySelector('.nav-tab[data-tab="report"]').click();
+  for (const scope of ['all', 'session', 'lastgame']) {
+    w.document.querySelector(`#report-root [data-scope="${scope}"]`).click();
+    await sleep(2500);
+    const first = w.document.querySelector('#report-root > section');
+    check(`Report "${scope}" starts with the highlights`, first.dataset.section === 'highlights' && first.querySelectorAll('.insight-item').length >= 3);
+  }
+  const extra = w.eval(`BeerScale.Insights.milestoneFacts([{kind:'achievement',who:'A',title:'X',value:'Silver tier reached · 5'},{kind:'global-record',who:'A',title:'🥇 Best game',value:'1.00g'},{kind:'global-record',tied:true,who:'B',title:'Y',value:'0.0g'}]).map(f=>f.headline)`);
+  check('New records outrank tiers, tied records are left out', JSON.stringify(extra) === JSON.stringify(['A: Best game', 'A: X']), JSON.stringify(extra));
+  const merged = w.eval(`(()=>{const games=DB.slice(0,2).map(g=>({...g})),name=games[0].p[0];games[1].p=games[0].p;
+    const b=BeerScale.Insights.build(games,{scopeKind:'session',baselineGames:[],analysis:{},phase4:{}});return b.primary.length;})()`);
+  check('Session highlights build without earlier games', merged >= 1, String(merged));
+  const tierText = w.eval(`BeerScale.Insights.milestoneFacts([{kind:'achievement',who:'A',title:'T',value:'Gold tier reached · 1.8',info:'Stay sharp all night. Stay below 🥉 3g · 🥈 2g'}])[0].detail`);
+  check('A tier highlight explains the achievement in full sentences', tierText === 'Gold tier. Stay sharp all night.', tierText);
+  w.document.querySelector('#report-root [data-scope="all"]').click();
+  await sleep(2500);
+  const order = [...w.document.querySelectorAll('#report-root > section, #report-root > .rpt-group')].filter(x => x.style.display !== 'none').map(x => x.dataset.section || x.dataset.group);
+  check('Report shows highlights, standings, then five folded groups', order.join() === 'highlights,standings,form,accuracy,points,drinks,numbers' && !w.document.querySelector('.rpt-group[open]'), order.join());
+  const counts = w.eval(`JSON.stringify((()=>{const c={};for(const g of BeerScale.Analytics.canonicalizeNames(DB.slice(),canonicalNameMap()))for(const n of g.p)c[n]=(c[n]||0)+1;return c;})())`);
+  const played = JSON.parse(counts), ranked = [...w.document.querySelectorAll('#rank .rank-row')].map(r => played[r.dataset.player] >= 5);
+  check('Players under 5 games come after everyone else', ranked.lastIndexOf(true) < (ranked.indexOf(false) < 0 ? Infinity : ranked.indexOf(false)), ranked.join());
+  for (const g of w.document.querySelectorAll('.rpt-group')) { g.open = true; g.dispatchEvent(new w.Event('toggle')); }
+  for (const h of w.document.querySelectorAll('.rpt-group section.collapsed > .sec-head')) h.click();
+  await sleep(12000);
+  const unfinished = [...w.document.querySelectorAll('.rpt-group > section')].filter(x => x.style.display !== 'none' && (!x.dataset.v11Rendered || [...x.querySelectorAll('.v107-note')].some(n => n.textContent === 'Calculating…') || [...x.querySelectorAll('[data-v106-family-host]')].some(h => !h.textContent.trim())));
+  check('Every part of every group fills in when opened', !unfinished.length, unfinished.map(x => x.id || x.dataset.adv || x.dataset.section).join());
+  for (const g of w.document.querySelectorAll('.rpt-group')) { g.open = false; g.dispatchEvent(new w.Event('toggle')); }
+  await sleep(1000);
+
+  const regular = w.eval(`(()=>{const c={};for(const g of BeerScale.Analytics.canonicalizeNames(DB.slice(),canonicalNameMap()))for(const n of g.p)c[n]=(c[n]||0)+1;return JSON.stringify(Object.entries(c).sort((a,b)=>b[1]-a[1])[0]);})()`);
+  const [regularName, regularGames] = JSON.parse(regular);
+  w.BeerScale.Views.Drawer.open(regularName);
+  w.document.querySelector('[data-profile-tab="performance"]').click();
+  await sleep(1500);
+  const points = () => (w.document.querySelector('.ga-card svg path').getAttribute('d').match(/[ML]/g) || []).length;
+  check('The profile draws one point per game', points() === Math.min(50, regularGames), `${points()} points for ${regularGames} games`);
+  w.document.querySelector('#drawerClose').click();
+
   await yearTests(check, w, games);
   const doc = w.document;
   check('No stray text between the page elements', ![...doc.body.childNodes].some(n => n.nodeType === 3 && n.data.trim()));
