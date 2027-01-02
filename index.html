@@ -770,8 +770,8 @@ button,input,textarea,select{touch-action:manipulation}
 .insight-top h2{margin:0;font-size:22px;line-height:1.12;color:var(--c-ink)}
 .insight-top p{margin:6px 0 0;font:12.5px/1.4 system-ui,sans-serif;color:var(--c-muted)}
 .insight-sample{flex:none;border:1px solid var(--c-line);border-radius:999px;padding:6px 10px;font:700 10.5px/1 system-ui,sans-serif;color:var(--c-muted);background:rgba(255,255,255,.65)}
-.insight-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:1px;background:var(--c-line)}
-.insight-item{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:start;min-height:154px;padding:18px;background:#FFFDF7;cursor:default}
+.insight-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:1px;background:var(--c-line)}
+.insight-item{display:grid;grid-template-columns:auto 1fr;gap:12px;align-items:start;padding:18px;background:#FFFDF7;cursor:default}
 .insight-item[data-insight-player]{cursor:pointer}
 .insight-item[data-insight-player]:hover{background:#FBF4DF}
 .insight-icon{font-size:23px;line-height:1}
@@ -789,6 +789,25 @@ button,input,textarea,select{touch-action:manipulation}
 .insight-item.secondary{min-height:112px;padding:14px 18px}
 .insight-item.secondary .insight-headline{font-size:14px}
 .insight-item.secondary .insight-detail{font-size:12px}
+.insight-grid>.insight-item:first-child{grid-column:1/-1;background:linear-gradient(90deg,#FBEFD2,#FFFDF7)}
+.insight-grid>.insight-item:first-child .insight-headline{font-size:23px;line-height:1.15}
+.insight-grid>.insight-item:first-child .insight-icon{font-size:32px}
+.insight-grid>.insight-item:last-child:nth-child(even){grid-column:1/-1}
+/* Play, Pour Report, Honours and Database fit next to each other on a phone. */
+@media(max-width:430px){.nav-tabs{gap:1px}.nav-tab{padding:9px 7px;font-size:12px}.nav-badge{display:none}}
+.rpt-filter-wrap{margin-top:14px}
+.rpt-filter-wrap>summary{cursor:pointer;width:max-content;padding:9px 2px;font:700 13px/1.2 system-ui,sans-serif;color:var(--c-stout2)}
+.cream-scope .rank-row[hidden]{display:none}
+.rank-more{display:block;width:100%;padding:14px;border:0;border-top:1px solid var(--c-line);background:#FFFDF7;color:var(--c-ink);font:700 13px/1.2 system-ui,sans-serif;cursor:pointer}
+.ga-card svg{display:block;width:100%;height:auto;touch-action:pan-y}
+.ga-card .ga-ranges{display:flex;gap:6px;margin:10px 0 4px}
+.ga-ranges button{min-height:36px;padding:0 13px;border:1.5px solid var(--c-ink);border-radius:999px;background:#FFFDF7;color:var(--c-ink);font:700 12px/1 system-ui,sans-serif;cursor:pointer}
+.ga-ranges button.on{background:var(--c-ink);color:var(--c-foam)}
+.ga-read{display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:40px;font:13px/1.35 system-ui,sans-serif;color:var(--c-stout2)}
+.ga-read button{flex:none;min-height:36px;padding:0 12px;border:1px solid var(--c-line);border-radius:999px;background:transparent;color:var(--c-ink);font:700 12px/1 system-ui,sans-serif;cursor:pointer}
+.ga-key{display:flex;flex-wrap:wrap;gap:6px 16px;margin-top:6px;font:12px/1.3 system-ui,sans-serif;color:var(--c-stout2)}
+.ga-key i{display:inline-block;width:18px;height:0;margin-right:6px;vertical-align:middle;border-top:2px solid #C8821B}
+.ga-key i.trend{border-top:3px solid #3A2A1A}.ga-key i.avg{border-top:1.5px dashed #7A6A52}
 .insight-actions{display:flex;align-items:center;gap:10px;padding:12px 20px;border-top:1px solid var(--c-line);background:#FFFDF7}
 .insight-copy-btn{font:700 12px/1 system-ui,sans-serif;border:1.5px solid var(--c-ink);border-radius:999px;background:var(--c-ink);color:var(--c-foam);padding:8px 13px;cursor:pointer}
 .insight-copy-btn:hover{background:var(--c-amber-deep);border-color:var(--c-amber-deep)}
@@ -6303,7 +6322,7 @@ const BASE={render,bind,renderSetup,renderPlay,gameSettingsHtml,setupSettings,ne
     qa('[data-mode-analytics]',root).forEach(b=>b.onclick=()=>{V.analyticsMode=b.dataset.modeAnalytics;V.renderModes()});const ex=$('v12ModeExport');if(ex)ex.onclick=()=>{const payload={version:'V12.5.4',exportedAt:new Date().toISOString(),practice:V.data.practice,team:V.data.team,knockout:V.data.knockout},blob=new Blob([JSON.stringify(payload,null,2)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='beerscale-mode-backup_'+new Date().toISOString().slice(0,10)+'.json';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)};const im=$('v12ModeImport');if(im)im.onclick=()=>{const inp=document.createElement('input');inp.type='file';inp.accept='.json,application/json';inp.onchange=()=>{const f=inp.files&&inp.files[0];if(!f)return;const rd=new FileReader();rd.onload=()=>{try{const x=JSON.parse(rd.result);for(const k of ['practice','team','knockout'])if(Array.isArray(x[k])){const by=new Map(V.data[k].map(r=>[String(r.id),r]));x[k].forEach(r=>by.set(String(r.id||('import-'+Math.random())),r));const next=[...by.values()];if(write(k,next))V.data[k]=next}toast('Mode backup imported.');V.renderModes()}catch(e){toast('Invalid mode backup.')}};rd.readAsText(f)};inp.click()};
   };
 
-  function injectModesNav(){if($('panel-modes'))return;const tabs=q('.nav-tabs');const honours=q('[data-tab="honours"]');const b=document.createElement('button');b.className='nav-tab';b.dataset.tab='modes';b.innerHTML='🧪 <span>Modes</span>';tabs.insertBefore(b,honours);const p=document.createElement('div');p.className='panel';p.id='panel-modes';p.innerHTML='<div class="cream-scope" id="modes-root"></div>';const db=$('panel-db');db.parentNode.insertBefore(p,db);THEME_BY_TAB.modes='theme-cream';b.onclick=()=>setTab('modes');}
+  function injectModesNav(){if($('panel-modes'))return;const tabs=q('.nav-tabs');const b=document.createElement('button');b.className='nav-tab';b.dataset.tab='modes';b.innerHTML='🧪 <span>Modes</span>';tabs.appendChild(b);const p=document.createElement('div');p.className='panel';p.id='panel-modes';p.innerHTML='<div class="cream-scope" id="modes-root"></div>';const db=$('panel-db');db.parentNode.insertBefore(p,db);THEME_BY_TAB.modes='theme-cream';b.onclick=()=>setTab('modes');}
   injectModesNav();
   setTab=function(tab,opts){if(tab==='modes'){activeTab='modes';qa('.nav-tab').forEach(b=>b.classList.toggle('active',b.dataset.tab==='modes'));qa('.panel').forEach(p=>p.classList.remove('show'));$('panel-modes').classList.add('show');document.body.className='theme-cream';window.scrollTo(0,0);V.renderModes();return;}return BASE.setTab(tab,opts)};
   window.__beerscale_setTab=setTab;
@@ -8510,7 +8529,7 @@ const RPT = (function(){
     const groupPicker=scope==="group"?`<div class="session-pick"><select id="rpt-group"${groups.length?'':' disabled'}>${groups.length?groupOpts:'<option>No groups yet</option>'}</select></div>`:'';
     const scopeBtns=`<div class="scope-toggle"><button data-scope="session" class="${scope==='session'?'on':''}">Session</button><button data-scope="lastgame" class="${scope==='lastgame'?'on':''}">Last game</button><button data-scope="group" class="${scope==='group'?'on':''}">Group</button><button data-scope="all" class="${scope==='all'?'on':''}">All-time</button><button data-scope="onegame" class="${scope==='onegame'?'on':''}">One game</button></div>${sessionPicker}${groupPicker}${scope==='all'?yearPickerHtml(year):''}${og}`;
     let sessionBanner='';if(scope==="session"&&sessionDate){const ss=sessions.find(x=>x.date===sessionDate);if(ss&&ss.tier){const cls=ss.tier.key==='legendary'?'sess-banner legendary':ss.tier.key==='worldcup'?'sess-banner worldcup':'sess-banner olympic';sessionBanner=`<div class="${cls}">${ss.tier.emoji} <b>${ss.tier.label}</b> · ${ss.n} games on ${prettyDate(sessionDate)}</div>`;}}
-    const header=`<h1>The Pour<br>Report<span class="sub">weighed to the gram, ranked without mercy</span></h1><p class="tagline">Everyone drinks towards the same weight, and the furthest off loses the round. Here you can see who is good at it.</p><div style="margin:22px 0 4px">${scopeBtns}<div class="hint" id="rpt-meta" style="margin-top:8px"></div></div>${sessionBanner}<div id="rpt-filter"></div>`;
+    const header=`<h1>The Pour<br>Report<span class="sub">weighed to the gram, ranked without mercy</span></h1><p class="tagline">Everyone drinks towards the same weight, and the furthest off loses the round. Here you can see who is good at it.</p><div style="margin:22px 0 4px">${scopeBtns}<div class="hint" id="rpt-meta" style="margin-top:8px"></div></div>${sessionBanner}<details class="rpt-filter-wrap" id="rpt-filter-wrap"${FILTER_OPEN||effNames()?' open':''}><summary>Choose players</summary><div id="rpt-filter"></div></details>`;
     if(!games.length&&scope==='all'&&year&&!scopeBase().length){root.innerHTML=header+`<div class="empty" style="margin-top:30px"><h3>No games in ${year} yet</h3><p>Pick another year or All years.</p></div>`;wireScope();renderFilterBar();return;}
     if(!games.length){const filtered=!!effNames();root.innerHTML=header+`<div class="empty" style="margin-top:30px"><h3>${filtered?'No games match this filter':(scope==='onegame'?'No game selected':(scope==='session'?'No games in this session':(scope==='lastgame'?'No last game to show':'Your database is empty')))}</h3><p>${filtered?'No game keeps 2+ shown players — lower the minimum, un-hide players, or widen the scope.':(scope==='onegame'?'Paste a Game ID above — you can copy it from any card in the Database tab.':(scope==='session'?'Pick another date, or play/import a game so it appears here.':(scope==='lastgame'?'Try widening the scope to All-time.':'Play a game or import BEERSCALE codes to populate the report.')))}</p>${(!filtered&&scope==='all')?'<button class="btn" id="rpt-go-import" style="margin-top:16px">Import games</button>':''}</div>`;const gi=document.getElementById('rpt-go-import');if(gi)gi.onclick=()=>window.__beerscale_setTab('import');wireScope();renderFilterBar();return;}
     // V11 first paint: navigation controls appear before any analytical pass.
@@ -8525,10 +8544,11 @@ const RPT = (function(){
     const t=performance.now();DATA=v11Analysis(games);DATA.p4={bootstrap:v11P4(games,'quickBootstrap'),calibration:[],sip:[],form:{},continuousPhase:{overall:{bins:[]},perPlayer:{}},improvement:[],ratings:{game:[],round:[]}};
     for(const p of DATA.pooled){const b=DATA.p4.bootstrap[p.label];p.avgAbsDevGW=b?b.avg:null;const med=PRESSURE_MODE==='medium',n=med?p.nMediumPressure:p.nHighPressure,nc=med?p.nMediumPressureCalm:p.nHighPressureCalm,d=med?p.mediumPressureDelta:p.highPressureDelta;p.clutch1DeltaShown=(n>=10&&nc>=10)?d:null;}
     A.setActiveRadarBounds((RADAR_MODE==='pergame'&&DATA.radarBoundsPerGame)?DATA.radarBoundsPerGame:A.RADAR_BOUNDS);ORDER=DATA.pooled.map(p=>p.label);ACTIVE=new Set(DATA.pooled.slice(0,Math.min(4,DATA.pooled.length)).map(p=>p.label));
-    const root=document.getElementById('report-root');if(!root||token!==V11_RENDER_SEQ)return;root.innerHTML=header+(scope==='session'?sessionDashboardShell():'')+bodyHtml();
+    const root=document.getElementById('report-root');if(!root||token!==V11_RENDER_SEQ)return;root.innerHTML=header+highlightsShell()+(scope==='session'?sessionDashboardShell():'')+bodyHtml();
     const scopeLabel=scope==='onegame'?(()=>{const g=oneGameSlim();return g?('game '+(g.sid||g.id)):'one game';})():scope==='session'?(sessionDate?('session '+prettyDate(sessionDate)):'session'):(scope==='group'?('group '+(activeGroupName||'')):(scope==='lastgame'?'last game':(year||'all-time')));
     const distinctRounds=DATA.games.reduce((a,ng)=>a+ng.perRound.filter(recs=>!(recs[0]&&recs[0].isFinal)).length,0),meta=document.getElementById('rpt-meta');if(meta)meta.innerHTML=`${DATA.games.length} game${DATA.games.length>1?'s':''} · ${DATA.pooled.length} player${DATA.pooled.length!==1?'s':''} · ${distinctRounds} scored round${distinctRounds!==1?'s':''} · ${scopeLabel}`;
     wireScope();renderFilterBar();renderRank();renderMarioKart();if(isSingleGameScope())renderImprovement();else v11Loading('#improvement','Calculating field-relative improvement…');renderRadar();renderClutch();applyScopePresentation();
+    renderInsights(games,scopeLabel);
     v11Loading('#scatter','Open this section to calculate sip-size analysis.');v11Loading('#line','Open this section to calculate form.');v11Loading('#phase-graph','Open this section to calculate game-phase analysis.');
     v11WireLazyDetails(games,token);
     if(window.__beerscale_finalizeSections)window.__beerscale_finalizeSections(root,true);
@@ -8541,7 +8561,7 @@ const RPT = (function(){
     // Their placeholders paint immediately, but no calculation runs until the
     // user opens the relevant section/details element.
     renderV107();
-    v11Yield(()=>{if(token!==V11_RENDER_SEQ)return;if(window.V1013&&typeof window.V1013.afterReportRender==='function')window.V1013.afterReportRender(games,scope,scopeLabel);if(window.BeerScalePerformance)window.BeerScalePerformance.record('report.coreComplete',performance.now()-t);});
+    v11Yield(()=>{if(token!==V11_RENDER_SEQ)return;if(window.V1013&&typeof window.V1013.afterReportRender==='function')window.V1013.afterReportRender(games,scope,scopeLabel);addMilestoneHighlights(games);if(window.BeerScalePerformance)window.BeerScalePerformance.record('report.coreComplete',performance.now()-t);});
   }
 
   function v11WireLazyDetails(games,token){
@@ -8553,7 +8573,7 @@ const RPT = (function(){
     };
     onceSection('form-section','Calculating form…',()=>{DATA.p4.form=v11P4(games,'form')||{};renderLine();});
     onceSection('sip-section','Calculating sip-size analysis…',()=>{DATA.p4.sip=v11P4(games,'sip')||[];renderScatter();renderTargetTbl();});
-    onceSection('phase-section','Calculating game-phase analysis…',()=>{DATA.p4.continuousPhase=v11P4(games,'continuousPhase')||{overall:{bins:[]},perPlayer:{}};renderPhaseGraph();renderPickers();renderInsights(games,scope==='session'?(sessionDate?('session '+prettyDate(sessionDate)):'session'):(scope==='all'?(year||'all-time'):scope));});
+    onceSection('phase-section','Calculating game-phase analysis…',()=>{DATA.p4.continuousPhase=v11P4(games,'continuousPhase')||{overall:{bins:[]},perPlayer:{}};renderPhaseGraph();renderPickers();});
     const descriptive=document.getElementById('descriptive-metrics');
     if(descriptive){descriptive.ontoggle=()=>{if(!descriptive.open)return;wireDescriptivePicker();};}
     const metric=document.getElementById('metric-table-wrap');if(metric){metric.ontoggle=()=>{if(metric.open&&metric.dataset.v11Rendered!=='1'){metric.dataset.v11Rendered='1';const h=metric.querySelector(':scope > summary .hint');if(h)h.textContent='Calculating full metric table…';v11Yield(()=>{if(token===V11_RENDER_SEQ){renderTable();if(h)h.textContent='best green, worst red';}});}};}
@@ -8581,6 +8601,7 @@ const RPT = (function(){
     });
   }
   function wireScope(){
+    const fw=document.getElementById('rpt-filter-wrap');if(fw)fw.ontoggle=()=>{FILTER_OPEN=fw.open;};
     (function wireOneGame(){
       const inp=document.getElementById('onegame-input'), go=document.getElementById('onegame-go');
       if(!inp) return;
@@ -8625,9 +8646,11 @@ const RPT = (function(){
     if(gsel) gsel.onchange=e=>{ activeGroupName=e.target.value; render(); };
   }
 
+  /* The most interesting results come first; everything after them is detail. */
+  const highlightsShell=()=>'<section class="insight-section" data-section="highlights" aria-label="Highlights"><div id="rpt-highlights"></div></section>';
   function bodyHtml(){
     return `
-    <section class="insight-section" data-section="recap" aria-label="Automatic scope recap"><div id="rpt-recap"></div></section>
+    <section class="insight-section" data-section="recap" aria-label="Achievements and records"><div id="rpt-recap"></div></section>
 
     <section data-section="standings"><div class="sec-head"><span class="sec-no">01</span><h2>The standings</h2></div>
       <p class="sec-desc">Ranked by average deviation. Every game counts the same, short or long. Tap a player for their profile.</p>
@@ -8685,12 +8708,12 @@ const RPT = (function(){
 
 
   function renderInsights(games, scopeLabel){
-    const host=$('#rpt-recap');
+    const host=$('#rpt-highlights');
     if(!host||!BeerScale.Insights) return;
     let recap;
     try{
       const opts={scopeKind:scope,scopeLabel,provisionalGames:PROVISIONAL_GAMES};
-      if(scope==='all'&&year)opts.title=`${year} recap`;
+      if(scope==='all'&&year)opts.title=`${year} highlights`;
       // Session comparisons use the same currently displayed player field, but
       // compare it with all other recorded games so the session is judged against
       // prior performance rather than against itself.
@@ -8705,13 +8728,26 @@ const RPT = (function(){
       // Reuse the expensive cached bundle only when the filter has not changed
       // the roster. Filtered recaps must be recomputed from the selected field.
       opts.analysis=DATA;opts.phase4=DATA.p4;
-      recap=BeerScale.Insights.build(games,opts);
-      host.innerHTML=BeerScale.Insights.render(recap);
+      opts.history=A.canonicalizeNames(DB.slice(),canonicalNameMap());
+      recap=RECAP=BeerScale.Insights.build(games,opts);
     }catch(err){
-      console.warn('Recap render failed',err);
-      host.innerHTML='<div class="insight-shell"><div class="insight-top"><div><div class="insight-label">Automatic report</div><h2>Recap unavailable</h2><p>The core analytics below are still available.</p></div></div></div>';
+      console.warn('Highlights failed',err);RECAP=null;
+      host.innerHTML='<div class="insight-shell"><div class="insight-top"><div><h2>No highlights this time</h2><p>Something went wrong here. The details below still work.</p></div></div></div>';
       return;
     }
+    paintHighlights(host,recap);
+  }
+  /* Gold tiers, new records and new achievements from this game or session join the highlights. */
+  function addMilestoneHighlights(games){
+    const host=$('#rpt-highlights');
+    if(!host||!RECAP||!['session','lastgame','onegame'].includes(scope)||!window.V1013) return;
+    const extra=BeerScale.Insights.milestoneFacts(V1013.milestoneEvents(games));
+    if(!extra.length) return;
+    RECAP.primary=[...RECAP.primary,...extra];
+    paintHighlights(host,RECAP);
+  }
+  function paintHighlights(host,recap){
+    host.innerHTML=BeerScale.Insights.render(recap);
     host.querySelectorAll('[data-insight-player]').forEach(el=>el.onclick=()=>DRAWER.open(el.dataset.insightPlayer));
     const copy=host.querySelector('#insight-copy'),status=host.querySelector('#insight-copy-status');
     if(copy) copy.onclick=async()=>{
@@ -8744,6 +8780,7 @@ const RPT = (function(){
     const more=host.querySelector('[data-desc-more]');if(more)more.onclick=()=>{DESC_EXPANDED=!DESC_EXPANDED;wireDescriptivePicker()};
   }
 
+  let RECAP=null,FILTER_OPEN=false,RANK_ALL=false;
   let V106_FAMILY='context';
   let V107_FAMILY='skill';
   let LUCK_MODEL=(localStorage.getItem('beerscale.luckModel.v107')==='rigorous'?'rigorous':'basic');
@@ -8947,18 +8984,15 @@ const RPT = (function(){
     const impSection=document.getElementById('improvement-section'),recapSection=document.querySelector('[data-section="recap"]');
     const impTitle=document.getElementById('improvement-title'),impDesc=document.getElementById('improvement-desc');
     const rankSection=document.getElementById('rank')?.closest('section');
-    // In a one-game report the chronological graphic is the natural entry point.
-    // The automatic recap follows as Highlights & Lowlights, then the standings.
-    if(single&&impSection&&recapSection&&recapSection.parentNode)recapSection.parentNode.insertBefore(impSection,recapSection);
+    // One game: highlights, result, achievements and records, then round by round.
+    if(single&&impSection&&recapSection&&rankSection&&recapSection.parentNode){recapSection.parentNode.insertBefore(rankSection,recapSection);recapSection.parentNode.insertBefore(impSection,recapSection.nextSibling);}
+    if(recapSection)recapSection.style.display=(single||scope==='session')?'':'none';
     const impNo=impSection&&impSection.querySelector('.sec-no'),rankNo=rankSection&&rankSection.querySelector('.sec-no');
-    if(impNo)impNo.textContent=single?'01':'02';if(rankNo)rankNo.textContent=single?'02':'01';
+    if(impNo)impNo.textContent='02';if(rankNo)rankNo.textContent='01';
     if(impTitle)impTitle.textContent=single?'How the game unfolded':'Improvement';
     if(impDesc)impDesc.innerHTML=single
       ? 'A chronological reconstruction of the selected game. The round-by-round standings are directly to the right of every round-card; on mobile, swipe the card sideways to reveal them.'
       : 'Where each player beats the others: early or late, small or large sips, steady or erratic.';
-    if(recapSection){recapSection.setAttribute('aria-label',single?'Game highlights and lowlights':'Automatic scope recap');
-      const lbl=recapSection.querySelector('.insight-label'),copy=recapSection.querySelector('#insight-copy');
-      if(lbl)lbl.textContent=single?'Highlights & Lowlights':'Automatic report';if(copy)copy.textContent=single?'Copy highlights':'Copy recap';}
     const rankDesc=rankSection?.querySelector('.sec-desc');
     if(rankDesc) rankDesc.innerHTML=single
       ? 'Switch between <b>Game result</b>, which follows effective points and the unconverted horse/lightning remainders, and <b>Accuracy</b>, ranked at the displayed 0.01g precision. Equal results share a rank; a recorded <b>⚔️ Decisive Tiebreaker</b> separates only the player it actually decided.'
@@ -9060,6 +9094,11 @@ const RPT = (function(){
     }).join('');
     if(single&&RANK_SORT==='result'&&resultGames[0])$('#rank').insertAdjacentHTML('beforeend',resultExplanation(resultGames[0]));
     $('#rank').querySelectorAll('.rank-row').forEach(row=>row.onclick=()=>DRAWER.open(row.dataset.player));
+    if(!single&&!RANK_ALL&&rows.length>12){
+      $('#rank').querySelectorAll('.rank-row').forEach((row,i)=>{row.hidden=i>=10;});
+      $('#rank').insertAdjacentHTML('beforeend',`<button class="rank-more" type="button">Show all ${rows.length} players</button>`);
+      $('#rank .rank-more').onclick=()=>{RANK_ALL=true;renderRank();};
+    }
   }
 
 
@@ -10461,7 +10500,7 @@ const DRAWER = (function(){
   const v11DrawerYield=fn=>{if('requestIdleCallback'in window)requestIdleCallback(()=>{try{fn();}catch(e){console.warn('[V11 profile]',e);}},{timeout:200});else setTimeout(()=>{try{fn();}catch(e){console.warn('[V11 profile]',e);}},0);};
   function loadOverviewDeferred(p,res,games,bundle,drawer){if(!drawer.classList.contains('show')||drawer.dataset.profileKey!==bundle.key+'::'+p.label)return;const cacheKey=p.label+'::overviewDeferred';let x=bundle.paneCache.get(cacheKey);if(!x){const boot=v11DrawerTimed('profile.bootstrap',()=>A.gameWeightedBootstrap(games,A.P4_BOOTSTRAP_REPS||2000)),ci=boot[p.label]||null;let streak='';try{streak=drawerCurrentStreak(p.label,games);}catch(_){}x={ci,streak};bundle.paneCache.set(cacheKey,x);}const ciEl=drawer.querySelector('[data-profile-ci]');if(ciEl)ciEl.textContent=x.ci?`${fmt(x.ci.lo)}–${fmt(x.ci.hi)}g`:'—';const st=drawer.querySelector('[data-profile-streak]');if(st)st.innerHTML=x.streak||'<p class="hint">No completed-game streak yet.</p>';}
   function loadPane(pane,p,rec,res,games,bundle,drawer){const host=drawer.querySelector(`[data-profile-pane="${pane}"]`);if(!host||host.dataset.loaded==='1'||pane==='overview')return;host.innerHTML='<div class="v107-note">Calculating this profile section…</div>';v11DrawerYield(()=>{if(!drawer.classList.contains('show')||drawer.dataset.profileKey!==bundle.key+'::'+p.label)return;const tab=activeTab==='report'?RPT:activeTab==='honours'?HONOURS:activeTab==='db'?DBTAB:null,allYears=pane==='achievements'&&tab&&tab.allYearsGames?tab.allYearsGames():null; /* achievements always count every year */
-    const ck=p.label+'::'+pane+(allYears?'::allYears':'');let html=bundle.paneCache.get(ck);if(!html){const t=performance.now();if(pane==='performance')html=performancePane(p,rec,res,games);else if(pane==='records')html=personalHall(p.label,games);else if(pane==='achievements'){const ex=window.V105?V105.profileExtras(p.label,allYears||games):{achievements:'',unlocked:0,total:0};html=`<section class="personal-honours"><div class="personal-honours-head"><h3>Achievements</h3><span class="hint">${ex.unlocked||0} / ${ex.total||0} unlocked</span></div>${ex.achievements||''}</section>`;}bundle.paneCache.set(ck,html||'');if(window.BeerScalePerformance)window.BeerScalePerformance.record('profile.'+pane,performance.now()-t);}host.innerHTML=html||'<p class="hint">No data.</p>';host.dataset.loaded='1';host.querySelectorAll('[data-drawer-game]').forEach(el=>el.onclick=e=>{e.stopPropagation();const gid=el.dataset.drawerGame;if(gid&&window.__beerscale_openGame){close();window.__beerscale_openGame(gid);}});if(window.BeerScaleLocale)try{window.BeerScaleLocale.translateRoot(host);}catch(_){}});}
+    const ck=p.label+'::'+pane+(allYears?'::allYears':'');let html=bundle.paneCache.get(ck);if(!html){const t=performance.now();if(pane==='performance')html=performancePane(p,rec,res,games);else if(pane==='records')html=personalHall(p.label,games);else if(pane==='achievements'){const ex=window.V105?V105.profileExtras(p.label,allYears||games):{achievements:'',unlocked:0,total:0};html=`<section class="personal-honours"><div class="personal-honours-head"><h3>Achievements</h3><span class="hint">${ex.unlocked||0} / ${ex.total||0} unlocked</span></div>${ex.achievements||''}</section>`;}bundle.paneCache.set(ck,html||'');if(window.BeerScalePerformance)window.BeerScalePerformance.record('profile.'+pane,performance.now()-t);}host.innerHTML=html||'<p class="hint">No data.</p>';host.dataset.loaded='1';renderGameAverages(host.querySelector('[data-game-averages]'),p.label,A.canonicalizeNames(DB.slice(),canonicalNameMap())); /* the whole career, whatever the report shows */host.querySelectorAll('[data-drawer-game]').forEach(el=>el.onclick=e=>{e.stopPropagation();const gid=el.dataset.drawerGame;if(gid&&window.__beerscale_openGame){close();window.__beerscale_openGame(gid);}});if(window.BeerScaleLocale)try{window.BeerScaleLocale.translateRoot(host);}catch(_){}});}
   function close(){ document.getElementById("drawer").classList.remove("show"); document.getElementById("drawerBack").classList.remove("show"); }
 
   function grip(name){
@@ -10576,7 +10615,50 @@ const DRAWER = (function(){
     const clutchTxt=p.clutch1Delta==null?'No clutch situations yet.':(p.clutch1Delta<0?`Sharper under pressure: ${fmt(p.clutch1Delta)}g vs calm (${p.nClutch} clutch / ${p.nNonClutch} calm rounds).`:`Drifts under pressure: +${fmt(p.clutch1Delta)}g vs calm (${p.nClutch} clutch / ${p.nNonClutch} calm rounds).`),ann=A.announcerEffect(games).find(x=>x.name===p.label),announcerTxt=ann?(ann.delta<0?`Sharper when announcing: ${fmt(ann.delta)}g ${ann.residualised?'after adjusting for normal rebound':'raw difference'} (${ann.nAnn} announcing / ${ann.nNot} non-announcing rounds).`:`Wider when announcing: +${fmt(ann.delta)}g ${ann.residualised?'after adjusting for normal rebound':'raw difference'} (${ann.nAnn} announcing / ${ann.nNot} non-announcing rounds).`):`Need at least ${A.MIN_SPLIT_N} announcing and ${A.MIN_SPLIT_N} non-announcing rounds.`;
     const top=`<div class="stat-grid">${stat(cal?((cal.correction>0?'+':'')+fmt(cal.correction)+'g'):'—',cal?(cal.status+' correction'):'calibration')}${stat(gr?Math.round(gr.rating)+' ±'+Math.round(gr.rd):'—','game rating')}${stat(rr?Math.round(rr.rating)+' ±'+Math.round(rr.rd):'—','round rating')}${stat(final.avg==null?'—':fmt(final.avg)+'g','Final Round deviation')}${stat(final.horseRate==null?'—':pct(final.horseRate),'Final Round Horse Rate')}</div>`;
     const core=`<div class="grid" style="margin-top:20px"><div class="card"><h3>Direction bias</h3><p style="font-size:14px;color:var(--c-stout2)">${biasTxt}</p></div><div class="card"><h3>Consistency & extremes</h3><p style="font-size:14px;color:var(--c-stout2)">Std deviation ${fmt(p.stdDev)}g · best round ${fmt(p.minAbsDev)}g · worst ${fmt(p.maxAbsDev)}g · ${pct(p.pctOver10)} of rounds a fiasco (&gt;7.5g) · sip→dev slope ${fmt(p.sipSlope,3)}.</p></div><div class="card"><h3>Clutch factor</h3><p style="font-size:14px;color:var(--c-stout2)">${clutchTxt}</p></div><div class="card"><h3>Announcer bias</h3><p style="font-size:14px;color:var(--c-stout2)">${announcerTxt}</p></div></div>`;
-    const allCanonical=A.canonicalizeNames(DB.slice(),canonicalNameMap()),recent=window.V106&&V106.recentProfileHtml?V106.recentProfileHtml(p.label,allCanonical):'',advanced=window.V107&&V107.profileHtml?V107.profileHtml(p.label,DB):'';return top+core+recent+advanced;
+    const allCanonical=A.canonicalizeNames(DB.slice(),canonicalNameMap()),recent=window.V106&&V106.recentProfileHtml?V106.recentProfileHtml(p.label,allCanonical):'',advanced=window.V107&&V107.profileHtml?V107.profileHtml(p.label,DB):'';return top+'<div class="card ga-card" data-game-averages style="margin-top:20px"></div>'+core+recent+advanced;
+  }
+  /* One point per game: the player's average deviation, oldest on the left. */
+  function gameAverageRows(name,games){
+    const rows=[];
+    for(const g of [...games].sort(A.byPlayOrder)){
+      const i=(g.p||[]).indexOf(name),v=i<0?[]:(g.r||[]).map(r=>Array.isArray(r.dv)&&r.dv[i]!=null?Math.abs(Number(r.dv[i])):NaN).filter(Number.isFinite);
+      if(!v.length)continue;
+      const o=A.gameOutcome(g);
+      rows.push({n:rows.length+1,avg:v.reduce((a,b)=>a+b,0)/v.length,gid:String(g.sid||g.id||''),date:compactDate({d:g.d}),result:o&&(o.winners||[]).includes(name)?'won':o&&o.loser===name?'lost':''});
+    }
+    rows.forEach((r,i)=>{const w=rows.slice(Math.max(0,i-9),i+1);r.trend=w.length===10?w.reduce((a,x)=>a+x.avg,0)/10:null;});
+    return rows;
+  }
+  function renderGameAverages(host,name,games,range){
+    if(!host)return;
+    const all=gameAverageRows(name,games);
+    if(!all.length){host.innerHTML='<h3>Average per game</h3><p class="hint">No rounds yet.</p>';return;}
+    range=range||(all.length>50?50:all.length);
+    const rows=all.slice(-range),career=all.reduce((a,r)=>a+r.avg,0)/all.length,hasTrend=rows.some(r=>r.trend!=null);
+    const W=Math.max(280,Math.min(760,host.clientWidth-36||320)),H=W>500?260:210,m={l:30,r:10,t:10,b:34},iw=W-m.l-m.r,ih=H-m.t-m.b;
+    const top=Math.max(...rows.map(r=>r.avg),career),step=[.5,1,2,5,10,20,50].find(x=>top/x<=5)||100,ymax=Math.ceil(top/step-1e-9)*step||step;
+    const X=i=>m.l+(rows.length===1?iw/2:iw*i/(rows.length-1)),Y=v=>m.t+ih-v/ymax*ih,path=f=>{let d='',pen=false;rows.forEach((r,i)=>{const v=f(r);if(v==null){pen=false;return;}d+=(pen?'L':'M')+X(i).toFixed(1)+' '+Y(v).toFixed(1);pen=true;});return d;};
+    let svg=`<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${escHtml(name)}: average deviation in each of ${rows.length} games">`;
+    for(let v=0;v<=ymax+1e-9;v+=step)svg+=`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(v)}" y2="${Y(v)}" stroke="#E5DAC0"/><text x="${m.l-6}" y="${Y(v)+4}" text-anchor="end" font-size="11" fill="#66573F">${step<1?v.toFixed(1):v}</text>`;
+    const marks=rows.length===1?[0]:rows.length<5?rows.map((_,i)=>i):[0,1,2,3,4].map(k=>Math.round(k*(rows.length-1)/4));
+    for(const i of marks)svg+=`<text x="${X(i)}" y="${H-m.b+16}" text-anchor="${rows.length>1&&i===rows.length-1?'end':'middle'}" font-size="11" fill="#66573F">${rows[i].n}</text>`;
+    svg+=`<text x="${m.l+iw/2}" y="${H-3}" text-anchor="middle" font-size="11" fill="#66573F">Game number</text>`
+      +`<line x1="${m.l}" x2="${W-m.r}" y1="${Y(career)}" y2="${Y(career)}" stroke="#7A6A52" stroke-width="1.5" stroke-dasharray="5 4"/>`
+      +`<path d="${path(r=>r.avg)}" fill="none" stroke="#C8821B" stroke-width="${rows.length>60?1.25:2}" stroke-linejoin="round"${hasTrend?' opacity=".75"':''}/>`
+      +(rows.length<=30?rows.map((r,i)=>`<circle cx="${X(i).toFixed(1)}" cy="${Y(r.avg).toFixed(1)}" r="3" fill="#C8821B"/>`).join(''):'')
+      +(hasTrend?`<path d="${path(r=>r.trend)}" fill="none" stroke="#3A2A1A" stroke-width="3" stroke-linejoin="round"/>`:'')
+      +`<line class="ga-x" y1="${m.t}" y2="${m.t+ih}" stroke="#3A2A1A"/><circle class="ga-dot" r="5" fill="#C8821B" stroke="#FFFDF7" stroke-width="2"/><rect x="0" y="0" width="${W}" height="${H}" fill="transparent"/></svg>`;
+    const ranges=[20,50].filter(x=>x<all.length);
+    host.innerHTML=`<h3>Average per game</h3><div class="hint">Grams off target, averaged over each game. Lower is better. Tap the chart for a game.</div>`
+      +(ranges.length?`<div class="ga-ranges">${[...ranges,all.length].map(x=>`<button type="button" class="${x===range?'on':''}" data-range="${x}" aria-pressed="${x===range}">${x===all.length?`All ${x}`:`Last ${x}`}</button>`).join('')}</div>`:'')
+      +`<div class="ga-read"><span aria-live="polite"></span><button type="button">Open game</button></div>${svg}<div class="ga-key"><span><i></i>Each game</span>${hasTrend?'<span><i class="trend"></i>Average of 10 games</span>':''}<span><i class="avg"></i>Overall ${career.toFixed(2)}g</span></div>`;
+    const el=host.querySelector('svg'),line=host.querySelector('.ga-x'),dot=host.querySelector('.ga-dot'),read=host.querySelector('.ga-read span'),openBtn=host.querySelector('.ga-read button');let at=rows.length-1;
+    const show=i=>{at=Math.max(0,Math.min(rows.length-1,i));const r=rows[at],x=X(at);line.setAttribute('x1',x);line.setAttribute('x2',x);dot.setAttribute('cx',x);dot.setAttribute('cy',Y(r.avg));read.innerHTML=`<b>${r.avg.toFixed(2)}g</b> · Game ${r.n}${r.date?` · ${escHtml(r.date)}`:''}${r.result?` · ${r.result}`:''}`;};
+    const move=e=>{const b=el.getBoundingClientRect();if(b.width)show(Math.round(((e.clientX-b.left)*W/b.width-m.l)/iw*(rows.length-1)));};
+    el.onpointerdown=move;el.onpointermove=move;
+    openBtn.onclick=()=>{const gid=rows[at].gid;if(gid&&window.__beerscale_openGame){close();window.__beerscale_openGame(gid);}};
+    host.querySelectorAll('[data-range]').forEach(b=>b.onclick=()=>renderGameAverages(host,name,games,Number(b.dataset.range)));
+    show(at);
   }
 
 
@@ -12345,7 +12427,7 @@ BeerScale.Insights=(function(A){
     const evidence=Number.isFinite(meta.evidence)?clamp(meta.evidence):.5;
     return {id,icon,kicker,headline,detail,confidence,subjects,importance,evidence,score:importance+evidence*12};
   };
-  function scopeTitle(k){return k==='onegame'?'Game highlights & lowlights':k==='lastgame'?'Last game highlights & lowlights':k==='session'?'Session recap':k==='group'?'Group recap':'All-time recap';}
+  function scopeTitle(k){return k==='onegame'?'Game highlights':k==='lastgame'?'Last game':k==='session'?'Session highlights':k==='group'?'Group highlights':'All-time highlights';}
   function sampleLabel(games,rounds,single){return single?'One-game highlight':games<3||rounds<20?'Small sample':rounds<30?'Worth watching':'Established sample';}
   function chooseFacts(candidates,n,excludedIds){
     const excluded=new Set(excludedIds||[]),seen=new Set(),out=[];
@@ -12401,14 +12483,16 @@ BeerScale.Insights=(function(A){
     const rateMin=scopeKind==='session'?Math.min(3,Math.max(2,Math.ceil(games.length/4))):Math.min(5,Math.max(2,Math.ceil(games.length/5)));
     const ratePool=rows.filter(r=>r.games>=rateMin),bestRate=ratePool.length?Math.max(...ratePool.map(r=>r.winRate)):null;
     const rateLeaders=bestRate==null?[]:ratePool.filter(r=>Math.abs(r.winRate-bestRate)<1e-9);
-    const h=leaders.length===1?`${leaders[0].name} led with ${best} ${best===1?'win':'wins'}`:`${joinNames(leaders.map(r=>r.name))} shared the win lead (${best} each)`;
+    const sweep=leaders.length===1&&best===games.length;
+    const h=sweep?`${leaders[0].name} won all ${games.length} games`:leaders.length===1?`${leaders[0].name} leads with ${best} ${best===1?'win':'wins'}`:`${joinNames(leaders.map(r=>r.name))} shared the win lead (${best} each)`;
     const detail=[],filtered=games.some(g=>g._subset);
-    if(rateLeaders.length===1){const r=rateLeaders[0];detail.push(`${r.name} has the best win rate (${Math.round(bestRate*100)}% · ${r.wins}/${r.games})`);}
+    if(sweep){/* the headline already says it */}
+    else if(rateLeaders.length===1){const r=rateLeaders[0];detail.push(`${r.name} has the best win rate (${Math.round(bestRate*100)}% · ${r.wins}/${r.games})`);}
     else if(rateLeaders.length>1)detail.push(`${joinNames(rateLeaders.map(r=>r.name))} shared the best win rate (${Math.round(bestRate*100)}%)`);
-    if(lossLeaders.length)detail.push(`${joinNames(lossLeaders.map(r=>r.name))} took the most losses (${worst})`);
+    if(lossLeaders.length)detail.push(lossLeaders.length===1&&worst===games.length?`${lossLeaders[0].name} lost every one`:`${joinNames(lossLeaders.map(r=>r.name))} took the most losses (${worst})`);
     if(filtered)detail.push('results recalculated for selected players');
     if(!detail.length)detail.push(`Across ${plural(games.length,'game','games')}`);
-    return fact('outcome','🏆','Scope result',h,detail.join(' · '),filtered?'Recalculated selected field':'Official game results',leaders.length===1?[leaders[0].name]:[],{importance:100,evidence:clamp(games.length/5)});
+    return fact('outcome','🏆','Wins',h,detail.join(' · '),filtered?'Recalculated selected field':'Official game results',leaders.length===1?[leaders[0].name]:[],{importance:100,evidence:clamp(games.length/5)});
   }
   function accuracyFact(analysis,phase4,single,scopeKind,provisionalGames){
     let rows=(analysis.pooled||[]).map(p=>{const b=phase4.bootstrap&&phase4.bootstrap[p.label];return{name:p.label,value:b&&Number.isFinite(b.avg)?b.avg:p.avgAbsDev,nGames:p.nGames,nRounds:p.nRounds,lo:b&&b.lo,hi:b&&b.hi};}).filter(r=>Number.isFinite(r.value)).sort((a,b)=>a.value-b.value||a.name.localeCompare(b.name));
@@ -12416,8 +12500,8 @@ BeerScale.Insights=(function(A){
     const threshold=single?1:scopeKind==='session'?2:provisionalGames;
     const eligible=rows.filter(r=>r.nGames>=threshold);if(eligible.length>=2)rows=eligible;
     const best=rows[0],leaders=rows.filter(r=>sameShown(r.value,best.value,2)),next=rows.find(r=>!sameShown(r.value,best.value,2));
-    const h=leaders.length===1?`${best.name} led accuracy at ${best.value.toFixed(2)}g`:`${joinNames(leaders.map(r=>r.name))} tied at ${best.value.toFixed(2)}g`;
-    let detail=single?`${best.nRounds} scored sip${best.nRounds===1?'':'s'} in this game`:`Game-weighted across ${plural(best.nGames,'game','games')}`;
+    const h=leaders.length===1?`${best.name} ${single||scopeKind==='session'?'was':'is'} the most accurate: ${best.value.toFixed(2)}g off`:`${joinNames(leaders.map(r=>r.name))} tied at ${best.value.toFixed(2)}g`;
+    let detail=single?`On average over ${plural(best.nRounds,'round','rounds')}`:`On average over ${plural(best.nGames,'game','games')}`;
     if(leaders.length===1&&next){const gap=next.value-best.value;detail+=` · ${gap.toFixed(2)}g ahead of ${next.name}`;}
     return fact('accuracy','⚖️','Accuracy',h,detail,single?'One-game value':best.nGames<threshold?'Small sample':'Game-weighted',leaders.length===1?[best.name]:[],{importance:84,evidence:single?1:clamp(best.nGames/5)});
   }
@@ -12477,18 +12561,56 @@ BeerScale.Insights=(function(A){
     if(!rows.length)return null;
     rows.sort((a,b)=>b.strength-a.strength||b.evidence-a.evidence);const x=rows[0],gap=Math.abs(x.delta);
     if(gap<.25){
-      return fact('baseline','↔️','Compared with all-time baseline','Session accuracy stays close to all-time baselines',`${x.name} has the largest difference at ${gap.toFixed(2)}g · ${x.currentN} session games vs ${x.baseN} other all-time games`,'Compared with all-time baseline',[x.name],{importance:69,evidence:x.evidence});
+      return fact('baseline','↔️','Compared with usual','Everyone was about as accurate as usual',`Biggest difference: ${x.name}, ${gap.toFixed(2)}g`,'Compared with all-time baseline',[x.name],{importance:69,evidence:x.evidence});
     }
     const sharper=x.delta<0;
-    return fact('baseline',sharper?'📈':'📉','Compared with all-time baseline',`${x.name} was ${gap.toFixed(2)}g ${sharper?'sharper':'wider'} than their all-time baseline`,`${x.currentN} session games vs ${x.baseN} other all-time games`,'Compared with all-time baseline',[x.name],{importance:90,evidence:x.evidence});
+    return fact('baseline',sharper?'📈':'📉','Compared with usual',`${x.name} was ${gap.toFixed(2)}g ${sharper?'more':'less'} accurate than usual`,`${x.current.toFixed(2)}g off here, ${x.baseline.toFixed(2)}g in their other ${x.baseN} games`,'Compared with all-time baseline',[x.name],{importance:90,evidence:x.evidence});
   }
   function multiTextureFacts(analysis,phase4){
     const out=[];
-    const form=Object.values(phase4.form||{}).filter(f=>f.nGames>=6&&Number.isFinite(f.adjustedSlope)&&Math.abs(f.adjustedSlope)>=.15).sort((a,b)=>Math.abs(b.adjustedSlope)-Math.abs(a.adjustedSlope));
-    if(form.length){const f=form[0],improving=f.adjustedSlope<0,ev=clamp((f.nGames-4)/8),importance=60+Math.min(10,Math.abs(f.adjustedSlope)*12);out.push(fact('form',improving?'📈':'📉','Form',`${f.name} is getting ${improving?'more':'less'} accurate`,`${Math.abs(f.adjustedSlope).toFixed(2)}g per game, compared with the others`,'Over at least six games',[f.name],{importance,evidence:ev}));}
     const rows=(analysis.pooled||[]).filter(p=>Number.isFinite(p.pctWithin2)).sort((a,b)=>b.pctWithin2-a.pctWithin2);
     if(rows.length){const p=rows[0];out.push(fact('control','🎯','Control',`${p.label} lands within 2g most often`,`${Math.round(p.pctWithin2*100)}% of ${plural(p.nRounds,'round','rounds')}`,'Round-level rate',[p.label],{importance:64,evidence:clamp(p.nRounds/30)}));}
     return out;
+  }
+  const gameAverage=(g,n)=>{const i=(g.p||[]).indexOf(n),v=i<0?[]:(g.r||[]).map(r=>Array.isArray(r.dv)&&r.dv[i]!=null?Math.abs(Number(r.dv[i])):NaN).filter(Number.isFinite);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null;};
+  const average=a=>a.reduce((x,y)=>x+y,0)/a.length;
+  /* Last ten games against everything before them; only a clear change counts. */
+  function recentFormFact(games){
+    const by={};for(const g of games)for(const n of (g.p||[])){const v=gameAverage(g,n);if(v!=null)(by[n]=by[n]||[]).push(v);}
+    const rows=Object.entries(by).filter(([,v])=>v.length>=20).map(([name,v])=>({name,now:average(v.slice(-10)),before:average(v.slice(0,-10))})).sort((a,b)=>Math.abs(b.now-b.before)-Math.abs(a.now-a.before));
+    const x=rows[0];if(!x||Math.abs(x.now-x.before)<.3)return null;
+    const better=x.now<x.before;
+    return fact('recent-form',better?'📈':'📉','Form',`${x.name} has become ${Math.abs(x.now-x.before).toFixed(2)}g ${better?'more':'less'} accurate`,`${x.now.toFixed(2)}g over their last 10 games, ${x.before.toFixed(2)}g before`,'',[x.name],{importance:82,evidence:.5});
+  }
+  function rivalryFact(games){
+    const pairs={};
+    for(const g of games){let o;try{o=A.gameOutcome(g);}catch(_){continue;}const w=new Set(o&&o.winners||[]),ps=[...new Set(g.p||[])].sort();
+      for(let i=0;i<ps.length;i++)for(let j=i+1;j<ps.length;j++){const x=pairs[JSON.stringify([ps[i],ps[j]])]=pairs[JSON.stringify([ps[i],ps[j]])]||{a:ps[i],b:ps[j],n:0,wa:0,wb:0};x.n++;if(w.has(ps[i])&&!w.has(ps[j]))x.wa++;if(w.has(ps[j])&&!w.has(ps[i]))x.wb++;}}
+    const rows=Object.values(pairs).filter(x=>x.n>=20&&x.wa+x.wb>=10).sort((x,y)=>Math.abs(y.wa-y.wb)/(y.wa+y.wb)-Math.abs(x.wa-x.wb)/(x.wa+x.wb)||y.n-x.n),x=rows[0];
+    if(!x||x.wa===x.wb)return null;
+    const up=x.wa>x.wb?[x.a,x.wa,x.b,x.wb]:[x.b,x.wb,x.a,x.wa];
+    return fact('rivalry','🥊','Rivalry',`${up[0]} leads ${up[2]} ${up[1]} to ${up[3]}`,`Wins in ${x.n} shared games. No regular pairing is more one-sided.`,'',[up[0]],{importance:78,evidence:.5});
+  }
+  /* Streaks still running at the end of this game or session. */
+  function streakFacts(games,history){
+    if(!history||!history.length||games.some(g=>g._subset))return[];
+    const key=g=>String(A.analyticsGameId(g)),last=key(games[games.length-1]),all=[...history].sort(A.byPlayOrder),end=all.findIndex(g=>key(g)===last);if(end<0)return[];
+    const upto=all.slice(0,end+1).reverse(),names=[...new Set(games.flatMap(g=>g.p||[]))];
+    const run=(n,hit)=>{let k=0;for(const g of upto){if(!(g.p||[]).includes(n))continue;let o;try{o=A.gameOutcome(g);}catch(_){break;}if(!hit(o,n))break;k++;}return k;};
+    const top=hit=>names.map(n=>({n,k:run(n,hit)})).sort((a,b)=>b.k-a.k)[0],out=[],min=Math.max(3,games.length+1);
+    const win=top((o,n)=>(o.winners||[]).includes(n)),loss=top((o,n)=>o.loser===n);
+    if(win&&win.k>=min)out.push(fact('win-streak','🔥','Winning streak',`${win.n} has won ${win.k} games in a row`,'And it is still running','',[win.n],{importance:83,evidence:1}));
+    if(loss&&loss.k>=min)out.push(fact('loss-streak','🧊','Losing streak',`${loss.n} has lost ${loss.k} games in a row`,'And counting','',[loss.n],{importance:82,evidence:1}));
+    return out;
+  }
+  /* The two milestones most worth telling, from different players when possible. */
+  function milestoneFacts(events){
+    const weight=e=>e.kind==='global-record'?(e.tied?1:6):e.kind==='global-worst'?(e.tied?0:5):e.kind==='achievement'?(/^Gold/.test(e.value||'')?5.5:/^Silver/.test(e.value||'')?2.5:2):(e.rank===1&&/Game Average/.test(e.title||''))?4:1;
+    const sorted=(events||[]).filter(e=>e.who).map((e,i)=>({e,i,w:weight(e)})).filter(x=>x.w>=2).sort((a,b)=>b.w-a.w||a.i-b.i),out=[];
+    for(const x of sorted)if(!out.some(y=>y.e.who===x.e.who)&&out.length<2)out.push(x);
+    for(const x of sorted)if(!out.includes(x)&&out.length<2)out.push(x);
+    return out.map(({e,i})=>{const kicker=e.kind==='global-record'?'New record':e.kind==='global-worst'?'New low':e.kind==='achievement'?(/^(Gold|Silver|Bronze)/.test(e.value||'')?'Achievement tier':'New achievement'):'Personal record';
+      return fact('milestone-'+i,e.icon||'🏅',kicker,`${e.who}: ${String(e.title||'').replace(/^[^\p{L}\p{N}<>]+/u,'')}`,String(e.value||e.detail||'').replace(/^1st (best|worst) ever · /,''),'',/ & /.test(e.who)?[]:[e.who]);});
   }
   function secondaryFacts(games,single){
     let exact=0,wild=null,horses={};
@@ -12515,19 +12637,21 @@ BeerScale.Insights=(function(A){
     const competitive=games.filter(g=>(g.p||[]).length>=2),candidates=[];
     if(competitive.length)candidates.push(outcomeFact(competitive,competitive.length===1,opts.scopeKind));
     candidates.push(accuracyFact(analysis,phase4,single,opts.scopeKind,opts.provisionalGames));
+    if(single||opts.scopeKind==='session')candidates.push(...streakFacts(games,opts.history));
     if(single){candidates.push(turningPointFact(games[0]),singleTexture(games[0]));}
     else{
       if(opts.scopeKind==='session')candidates.push(sessionBaselineFact(games,phase4,opts.baselineGames));
+      else candidates.push(recentFormFact(games),rivalryFact(games));
       candidates.push(...multiTextureFacts(analysis,phase4));
     }
     candidates.push(...secondaryFacts(games,single));
-    const primary=chooseFacts(candidates,3),secondary=chooseFacts(candidates,3,primary.map(f=>f.id));
+    const primary=chooseFacts(candidates,opts.scopeKind==='session'||single?3:4),secondary=chooseFacts(candidates,4,primary.map(f=>f.id));
     return{empty:false,title:opts.title||scopeTitle(opts.scopeKind),scopeLabel:opts.scopeLabel,primary,secondary,meta:{nGames:games.length,nPlayers,nRounds,evidence:sampleLabel(games.length,nRounds,single)}};
   }
-  function factHtml(f,secondary){const attrs=f.subjects&&f.subjects.length===1?` data-insight-player="${esc(f.subjects[0])}"`:'';const lt=s=>window.BeerScaleLocale?window.BeerScaleLocale.translate(s):s;return `<article class="insight-item${secondary?' secondary':''}"${attrs}><div class="insight-icon">${esc(f.icon)}</div><div><div class="insight-kicker">${esc(lt(f.kicker))}</div><div class="insight-headline">${esc(lt(f.headline))}</div><div class="insight-detail">${esc(lt(f.detail))}</div><span class="insight-confidence">${esc(lt(f.confidence))}</span></div></article>`;}
-  function render(r){if(!r||r.empty)return'<div class="insight-shell"><div class="insight-top"><div><div class="insight-label">Automatic report</div><h2>No recap available</h2></div></div></div>';const meta=`${plural(r.meta.nGames,'game','games')} · ${plural(r.meta.nPlayers,'player','players')} · ${plural(r.meta.nRounds,'scored round','scored rounds')}`;const more=r.secondary.length?`<details class="insight-more"><summary>More highlights <span>${r.secondary.length}</span></summary><div class="insight-secondary">${r.secondary.map(f=>factHtml(f,true)).join('')}</div></details>`:'';return `<div class="insight-shell"><div class="insight-top"><div><div class="insight-label">Automatic report</div><h2>${esc(r.title)}</h2><p>${esc(meta)} · ${esc(r.scopeLabel)}</p></div><span class="insight-sample">${esc(r.meta.evidence)}</span></div><div class="insight-grid">${r.primary.map(f=>factHtml(f,false)).join('')}</div>${more}<div class="insight-actions"><button class="insight-copy-btn" id="insight-copy">Copy recap</button><span class="hint" id="insight-copy-status" aria-live="polite"></span></div></div>`;}
+  function factHtml(f,secondary){const attrs=f.subjects&&f.subjects.length===1?` data-insight-player="${esc(f.subjects[0])}"`:'';const lt=s=>window.BeerScaleLocale?window.BeerScaleLocale.translate(s):s;return `<article class="insight-item${secondary?' secondary':''}"${attrs}><div class="insight-icon">${esc(f.icon)}</div><div><div class="insight-kicker">${esc(lt(f.kicker))}</div><div class="insight-headline">${esc(lt(f.headline))}</div><div class="insight-detail">${esc(lt(f.detail))}</div></div></article>`;}
+  function render(r){if(!r||r.empty)return'<div class="insight-shell"><div class="insight-top"><div><h2>No highlights yet</h2></div></div></div>';const meta=`${plural(r.meta.nGames,'game','games')} · ${plural(r.meta.nPlayers,'player','players')} · ${plural(r.meta.nRounds,'round','rounds')}`;const more=r.secondary.length?`<details class="insight-more"><summary>More highlights <span>${r.secondary.length}</span></summary><div class="insight-secondary">${r.secondary.map(f=>factHtml(f,true)).join('')}</div></details>`:'';return `<div class="insight-shell"><div class="insight-top"><div><h2>${esc(r.title)}</h2><p>${esc(meta)}</p></div></div><div class="insight-grid">${r.primary.map(f=>factHtml(f,false)).join('')}</div>${more}<div class="insight-actions"><button class="insight-copy-btn" id="insight-copy">Copy highlights</button><span class="hint" id="insight-copy-status" aria-live="polite"></span></div></div>`;}
   function shareText(r){if(!r||r.empty)return'';const lines=[`${r.title} — ${r.scopeLabel}`,`${plural(r.meta.nGames,'game','games')}, ${plural(r.meta.nPlayers,'player','players')}, ${plural(r.meta.nRounds,'scored round','scored rounds')}`];r.primary.forEach(f=>lines.push(`${f.icon} ${f.headline}${f.detail?` — ${f.detail}`:''}`));if(r.secondary.length){lines.push('Also notable:');r.secondary.forEach(f=>lines.push(`• ${f.headline}${f.detail?` — ${f.detail}`:''}`));}const out=lines.join('\n');return window.BeerScaleLocale?window.BeerScaleLocale.translateBlock(out):out;}
-  return{build,render,shareText};
+  return{build,render,shareText,milestoneFacts};
 })(BeerScale.Analytics);
 
 BeerScale.Storage={load:loadDB,save:saveDB,exportReadableText:dbFileText,parseDatabaseText:databaseFromFileText,retryPendingSync,
@@ -13230,6 +13354,13 @@ window.BeerScaleChangelog["V10.8.9"]={
   function finalDev(g,name){const i=(g.p||[]).indexOf(name);if(i<0||!g.f||!Array.isArray(g.f.dv))return null;const x=Math.abs(Number(g.f.dv[i]));return Number.isFinite(x)?x:null}
   function recordMap(gs){const f=V.recordFamilies(gs),m={};for(const x of [...(f.single||[]),...(f.performance||[])])m[x.label]=x;return m}
   function selectedBounds(scopeGames){const all=allGames(),ids=new Set(scopeGames.map(gid)),idx=all.map((g,i)=>ids.has(gid(g))?i:-1).filter(i=>i>=0);if(!idx.length)return{all,before:all,upto:all};const lo=Math.min(...idx),hi=Math.max(...idx);return{all,before:all.slice(0,lo),upto:all.slice(0,hi+1)}}
+  /* A tied record lists one holder per time it was reached. New here are the ones that were not listed before. */
+  function newHolders(r,p,scopeGames){
+    const names=x=>String(x&&x.holder||'').split(' & ').filter(Boolean),here=new Set(scopeGames.flatMap(g=>g.p||[])),before={};
+    if(p&&String(p.value)===String(r.value))for(const n of names(p))before[n]=(before[n]||0)+1;
+    const out=new Set();for(const n of names(r)){if(before[n]>0){before[n]--;continue;}if(here.has(n))out.add(n);}
+    return [...out];
+  }
   function milestoneEvents(scopeGames){scopeGames=ordered(scopeGames||[]);if(!scopeGames.length)return[];const bounds=selectedBounds(scopeGames),events=[],defs=defMap(),names=[...new Set(scopeGames.flatMap(g=>g.p||[]))];
     // Achievements: two states per participant for the whole scope, not per DOM mutation/game.
     for(const name of names){const pre=V.achievementState(name,bounds.before).unlocked,post=V.achievementState(name,bounds.upto).unlocked;for(const id of post){if(pre.has(id))continue;if(EXPERIENCE.members.includes(id)){const t=EXPERIENCE.tiers.find(x=>x.id===id);if(t)events.push({kind:'achievement',icon:t.medal,who:name,title:`Experience · ${t.tier} — ${t.name}`,value:`Reached ${t.threshold} career games`,detail:t.id==='expert'?'New achievement':'Tier upgrade'})}else if(defs[id])events.push({kind:'achievement',icon:defs[id][1],who:name,title:defs[id][2],value:defs[id][3],detail:'New achievement'})}}
@@ -13239,7 +13370,7 @@ window.BeerScaleChangelog["V10.8.9"]={
     // Global records: only two record-book evaluations per recap. This keeps
     // Session loading bounded even on a large database. Records shown are those
     // newly standing at the end of the selected game/session.
-    const prev=recordMap(bounds.before),cur=recordMap(bounds.upto),scopeIds=new Set(scopeGames.map(gid));for(const [label,r] of Object.entries(cur)){const p=prev[label];if(p&&`${p.value}|${p.holder}|${p.gid}`===`${r.value}|${r.holder}|${r.gid}`)continue;const linked=!r.gid||scopeIds.has(String(r.gid))||scopeGames.some(g=>(g.p||[]).some(n=>String(r.holder||'').includes(n)));if(!linked)continue;const bad=/worst|collapse|loss|without <2g|without a horse|most losses/i.test(label);events.push({kind:bad?'global-worst':'global-record',icon:bad?'📉':'🏆',who:r.holder||'',title:label,value:String(r.value||''),detail:r.detail||'Global record'})}
+    const prev=recordMap(bounds.before),cur=recordMap(bounds.upto),scopeIds=new Set(scopeGames.map(gid));for(const [label,r] of Object.entries(cur)){const p=prev[label];if(p&&`${p.value}|${p.holder}|${p.gid}`===`${r.value}|${r.holder}|${r.gid}`)continue;const linked=!r.gid||scopeIds.has(String(r.gid))||scopeGames.some(g=>(g.p||[]).some(n=>String(r.holder||'').includes(n)));if(!linked)continue;const fresh=newHolders(r,p,scopeGames);if(!fresh.length)continue;const tied=!!p&&String(p.value)===String(r.value);const bad=/worst|collapse|loss|without <2g|without a horse|most losses/i.test(label);events.push({kind:bad?'global-worst':'global-record',icon:bad?'📉':'🏆',who:fresh.join(' & '),title:label,value:String(r.value||''),detail:tied?'Ties the record':(r.detail||'Global record'),tied})}
     // Dedupe identical milestones while preserving first occurrence.
     const seen=new Set();return events.filter(e=>{const k=[e.kind,e.who,e.title,e.value].join('|');if(seen.has(k))return false;seen.add(k);return true})}
   function eventList(events,empty){if(!events.length)return `<div class="v1013-empty">${esc(empty)}</div>`;return `<div class="v1013-event-list">${events.map(e=>`<div class="v1013-event"><div class="v1013-event-ico">${e.icon}</div><div><b>${esc(e.who)}</b>${e.who?' · ':''}<strong>${esc(e.title)}</strong>${e.value?`<div class="v1013-event-value">${esc(e.value)}</div>`:''}${e.detail?`<small>${esc(e.detail)}</small>`:''}</div></div>`).join('')}</div>`}
@@ -14574,6 +14705,13 @@ window.BeerScaleChangelog["V10.8.9"]={
       /* Replace legacy personal #1-only accuracy/final events with the complete Top 3 feed. */
       const filtered=kept.filter(e=>!(/^Personal (best|worst) (game accuracy|Final Round)$/i.test(e.title||'')));
       const seen=new Set();return [...filtered,...tier,...personal].filter(e=>{const k=[e.kind,e.who,e.title,e.value].join('|');if(seen.has(k))return false;seen.add(k);return true;});
+    };
+    /* One report render asks for the same milestones several times. */
+    const freshMilestones=V1013.milestoneEvents;let lastKey='',lastEvents=null;
+    V1013.milestoneEvents=function(scopeGames){
+      const stamp=g=>`${gid(g)}:${Number(g.rv)||0}:${g.ua||''}:${(g.p||[]).join()}`,key=(scopeGames||[]).map(stamp).join('|')+'##'+(V.allGames?V.allGames():[]).map(stamp).join('|');
+      if(key!==lastKey||!lastEvents){lastEvents=freshMilestones(scopeGames);lastKey=key;}
+      return lastEvents.map(e=>({...e}));
     };
   }
 

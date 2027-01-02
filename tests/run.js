@@ -69,6 +69,30 @@ function syntax() {
         rows.length > 0 && rows.every(r => r.querySelector('.player-link') && !r.querySelector('details') && !/others tied/.test(r.textContent)));
     }
   }
+  const tabs = [...w.document.querySelectorAll('.nav-tab')].map(b => b.dataset.tab);
+  check('Honours and Database come before the other tabs, Modes is last', tabs.join() === 'play,report,honours,db,import,settings,modes', tabs.join());
+
+  w.document.querySelector('.nav-tab[data-tab="report"]').click();
+  for (const scope of ['all', 'session', 'lastgame']) {
+    w.document.querySelector(`#report-root [data-scope="${scope}"]`).click();
+    await sleep(2500);
+    const first = w.document.querySelector('#report-root > section');
+    check(`Report "${scope}" starts with the highlights`, first.dataset.section === 'highlights' && first.querySelectorAll('.insight-item').length >= 3);
+  }
+  const extra = w.eval(`BeerScale.Insights.milestoneFacts([{kind:'achievement',who:'A',title:'X',value:'Silver tier reached · 5'},{kind:'global-record',who:'A',title:'🥇 Best game',value:'1.00g'},{kind:'global-record',tied:true,who:'B',title:'Y',value:'0.0g'}]).map(f=>f.headline)`);
+  check('New records outrank tiers, tied records are left out', JSON.stringify(extra) === JSON.stringify(['A: Best game', 'A: X']), JSON.stringify(extra));
+  w.document.querySelector('#report-root [data-scope="all"]').click();
+  await sleep(1000);
+
+  const regular = w.eval(`(()=>{const c={};for(const g of BeerScale.Analytics.canonicalizeNames(DB.slice(),canonicalNameMap()))for(const n of g.p)c[n]=(c[n]||0)+1;return JSON.stringify(Object.entries(c).sort((a,b)=>b[1]-a[1])[0]);})()`);
+  const [regularName, regularGames] = JSON.parse(regular);
+  w.BeerScale.Views.Drawer.open(regularName);
+  w.document.querySelector('[data-profile-tab="performance"]').click();
+  await sleep(1500);
+  const points = () => (w.document.querySelector('.ga-card svg path').getAttribute('d').match(/[ML]/g) || []).length;
+  check('The profile draws one point per game', points() === Math.min(50, regularGames), `${points()} points for ${regularGames} games`);
+  w.document.querySelector('#drawerClose').click();
+
   await yearTests(check, w, games);
   const doc = w.document;
   check('No stray text between the page elements', ![...doc.body.childNodes].some(n => n.nodeType === 3 && n.data.trim()));
