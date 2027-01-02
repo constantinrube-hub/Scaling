@@ -81,6 +81,11 @@ function syntax() {
   }
   const extra = w.eval(`BeerScale.Insights.milestoneFacts([{kind:'achievement',who:'A',title:'X',value:'Silver tier reached · 5'},{kind:'global-record',who:'A',title:'🥇 Best game',value:'1.00g'},{kind:'global-record',tied:true,who:'B',title:'Y',value:'0.0g'}]).map(f=>f.headline)`);
   check('New records outrank tiers, tied records are left out', JSON.stringify(extra) === JSON.stringify(['A: Best game', 'A: X']), JSON.stringify(extra));
+  const merged = w.eval(`(()=>{const games=DB.slice(0,2).map(g=>({...g})),name=games[0].p[0];games[1].p=games[0].p;
+    const b=BeerScale.Insights.build(games,{scopeKind:'session',baselineGames:[],analysis:{},phase4:{}});return b.primary.length;})()`);
+  check('Session highlights build without earlier games', merged >= 1, String(merged));
+  const tierText = w.eval(`BeerScale.Insights.milestoneFacts([{kind:'achievement',who:'A',title:'T',value:'Gold tier reached · 1.8',info:'Stay sharp all night. Stay below 🥉 3g · 🥈 2g'}])[0].detail`);
+  check('A tier highlight explains the achievement in full sentences', tierText === 'Gold tier. Stay sharp all night.', tierText);
   w.document.querySelector('#report-root [data-scope="all"]').click();
   await sleep(1000);
 

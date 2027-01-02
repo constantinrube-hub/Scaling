@@ -12515,7 +12515,7 @@ BeerScale.Insights=(function(A){
   function roundTurningDetail(g,ri,loser){
     const r=(g.r||[])[ri]||{};
     if(r.rt!=null&&g.p&&g.p[r.rt]===loser){const n=Math.max(1,Number(r.rtn)||1);return `${loser} inherited ${plural(n,'carried tie point','carried tie points')}`;}
-    if(r.l!=null&&g.p&&g.p[r.l]===loser)return `${loser} took the direct loss`;
+    if(r.l!=null&&g.p&&g.p[r.l]===loser)return `${loser} was furthest off in that round`;
     return `The final standings changed in Round ${ri+1}`;
   }
   function turningPointFact(g){
@@ -12607,10 +12607,13 @@ BeerScale.Insights=(function(A){
   function milestoneFacts(events){
     const weight=e=>e.kind==='global-record'?(e.tied?1:6):e.kind==='global-worst'?(e.tied?0:5):e.kind==='achievement'?(/^Gold/.test(e.value||'')?5.5:/^Silver/.test(e.value||'')?2.5:2):(e.rank===1&&/Game Average/.test(e.title||''))?4:1;
     const sorted=(events||[]).filter(e=>e.who).map((e,i)=>({e,i,w:weight(e)})).filter(x=>x.w>=2).sort((a,b)=>b.w-a.w||a.i-b.i),out=[];
-    for(const x of sorted)if(!out.some(y=>y.e.who===x.e.who)&&out.length<2)out.push(x);
-    for(const x of sorted)if(!out.includes(x)&&out.length<2)out.push(x);
+    /* A weaker milestone never replaces a stronger one just to name somebody else; the same number is told once. */
+    const number=x=>(String(x.e.value||'').match(/\d+\.\d+/)||[])[0],same=(x,y)=>x.e.who===y.e.who&&number(x)&&number(x)===number(y);
+    const pick=list=>{for(const x of list)if(out.length<2&&!out.includes(x)&&!out.some(y=>same(x,y)))out.push(x);};
+    for(const x of sorted.filter(x=>x.w>=4))if(out.length<2&&!out.some(y=>y.e.who===x.e.who))out.push(x);
+    pick(sorted);
     return out.map(({e,i})=>{const kicker=e.kind==='global-record'?'New record':e.kind==='global-worst'?'New low':e.kind==='achievement'?(/^(Gold|Silver|Bronze)/.test(e.value||'')?'Achievement tier':'New achievement'):'Personal record';
-      return fact('milestone-'+i,e.icon||'🏅',kicker,`${e.who}: ${String(e.title||'').replace(/^[^\p{L}\p{N}<>]+/u,'')}`,String(e.value||e.detail||'').replace(/^1st (best|worst) ever · /,''),'',/ & /.test(e.who)?[]:[e.who]);});
+      return fact('milestone-'+i,e.icon||'🏅',kicker,`${e.who}: ${String(e.title||'').replace(/^[^\p{L}\p{N}<>]+/u,'')}`,e.info?`${(String(e.value).match(/^\w+/)||[''])[0]} tier. ${String(e.info).split(/\s*🥉/)[0].replace(/([.!?])\s+[^.!?]*[^.!?\s]$/,'$1')}`:String(e.value||e.detail||'').replace(/^1st (best|worst) ever · /,''),'',/ & /.test(e.who)?[]:[e.who]);});
   }
   function secondaryFacts(games,single){
     let exact=0,wild=null,horses={};
@@ -12640,7 +12643,12 @@ BeerScale.Insights=(function(A){
     if(single||opts.scopeKind==='session')candidates.push(...streakFacts(games,opts.history));
     if(single){candidates.push(turningPointFact(games[0]),singleTexture(games[0]));}
     else{
-      if(opts.scopeKind==='session')candidates.push(sessionBaselineFact(games,phase4,opts.baselineGames));
+      if(opts.scopeKind==='session'){
+        /* Same player in both facts: one line says it all. */
+        const usual=sessionBaselineFact(games,phase4,opts.baselineGames),i=candidates.findIndex(f=>f&&f.id==='accuracy');
+        if(usual&&i>=0&&/more accurate than usual$/.test(usual.headline)&&usual.subjects.join()===candidates[i].subjects.join()){usual.detail=usual.detail.replace('g off here, ','g off here, the best of the session. ');candidates.splice(i,1);}
+        candidates.push(usual);
+      }
       else candidates.push(recentFormFact(games),rivalryFact(games));
       candidates.push(...multiTextureFacts(analysis,phase4));
     }
@@ -14698,7 +14706,7 @@ window.BeerScaleChangelog["V10.8.9"]={
   if(oldMilestones){
     V1013.milestoneEvents=function(scopeGames){
       const games=ordered(scopeGames||[]),b=boundsFor(games),raw=oldMilestones(games),names=[...new Set(games.flatMap(g=>g.p||[]))],tier=[];
-      for(const name of names)tier.push(...tierChanges(name,b.before,b.upto).map(x=>({kind:'achievement',icon:x.icon,who:name,title:x.tierName,value:`${x.level} tier reached · ${fmt(x.value,2)}`,detail:x.detail})));
+      for(const name of names)tier.push(...tierChanges(name,b.before,b.upto).map(x=>({kind:'achievement',icon:x.icon,who:name,title:x.tierName,value:`${x.level} tier reached · ${fmt(x.value,2)}`,detail:x.detail,info:tierInfo(x.id,Object.fromEntries((V.DEF||[]).map(d=>[d[0],d])))})));
       const tierKeys=new Set(tier.map(e=>e.who+'|'+String(e.title).split(' · ')[0]));
       const kept=raw.filter(e=>!(e.kind==='achievement'&&tierKeys.has(e.who+'|'+e.title))).map(e=>{const x={...e};if(typeof x.value==='string')x.value=x.value.replace(/(tier reached\s*·\s*)(-?\d+(?:\.\d+)?)/i,(_,a,n)=>a+fmt(n,2));return x;});
       const personal=[];let prior=[...b.before];for(const g of games){personal.push(...personalTop3ForGame(g,prior));prior.push(g)}
