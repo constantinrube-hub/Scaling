@@ -48,6 +48,21 @@ module.exports = async function yearTests(check, w, games) {
   check('The ladder is rated from that year\'s games only', want === got && ladder() !== all);
   check('Records follow the year', records() !== allRecords);
   check('Rank badges elsewhere keep counting all years', badges() === allBadges);
+  // Weeks at No. 1, counted again the slow way: the full ladder as it stood each Sunday night.
+  const weekly = y => JSON.parse(w.eval(`(()=>{
+    const games=A.canonicalizeNames(gamesInYear(DB,${y ? `'${y}'` : 'null'}),canonicalNameMap()).sort(byPlayOrder), out={};
+    const today='2026-06-10', end=${y ? `'${Number(y) + 1}-01-01'` : 'today'}, d=new Date(sessionDateFor(games[0])+'T00:00:00Z');
+    while(d.getUTCDay()!==0) d.setUTCDate(d.getUTCDate()+1);
+    for(;d.toISOString().slice(0,10)<end;d.setUTCDate(d.getUTCDate()+7)){
+      const sunday=d.toISOString().slice(0,10), past=games.filter(g=>sessionDateFor(g)<=sunday), n=A.gamesPlayedByPlayer(past);
+      const top=A.glickoRatings(past).game.find(r=>n[r.name]>=5); if(top) out[top.name]=(out[top.name]||0)+1;
+    }
+    return JSON.stringify([Object.entries(out).sort(),[...weeksAtTop(${y ? `'${y}'` : 'null'},today)].sort()]);})()`));
+  for (const y of [null, '2024', '2025']) {
+    const [slow, fast] = weekly(y);
+    check(`Weeks at No. 1 match the ladder every Sunday (${y || 'all years'})`, slow.length > 0 && JSON.stringify(slow) === JSON.stringify(fast), JSON.stringify([slow, fast]));
+  }
+  check('The ladder shows the weeks at No. 1', /\d+ weeks? at No\. 1/.test(ladder()));
   const ach = w.eval('HONOURS.achievementGames().length');
   check('Achievements keep counting all years', ach === games.length, String(ach));
   check('The achievements section stays when a filter changes', !!doc.querySelector('#hon-achievements'));
