@@ -395,6 +395,7 @@ body.theme-cream .sb-btn-accent{background:var(--c-amber);color:#fff;border-colo
 .cream-scope .lad-pos{font:800 14px/1 ui-monospace,monospace;color:var(--c-muted);text-align:center}
 .cream-scope .lad-name{font:700 15px/1.15 system-ui,sans-serif;color:var(--c-ink)}
 .cream-scope .lad-tier{font:600 11px/1 system-ui,sans-serif;color:var(--c-muted);margin-top:3px}
+.cream-scope .lad-weeks{font:600 12px/1.2 system-ui,sans-serif;color:var(--c-muted);margin-top:4px}
 .cream-scope .lad-bar{height:5px;border-radius:3px;background:var(--c-foam2);margin-top:7px;overflow:hidden;max-width:220px;width:min(220px,100%)}
 .cream-scope .lad-bar>span{display:block;height:100%;background:var(--c-amber)}
 .cream-scope .lad-rating{font:800 16px/1 ui-monospace,monospace;color:var(--c-ink);text-align:right;white-space:nowrap}
@@ -1447,6 +1448,7 @@ button,input,textarea,select{touch-action:manipulation}
     [/^(\d{4}) recap$/,(_,y)=>`Recap ${y}`],
     [/^No games in (\d{4}) yet$/,(_,y)=>`Noch keine Spiele in ${y}`],
     [/^Everyone ranked by game rating, counting only (\d{4}) games\.$/,(_,y)=>`Alle nach Spielwertung sortiert, nur mit Spielen aus ${y}.`],
+    [/^(\d+) weeks? at No\. 1$/,(_,n)=>`${n} ${n==='1'?'Woche':'Wochen'} auf Platz 1`],
     [/^Nobody has played (\d+) games in (\d{4}) yet\.$/,(_,n,y)=>`In ${y} hat noch niemand ${n} Spiele gespielt.`],
     [/^finished #(\d+)$/i,(_,n)=>`Platz ${n}`],
 
@@ -3301,9 +3303,9 @@ function renamePlayer(playerId,newName){
 /* Merge demographic profile state together with the stable player identity.
    Non-empty fields survive; when both identities contain conflicting non-empty
    values, the more recently edited profile wins field-by-field. */
+const present=v=>v!=null&&v!=='';
 function mergePlayerProfileValues(srcRaw,dstRaw,stamp){
   const src=normalizePlayerProfile(srcRaw),dst=normalizePlayerProfile(dstRaw),st=Date.parse(src.updatedAt||0)||0,dt=Date.parse(dst.updatedAt||0)||0,srcNewer=st>dt;
-  const present=v=>v!=null&&v!=='';
   const pick=(dv,sv)=>{if(!present(dv))return sv;if(!present(sv))return dv;return srcNewer?sv:dv;};
   return normalizePlayerProfile({age:pick(dst.age,src.age),sex:pick(dst.sex,src.sex),height:pick(dst.height,src.height),weight:pick(dst.weight,src.weight),nationality:pick(dst.nationality,src.nationality),updatedAt:stamp||nowIso()});
 }
@@ -7750,7 +7752,7 @@ const A = (function(){
     }return next;
   }
   function ratingRows(state){return Object.entries(state).map(([name,x])=>({name,rating:x.rating,rd:x.rd,games:x.games})).sort((a,b)=>b.rating-a.rating);}
-  function glickoRatingsRaw(slimGames){
+  function glickoRatingsRaw(slimGames,onGame){
     let gameState={},roundState={};const ordered=[...slimGames].sort(byPlayOrder);
     for(const slim of ordered){
       const st=gameStandings(slim),outcome=gameOutcome(slim),gr={};st.forEach(a=>gr[a.name]=[]);
@@ -7762,17 +7764,21 @@ const A = (function(){
         else sa=.5;
         (gr[a.name]||=[]).push({opp:b.name,score:sa});(gr[b.name]||=[]).push({opp:a.name,score:1-sa});
       }gameState=glickoPeriod(gameState,gr);
+      if(onGame){onGame(slim,gameState);continue;}
       const rounds=slim.r||[];for(const r of rounds){const rr={};for(let i=0;i<(slim.p||[]).length;i++)for(let j=i+1;j<slim.p.length;j++){const da=r.dv&&r.dv[i],db=r.dv&&r.dv[j];if(da==null||db==null)continue;const sa=da<db?1:da>db?0:.5;(rr[slim.p[i]]||=[]).push({opp:slim.p[j],score:sa});(rr[slim.p[j]]||=[]).push({opp:slim.p[i],score:1-sa});}roundState=glickoPeriod(roundState,rr);}
     }
     return {game:ratingRows(gameState),round:ratingRows(roundState)};
   }
+  /* Replays the game ratings once and reports them after every game. */
+  function eachGameRating(slimGames,onGame){glickoRatingsRaw(slimGames,onGame);}
   /* Memoized: identical slim-game inputs (by id:rev) reuse the result.
      glickoRatings is invoked over many growing prefixes inside achievement
      and record computations; those prefixes recur across every player, so
      caching collapses the dominant O(games^2 * players) rating cost. */
   const _glickoCache = BeerScaleMemo.makeCache(160);
   function glickoRatings(slimGames){
-    const key = BeerScaleMemo.gamesKey(slimGames);
+    // Names are part of the key: a merge or rename changes the ratings before the revision moves.
+    const key = BeerScaleMemo.gamesKey(slimGames)+'#'+slimGames.map(g=>(g&&g.p||[]).join('~')).join(';');
     const hit = _glickoCache.get(key);
     if(hit!==undefined) return hit;
     return _glickoCache.set(key, glickoRatingsRaw(slimGames));
@@ -7819,7 +7825,7 @@ const A = (function(){
           headToHeadMatrix, rivalryCards, placementDistribution, luckVsSkill,
           gameOutcome, tbLoserName, tiebreakStatus, analysisRuns:()=>ANALYSIS_RUNS,
           announcerIdxForRound, announcerEffect, targetSensitivity, lastRoundAccuracy, finalLeftover, finalWeightSeries, MIN_LEFTOVER_FINALS, marginOfDefeat, marginOfDefeatDetail, distanceToSafetyDetail,
-          P4_BOOTSTRAP_REPS, gameWeightedBootstrap, calibrationAnalysis, robustSipAnalysis, formAnalysis, continuousPhase, improvementAnalysis, glickoRatings, phase4Bundle,
+          P4_BOOTSTRAP_REPS, gameWeightedBootstrap, calibrationAnalysis, robustSipAnalysis, formAnalysis, continuousPhase, improvementAnalysis, glickoRatings, eachGameRating, phase4Bundle,
           SIP_BUCKETS, MIN_SIP_BUCKET_N};
 })();
 
@@ -11624,6 +11630,34 @@ function computeRankLadder(year){
   _rankLadderCache.set(year||'',{sig,val});
   return val;
 }
+/* WEEKS AT NO. 1: a week (Monday to Sunday) goes to whoever leads the ladder when
+   it ends, and the lead carries through weeks without games. The running week
+   does not count yet. A year's ladder stops at the end of that year. Days are
+   session days (9am to 9am). Derived on read; nothing is stored on the games. */
+let _weeksAtTopCache=new Map(); // year ('' = all years) -> {sig,val}
+function weeksAtTop(year,today){
+  const now=new Date(), two=n=>String(n).padStart(2,'0');
+  today=today||sessionDateFor({d:`${now.getFullYear()}-${two(now.getMonth()+1)}-${two(now.getDate())}`,tm:`${two(now.getHours())}:${two(now.getMinutes())}`});
+  const sig=rankLadderSignature()+'#'+today, hit=_weeksAtTopCache.get(year||'');
+  if(hit&&hit.sig===sig) return hit.val;
+  const val=new Map();
+  try{
+    const DAY=864e5, week=d=>{ const n=Math.round(Date.parse(d+'T00:00:00Z')/DAY); return Math.floor((n+3)/7); }; // Mondays start a week
+    const active=gamesInYear(DB,year).filter(g=>!g.da&&!g.deletedAt&&Array.isArray(g.p)&&g.p.length>=1);
+    const played={}; let leader=null, open=null;
+    const closeUntil=w=>{ if(leader!=null&&w>open) val.set(leader,(val.get(leader)||0)+w-open); if(open==null||w>open) open=w; };
+    A.eachGameRating(A.canonicalizeNames(active,canonicalNameMap()),(g,state)=>{
+      const d=sessionDateFor(g); if(d) closeUntil(week(d));
+      for(const n of g.p) played[n]=(played[n]||0)+1;
+      leader=null;
+      for(const n of Object.keys(state)) if((played[n]||0)>=RANK_CFG.placementGames&&(leader==null||state[n].rating>state[leader].rating)) leader=n;
+    });
+    const nextYear=year?`${Number(year)+1}-01-01`:null;
+    if(open!=null) closeUntil(week(nextYear&&nextYear<today?nextYear:today));
+  }catch(_){ val.clear(); /* never let this break the ladder */ }
+  _weeksAtTopCache.set(year||'',{sig,val});
+  return val;
+}
 function rankForName(name){ const L=computeRankLadder(); return (name!=null && L.byName.get(String(name)))||null; }
 function rankForPid(pid){
   try{ const cmap=(typeof canonicalNameMap==='function')?canonicalNameMap():null; const nm=cmap?cmap.get(String(pid)):null; if(nm) return rankForName(nm); }catch(_){}
@@ -11654,14 +11688,16 @@ function renderRankLadderInto(host,year){
     return;
   }
   const openDrawer=name=>{ try{ if(window.BeerScale&&BeerScale.Views&&BeerScale.Views.Drawer) BeerScale.Views.Drawer.open(name); }catch(_){} };
+  const weeks=weeksAtTop(year);
   const rows=L.established.map(e=>{
+    const w=weeks.get(e.name)||0, weeksHtml=w?`<div class="lad-weeks">${w} week${w===1?'':'s'} at No. 1</div>`:'';
     const apex=(e.tier==='king'||e.tier==='queen'||e.tier==='prince'||e.tier==='knight');
     const pp=rankProgress(e), bar=pp==null?'':`<div class="lad-bar"><span style="width:${Math.round(pp*100)}%"></span></div>`;
     const m=RANK_CFG.meta[e.tier];
     return `<div class="lad-row${apex?' apex':''}" data-lad="${escHtml(e.name)}">
       <div class="lad-pos">#${e.pos}</div>
       <div>${rankBadgeHtml(e)}</div>
-      <div class="lad-main"><div class="lad-name">${escHtml(e.name)}</div><div class="lad-tier">${escHtml(m?m.label:'')}</div>${bar}</div>
+      <div class="lad-main"><div class="lad-name">${escHtml(e.name)}</div><div class="lad-tier">${escHtml(m?m.label:'')}</div>${weeksHtml}${bar}</div>
       <div class="lad-rating">${Math.round(e.rating)} <small>±${Math.round(e.rd)}</small></div>
     </div>`;
   }).join('');
@@ -11669,7 +11705,7 @@ function renderRankLadderInto(host,year){
   const plcHtml=plc.length?`<div class="lad-plc">${plc.map(e=>`<span class="pchip" data-lad="${escHtml(e.name)}" title="Provisional rating ${Math.round(e.rating)}">${escHtml(e.name)} · ${e.games}/${RANK_CFG.placementGames}</span>`).join('')}</div>`:'';
   const floorTxt=Number.isFinite(L.floor)?Math.round(L.floor):'—';
   host.innerHTML=`<div class="lad-wrap">${rows}</div>${plcHtml}
-    <div class="lad-legend">The top three are King, Prince and Knight, and the best woman is Queen of the Scale. Challengers are close behind third place. Then Diamond from 1650, Gold from 1500, Silver from 1350, and Bronze. You need ${RANK_CFG.placementGames} games to be ranked.</div>`;
+    <div class="lad-legend">The top three are King, Prince and Knight, and the best woman is Queen of the Scale. Challengers are close behind third place. Then Diamond from 1650, Gold from 1500, Silver from 1350, and Bronze. You need ${RANK_CFG.placementGames} games to be ranked. Whoever leads on Sunday night gets that week at No. 1, even if nobody played.</div>`;
   host.querySelectorAll('[data-lad]').forEach(el=>{ el.style.cursor='pointer'; el.onclick=()=>openDrawer(el.dataset.lad); });
 }
 window.__beerscale_rankForPid=rankForPid;

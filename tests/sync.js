@@ -107,6 +107,30 @@ module.exports = async function (check, games) {
   field('name', pid).value = other;
   save(pid);
   check('Save profile reports a name that is already taken', /already uses/.test(w.document.getElementById('p2PlayerError').textContent));
+
+  // Merge two people who never played together, through the buttons and while offline.
+  const pair = JSON.parse(w.eval(`JSON.stringify((()=>{const d=playerDirectory();for(const a of d)for(const b of d)
+    if(a.id!==b.id&&a.games&&b.games&&![...DB,...TRASH].some(g=>g.pid.includes(a.id)&&g.pid.includes(b.id)))return {from:a.id,to:b.id,total:a.games+b.games};})())`));
+  w.eval(`window.__beerscale_setPlayerMeta('${pair.from}',playerDirectory().find(p=>p.id==='${pair.from}').name,{height:191})`);
+  const ratings = fresh => w.eval(`JSON.stringify(A.${fresh ? 'eachGameRating' : 'glickoRatings'}?(()=>{const gs=DB.slice();
+    if(${!fresh})return A.glickoRatings(gs).game.map(r=>[r.name,r.rating]).sort();
+    let s={};A.eachGameRating(gs,(g,x)=>{s=x});return Object.entries(s).map(([n,r])=>[n,r.rating]).sort();})():null)`);
+  ratings(false);
+  cloud.online = false;
+  openPlayers();
+  w.document.querySelector(`[data-merge-target="${pair.from}"]`).value = pair.to;
+  w.document.querySelector(`[data-merge-player="${pair.from}"]`).click();
+  w.document.getElementById('merge-confirm').click();
+  await sleep(200);
+  const merged = () => JSON.parse(w.eval(`JSON.stringify({from:playerDirectory().some(p=>p.id==='${pair.from}'),to:playerDirectory().find(p=>p.id==='${pair.to}').games,height:window.__beerscale_playerMetaFor('${pair.to}').height})`));
+  const ok = m => !m.from && m.to === pair.total && m.height === 191;
+  check('Merging two players moves every game and the profile', ok(merged()), JSON.stringify([pair, merged()]));
+  check('Ratings follow a merge before it is uploaded', ratings(false) === ratings(true));
+  cloud.online = true;
+  await reload();
+  await sleep(300);
+  const inCloud = [...cloud.rows.values()].filter(r => r.slim.pid && r.slim.pid.includes(pair.from)).length;
+  check('A merge survives a reload and uploads', !merged().from && merged().to === pair.total && inCloud === 0 && pending() === 0, `${inCloud} old, ${pending()} pending`);
   check('Sync and player checks ran without errors', !errors.length, errors.join('; '));
   w.close();
 };
